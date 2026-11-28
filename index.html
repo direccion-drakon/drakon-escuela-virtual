@@ -1,12 +1,228 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <title>Grupo DRAKON SHOP BARBER</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escuela Virtual DRAKON</title>
+<style>
+* {
+  box-sizing: border-box;
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  background: #0d0d0d;
+  color: #ffffff;
+  font-family: Arial, sans-serif;
+}
+header {
+  background: #080808;
+  padding: 30px 20px;
+  text-align: center;
+  border-bottom: 2px solid #c9a34e;
+}
+h1, h2, h3 {
+  color: #d4af37;
+}
+header h1 {
+  font-size: 32px;
+  letter-spacing: 4px;
+  margin: 10px 0;
+}
+nav {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 18px;
+  background: #181818;
+}
+nav a {
+  color: #d4af37;
+  text-decoration: none;
+  font-size: 14px;
+}
+.hero {
+  padding: 90px 25px;
+  text-align: center;
+  background: linear-gradient(135deg,#080808,#302719);
+}
+.hero h2 {
+  font-size: clamp(32px,5vw,55px);
+  margin: 15px 0;
+}
+p {
+  line-height: 1.7;
+}
+.btn {
+  display: inline-block;
+  padding: 15px 25px;
+  margin: 10px;
+  background: #d4af37;
+  color: #000;
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: bold;
+}
+section {
+  padding: 50px 20px;
+  max-width: 1200px;
+  margin: auto;
+}
+.section-title {
+  text-align: center;
+  margin-bottom: 35px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(250px,1fr));
+  gap: 20px;
+}
+.card {
+  background: #191919;
+  border: 1px solid #66552c;
+  border-radius: 12px;
+  padding: 28px;
+}
+.card h3 {
+  margin-top: 0;
+}
+.notice {
+  color: #bcbcbc;
+  font-size: 13px;
+}
+footer {
+  background: #080808;
+  border-top: 1px solid #d4af37;
+  padding: 35px 20px;
+  text-align: center;
+  color: #cccccc;
+  font-size: 14px;
+}
+</style>
 </head>
+
 <body>
-    <h1>Grupo DRAKON SHOP BARBER S.A.S.</h1>
-    <h2>Escuela Virtual</h2>
-    <p>Plataforma educativa en construcción.</p>
+
+<header>
+  <h1>DRAKON</h1>
+  <p>Grupo DRAKON SHOP BARBER S.A.S.</p>
+  <p>Centro de Capacitación y Evaluación</p>
+</header>
+
+<nav>
+  <a href="#inicio">Inicio</a>
+  <a href="#cursos">Cursos</a>
+  <a href="#certificacion">Certificación</a>
+  <a href="#aula">Aula virtual</a>
+  <a href="#accesos">Accesos</a>
+</nav>
+
+<div class="hero" id="inicio">
+  <p>BIENVENIDOS A NUESTRA PLATAFORMA EDUCATIVA</p>
+  <h2>Escuela Virtual DRAKON</h2>
+  <p>Formación profesional, innovación educativa y desarrollo de competencias laborales.</p>
+  <a class="btn" href="#aula">Explorar aula virtual</a>
+  <a class="btn" href="#cursos">Oferta educativa</a>
+</div>
+
+<section id="cursos">
+  <h2 class="section-title">Oferta educativa</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Barbería profesional</h3>
+      <p>Formación desde cero hasta técnicas avanzadas de barbería.</p>
+      <p>Duración: 8 meses.</p>
+      <p>Clases presenciales complementadas con recursos digitales.</p>
+    </div>
+    <div class="card">
+      <h3>Capacitación especializada</h3>
+      <p>Técnicas de corte, degradados, manejo de tijera, perfilado y actualización profesional.</p>
+    </div>
+    <div class="card">
+      <h3>Aspirantes</h3>
+      <p>Conoce nuestros programas de formación y oportunidades de desarrollo profesional.</p>
+      <p class="notice">Preinscripciones en preparación.</p>
+    </div>
+  </div>
+</section>
+
+<section id="certificacion">
+  <h2 class="section-title">Certificación de competencias laborales</h2>
+  <div class="card">
+    <h3>EC1136 - Prestación de servicios de barbería</h3>
+    <p>La barbería no solo se aprende… también se certifica.</p>
+    <p>Servicios de alineación y evaluación de competencias laborales.</p>
+    <p>Al finalizar el curso, podrás aplicar a una evaluación para certificación ante el CONOCER.</p>
+    <p>Registro SEP-CONOCER: CE0059-OC0181-25</p>
+  </div>
+</section>
+
+<section id="aula">
+  <h2 class="section-title">Aula virtual</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Clases y módulos</h3>
+      <p>Contenidos organizados por temas y niveles de aprendizaje.</p>
+    </div>
+    <div class="card">
+      <h3>Videoteca</h3>
+      <p>Videos educativos y demostraciones de técnicas profesionales.</p>
+    </div>
+    <div class="card">
+      <h3>Biblioteca digital</h3>
+      <p>Manuales, libros de consulta y materiales didácticos.</p>
+    </div>
+    <div class="card">
+      <h3>Mapas visuales</h3>
+      <p>Diagramas de cortes, divisiones, elevaciones y procedimientos.</p>
+    </div>
+    <div class="card">
+      <h3>Cuaderno de prácticas</h3>
+      <p>Actividades y ejercicios para reforzar el aprendizaje.</p>
+    </div>
+    <div class="card">
+      <h3>Evaluaciones</h3>
+      <p>Evaluaciones teóricas, prácticas y seguimiento académico.</p>
+    </div>
+  </div>
+  <p class="notice">Recursos educativos en preparación.</p>
+</section>
+
+<section id="accesos">
+  <h2 class="section-title">Acceso a la plataforma</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>Portal del alumno</h3>
+      <p>Consulta tus clases, actividades, materiales y avances académicos.</p>
+      <p class="notice">Acceso próximamente.</p>
+    </div>
+    <div class="card">
+      <h3>Portal del instructor</h3>
+      <p>Planeaciones didácticas, recursos de enseñanza y seguimiento de alumnos.</p>
+      <p class="notice">Acceso próximamente.</p>
+    </div>
+    <div class="card">
+      <h3>Administración</h3>
+      <p>Gestión de usuarios, inscripciones, contenidos y control escolar.</p>
+      <p class="notice">Acceso próximamente.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="card" style="text-align:center">
+    <h2>Nuestra misión</h2>
+    <p>No formamos solamente barberos… formamos profesionales con visión, emprendedores con futuro y talento con reconocimiento.</p>
+  </div>
+</section>
+
+<footer>
+  <p>Grupo DRAKON SHOP BARBER S.A.S.</p>
+  <p>Centro de Capacitación y Evaluación</p>
+  <p>Registro SEP-CONOCER: CE0059-OC0181-25</p>
+  <p>© 2026 DRAKON | Todos los derechos reservados.</p>
+</footer>
+
 </body>
 </html>
