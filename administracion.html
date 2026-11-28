@@ -47,7 +47,7 @@ main {
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3,minmax(0,1fr));
   gap: 10px;
   text-align: center;
 }
@@ -74,12 +74,16 @@ button:disabled {
 }
 input {
   width: 100%;
-  padding: 15px;
+  padding: 14px;
   border: 1px solid #66552c;
   background: #191919;
   color: white;
   border-radius: 8px;
-  margin: 15px 0;
+  margin: 8px 0 16px;
+}
+label {
+  display: block;
+  color: #d4af37;
 }
 .verde {
   color: #68d391;
@@ -90,6 +94,11 @@ input {
 .suspender {
   background: #a83232;
   color: white;
+}
+.notice {
+  color: #bcbcbc;
+  font-size: 13px;
+  line-height: 1.6;
 }
 footer {
   text-align: center;
@@ -134,7 +143,6 @@ footer {
     <h2>Control de alumnos</h2>
 
     <div class="grid">
-
       <div class="card">
         <div class="numero" id="total">0</div>
         Registrados
@@ -149,6 +157,69 @@ footer {
         <div class="numero rojo" id="pendientes">0</div>
         No autorizados
       </div>
+    </div>
+
+    <button id="nuevoAlumno">
+      + Registrar nuevo alumno
+    </button>
+
+    <div class="card" id="registro" hidden>
+
+      <h2>Registro de nuevo alumno</h2>
+
+      <form id="formRegistro">
+
+        <label for="nombre">Nombre completo</label>
+        <input
+          id="nombre"
+          type="text"
+          minlength="3"
+          maxlength="150"
+          required>
+
+        <label for="correo">Correo electrónico</label>
+        <input
+          id="correo"
+          type="email"
+          maxlength="254"
+          required>
+
+        <label for="telefono">Teléfono</label>
+        <input
+          id="telefono"
+          type="tel"
+          maxlength="30">
+
+        <label for="contrasena">Contraseña inicial</label>
+        <input
+          id="contrasena"
+          type="password"
+          autocomplete="new-password"
+          minlength="12"
+          maxlength="72"
+          required>
+
+        <p class="notice">
+          La contraseña debe contener al menos
+          12 caracteres.
+        </p>
+
+        <p class="notice">
+          El alumno quedará pendiente de autorización
+          y confirmación de correo electrónico.
+        </p>
+
+        <button type="submit" id="guardarAlumno">
+          Registrar alumno
+        </button>
+
+        <button type="button" id="cancelar">
+          Cancelar
+        </button>
+
+      </form>
+
+      <p id="mensajeRegistro" role="status"></p>
 
     </div>
 
@@ -191,13 +262,23 @@ const lista = document.getElementById('lista');
 const salir = document.getElementById('salir');
 const buscador = document.getElementById('buscador');
 
+const registro = document.getElementById('registro');
+const formRegistro = document.getElementById('formRegistro');
+const mensajeRegistro = document.getElementById('mensajeRegistro');
+const guardarAlumno = document.getElementById('guardarAlumno');
+
 let alumnos = [];
 let ocupado = false;
+let revision = 0;
 
 function limpiarPanel() {
   panel.hidden = true;
   alumnos = [];
   lista.replaceChildren();
+  registro.hidden = true;
+  formRegistro.reset();
+  mensajeRegistro.textContent = '';
+
   document.getElementById('total').textContent = '0';
   document.getElementById('activos').textContent = '0';
   document.getElementById('pendientes').textContent = '0';
@@ -241,7 +322,8 @@ async function cargarAlumnos() {
 
   if (ocupado) return;
   ocupado = true;
-  limpiarPanel();
+
+  const version = revision;
 
   try {
 
@@ -254,6 +336,8 @@ async function cargarAlumnos() {
       .select('id, nombre_completo, correo, autorizado')
       .eq('rol', 'alumno')
       .order('nombre_completo');
+
+    if (version !== revision) return;
 
     if (error) throw error;
 
@@ -276,9 +360,12 @@ async function cargarAlumnos() {
       'Bienvenido al panel administrativo DRAKON.';
 
   } catch {
+
     limpiarPanel();
+
     estado.textContent =
       'No fue posible consultar los alumnos.';
+
   } finally {
     ocupado = false;
   }
@@ -314,6 +401,7 @@ function mostrarAlumnos() {
       alumno.correo || 'Correo no registrado';
 
     const situacion = document.createElement('p');
+
     situacion.textContent =
       alumno.autorizado ? 'Autorizado' : 'No autorizado';
 
@@ -365,19 +453,153 @@ async function cambiarAutorizacion(alumno) {
       .select('id, autorizado')
       .single();
 
-    if (error || !data || data.autorizado !== nuevoEstado) {
+    if (
+      error ||
+      !data ||
+      data.autorizado !== nuevoEstado
+    ) {
       throw new Error('Actualización no confirmada');
     }
 
     alert('Estado actualizado correctamente.');
 
   } catch {
+
     alert('No fue posible actualizar el estado.');
+
   } finally {
+
     ocupado = false;
     await cargarAlumnos();
+
   }
 }
+
+document.getElementById('nuevoAlumno')
+  .addEventListener('click', () => {
+
+    if (ocupado) return;
+
+    registro.hidden = !registro.hidden;
+    mensajeRegistro.textContent = '';
+
+  });
+
+document.getElementById('cancelar')
+  .addEventListener('click', () => {
+
+    if (ocupado) return;
+
+    formRegistro.reset();
+    registro.hidden = true;
+    mensajeRegistro.textContent = '';
+
+  });
+
+formRegistro.addEventListener('submit', async (e) => {
+
+  e.preventDefault();
+
+  if (ocupado) return;
+
+  ocupado = true;
+  guardarAlumno.disabled = true;
+
+  mensajeRegistro.className = '';
+  mensajeRegistro.textContent = 'Registrando alumno...';
+
+  const version = revision;
+
+  let registrado = false;
+
+  try {
+
+    if (!(await verificarAdministrador())) return;
+
+    const { data: sesion, error: errorSesion } =
+      await cliente.auth.getSession();
+
+    if (errorSesion || !sesion.session) {
+      throw new Error('Sesión no disponible.');
+    }
+
+    const { data, error } =
+      await cliente.functions.invoke('crear-alumno', {
+
+        headers: {
+          Authorization:
+            'Bearer ' + sesion.session.access_token
+        },
+
+        body: {
+          nombre_completo:
+            document.getElementById('nombre').value.trim(),
+
+          correo:
+            document.getElementById('correo').value.trim(),
+
+          telefono:
+            document.getElementById('telefono').value.trim(),
+
+          contrasena:
+            document.getElementById('contrasena').value
+        }
+
+      });
+
+    if (version !== revision) return;
+
+    if (error) {
+
+      let detalle = 'No fue posible registrar al alumno.';
+
+      if (error.context instanceof Response) {
+        try {
+          const respuesta = await error.context.json();
+          if (typeof respuesta.error === 'string') {
+            detalle = respuesta.error;
+          }
+        } catch {}
+      }
+
+      throw new Error(detalle);
+    }
+
+    if (!data || data.exito !== true) {
+      throw new Error('Registro no confirmado.');
+    }
+
+    registrado = true;
+
+    formRegistro.reset();
+
+    mensajeRegistro.className = 'verde';
+
+    mensajeRegistro.textContent =
+      'Alumno registrado correctamente. Pendiente de autorización y confirmación de correo.';
+
+  } catch (error) {
+
+    if (version !== revision) return;
+
+    mensajeRegistro.className = 'rojo';
+
+    mensajeRegistro.textContent =
+      error.message || 'Error al registrar alumno.';
+
+  } finally {
+
+    document.getElementById('contrasena').value = '';
+
+    ocupado = false;
+    guardarAlumno.disabled = false;
+
+    if (registrado && version === revision) {
+      await cargarAlumnos();
+    }
+
+  }
+});
 
 buscador.addEventListener('input', mostrarAlumnos);
 
@@ -389,9 +611,11 @@ salir.addEventListener('click', async () => {
   if (ocupado) return;
 
   ocupado = true;
+  revision++;
   limpiarPanel();
 
   try {
+
     const { error } = await cliente.auth.signOut();
 
     if (error) throw error;
@@ -399,18 +623,27 @@ salir.addEventListener('click', async () => {
     window.location.href = 'index.html#login';
 
   } catch {
+
     estado.textContent = 'No se pudo cerrar la sesión.';
+
   } finally {
+
     ocupado = false;
+
   }
 });
 
 cliente.auth.onAuthStateChange((evento) => {
+
   if (evento === 'SIGNED_OUT') {
+
+    revision++;
     limpiarPanel();
     salir.hidden = true;
     estado.textContent = 'Sesión cerrada.';
+
   }
+
 });
 
 cargarAlumnos();
