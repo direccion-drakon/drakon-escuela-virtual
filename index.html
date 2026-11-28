@@ -241,5 +241,131 @@ const clienteSupabase = window.supabase.createClient(
   'sb_publishable_Hp8fx6O2olyG7Dn1qljXYQ_yeUynZMN'
 );
 </script>
+  
+<section id="login">
+  <div class="card" style="max-width:450px;margin:auto;">
+    <h2 style="text-align:center;">
+      Acceso Escuela Virtual DRAKON
+    </h2>
+
+    <form id="formLogin">
+      <label>Correo electrónico</label>
+      <input type="email" id="correo"
+        autocomplete="username" required
+        style="width:100%;padding:14px;margin:10px 0;border-radius:6px;">
+
+      <label>Contraseña</label>
+      <input type="password" id="contrasena"
+        autocomplete="current-password" required
+        style="width:100%;padding:14px;margin:10px 0;border-radius:6px;">
+
+      <button class="btn" type="submit"
+        style="width:100%;margin:10px 0;border:0;">
+        Iniciar sesión
+      </button>
+    </form>
+
+    <p id="mensajeLogin" role="status"></p>
+
+    <button class="btn" id="cerrarSesion" hidden>
+      Cerrar sesión
+    </button>
+  </div>
+</section>
+
+<script>
+const formulario = document.getElementById('formLogin');
+const mensaje = document.getElementById('mensajeLogin');
+const salir = document.getElementById('cerrarSesion');
+
+async function revisarSesion() {
+  const { data, error } =
+    await clienteSupabase.auth.getUser();
+
+  formulario.hidden = false;
+  salir.hidden = true;
+
+  if (error || !data.user) return;
+
+  formulario.hidden = true;
+  salir.hidden = false;
+
+  const { data: perfil, error: fallo } =
+    await clienteSupabase
+      .from('perfiles')
+      .select('rol, autorizado')
+      .eq('id', data.user.id)
+      .single();
+
+  if (fallo || !perfil) {
+    mensaje.textContent =
+      'No fue posible verificar tu perfil.';
+    return;
+  }
+
+  if (perfil.autorizado !== true) {
+    mensaje.textContent =
+      'Tu cuenta está pendiente de autorización.';
+    return;
+  }
+
+  if (perfil.rol === 'administrador') {
+    mensaje.textContent =
+      'Bienvenido al acceso administrativo DRAKON.';
+  } else if (perfil.rol === 'alumno') {
+    mensaje.textContent =
+      'Bienvenido a Escuela Virtual DRAKON.';
+  } else {
+    mensaje.textContent =
+      'Perfil sin acceso habilitado.';
+  }
+}
+
+formulario.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  mensaje.textContent = 'Verificando acceso...';
+
+  const boton = formulario.querySelector('button');
+  boton.disabled = true;
+
+  try {
+    const { error } =
+      await clienteSupabase.auth.signInWithPassword({
+        email: document.getElementById('correo').value.trim(),
+        password: document.getElementById('contrasena').value
+      });
+
+    if (error) {
+      mensaje.textContent =
+        'No fue posible iniciar sesión. Verifica tus datos.';
+      return;
+    }
+
+    formulario.reset();
+    await revisarSesion();
+  } catch {
+    mensaje.textContent = 'Error de conexión.';
+  } finally {
+    boton.disabled = false;
+  }
+});
+
+salir.addEventListener('click', async () => {
+  const { error } =
+    await clienteSupabase.auth.signOut();
+
+  if (error) {
+    mensaje.textContent = 'No se pudo cerrar la sesión.';
+    return;
+  }
+
+  mensaje.textContent = 'Sesión cerrada correctamente.';
+  formulario.hidden = false;
+  salir.hidden = true;
+});
+
+revisarSesion();
+</script>
+
 </body>
 </html>
