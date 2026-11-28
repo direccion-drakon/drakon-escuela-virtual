@@ -267,6 +267,12 @@ const clienteSupabase = window.supabase.createClient(
 
     <p id="mensajeLogin" role="status"></p>
 
+<a class="btn" id="accesoAdmin"
+   href="administracion.html" hidden
+   style="display:none;">
+  Entrar al panel administrativo
+</a>
+
     <button class="btn" id="cerrarSesion" hidden>
       Cerrar sesión
     </button>
@@ -279,6 +285,8 @@ const mensaje = document.getElementById('mensajeLogin');
 const salir = document.getElementById('cerrarSesion');
 
 async function revisarSesion() {
+  document.getElementById('accesoAdmin').hidden = true;
+  document.getElementById('accesoAdmin').style.display = 'none';
   const { data, error } =
     await clienteSupabase.auth.getUser();
 
@@ -310,6 +318,8 @@ async function revisarSesion() {
   }
 
   if (perfil.rol === 'administrador') {
+    document.getElementById('accesoAdmin').hidden = false;
+    document.getElementById('accesoAdmin').style.display = 'inline-block';
     mensaje.textContent =
       'Bienvenido al acceso administrativo DRAKON.';
   } else if (perfil.rol === 'alumno') {
@@ -360,6 +370,8 @@ salir.addEventListener('click', async () => {
   }
 
   mensaje.textContent = 'Sesión cerrada correctamente.';
+document.getElementById('accesoAdmin').hidden = true;
+document.getElementById('accesoAdmin').style.display = 'none';
   formulario.hidden = false;
   salir.hidden = true;
 });
