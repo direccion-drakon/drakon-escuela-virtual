@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba de seguridad DRAKON</title>
+
+<style>
+body {
+  background: #111;
+  color: white;
+  font-family: Arial, sans-serif;
+  padding: 25px;
+}
+h1 {
+  color: #d4af37;
+}
+button {
+  background: #d4af37;
+  color: black;
+  padding: 15px;
+  border: 0;
+  border-radius: 8px;
+  font-weight: bold;
+}
+pre {
+  white-space: pre-wrap;
+  background: #222;
+  padding: 20px;
+  border-radius: 8px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>DRAKON</h1>
+<h2>Diagnóstico de seguridad</h2>
+
+<button id="probar">
+  Ejecutar prueba
+</button>
+
+<pre id="resultado">Esperando prueba...</pre>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+
+const cliente = window.supabase.createClient(
+  'https://dhfhkmkzceeclyfostde.supabase.co',
+  'sb_publishable_Hp8fx6O2olyG7Dn1qljXYQ_yeUynZMN'
+);
+
+const resultado = document.getElementById('resultado');
+const boton = document.getElementById('probar');
+
+boton.addEventListener('click', async () => {
+
+  boton.disabled = true;
+  resultado.textContent = 'Verificando sesión...';
+
+  try {
+
+    const { data: identidad, error: errorIdentidad } =
+      await cliente.auth.getUser();
+
+    if (errorIdentidad || !identidad.user) {
+      resultado.textContent = 'No existe una sesión válida.';
+      return;
+    }
+
+    const { data: perfil, error: errorPerfil } =
+      await cliente
+        .from('perfiles')
+        .select('rol, autorizado')
+        .eq('id', identidad.user.id)
+        .single();
+
+    if (
+      errorPerfil ||
+      !perfil ||
+      perfil.rol !== 'alumno' ||
+      perfil.autorizado !== true
+    ) {
+      resultado.textContent =
+        'La prueba requiere una sesión de alumno autorizado.';
+      return;
+    }
+
+    const { data: sesion, error: errorSesion } =
+      await cliente.auth.getSession();
+
+    if (errorSesion || !sesion.session) {
+      resultado.textContent = 'Sesión no disponible.';
+      return;
+    }
+
+    const respuesta = await fetch(
+      'https://dhfhkmkzceeclyfostde.supabase.co/functions/v1/crear-alumno',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': 'sb_publishable_Hp8fx6O2olyG7Dn1qljXYQ_yeUynZMN',
+          'Authorization': 'Bearer ' + sesion.session.access_token
+        },
+        body: JSON.stringify({})
+      }
+    );
+
+    const datos = await respuesta.text();
+
+    resultado.textContent =
+      'Rol comprobado: alumno\n' +
+      'Código HTTP: ' + respuesta.status + '\n' +
+      'Respuesta: ' + datos + '\n\n';
+
+    if (respuesta.status === 403) {
+
+      resultado.textContent +=
+        'PRUEBA SATISFACTORIA: solicitud rechazada por permisos.';
+
+    } else {
+
+      resultado.textContent +=
+        'RESULTADO PENDIENTE DE REVISIÓN.';
+
+    }
+
+  } catch {
+
+    resultado.textContent =
+      'Error de conexión durante la prueba.';
+
+  } finally {
+
+    boton.disabled = false;
+
+  }
+
+});
+
+</script>
+
+</body>
+</html>
