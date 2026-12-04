@@ -1,0 +1,4 @@
+# Regla obligatoria de Dirección General
+El asociado únicamente pre-registra aspirantes. No crea cuentas de alumno, no acepta alumnos, no autoriza acceso académico, no confirma pagos ni genera comisiones directamente.
+Solo Dirección General, mediante identidad administrativa verificada por el servidor, puede aceptar o rechazar el pre-registro o solicitar correcciones. La aceptación vincula el expediente escolar y financiero conservando la atribución comercial. La autorización de acceso académico conserva sus controles existentes. Una comisión requiere obligación liquidada y pago confirmado administrativamente; un pre-registro por sí solo no genera comisión.
+La interfaz de asociado no debe ofrecer simulación de confirmación de pagos en la versión operativa. Exigir pruebas negativas de API y RLS antes de publicar. Regla documentada, implementación de servidor pendiente.
