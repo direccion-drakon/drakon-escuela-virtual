@@ -64,6 +64,11 @@ p {
   text-decoration: none;
   font-weight: bold;
 }
+/* FRENTE C: [hidden] debe vencer a .btn; sin esta regla el botón
+   "Cerrar sesión" se ve sin sesión (hallazgo B). */
+[hidden] {
+  display: none !important;
+}
 section {
   padding: 50px 20px;
   max-width: 1200px;
@@ -100,9 +105,11 @@ footer {
   font-size: 14px;
 }
 </style>
+<link rel="stylesheet" href="estilos.css">
 </head>
 
 <body>
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
 
 <header>
   <div style="display:flex;justify-content:center;align-items:center;gap:20px;flex-wrap:wrap;padding:20px;background:white;border-radius:12px;max-width:850px;margin:auto;">
@@ -124,15 +131,20 @@ footer {
   <a href="#inicio">Inicio</a>
   <a href="#cursos">Cursos</a>
   <a href="#certificacion">Certificación</a>
-  <a href="#aula">Aula virtual</a>
+  <a href="aula.html">Aula virtual</a>
+  <a href="aula.html">Módulos</a>
+  <a href="#registro">Pre-registro</a>
   <a href="#accesos">Accesos</a>
+  <a href="administracion.html">Administración</a>
 </nav>
+
+<main id="contenido">
 
 <div class="hero" id="inicio">
   <p>BIENVENIDOS A NUESTRA PLATAFORMA EDUCATIVA</p>
   <h2>Escuela Virtual DRAKON</h2>
   <p>Formación profesional, innovación educativa y desarrollo de competencias laborales.</p>
-  <a class="btn" href="#aula">Explorar aula virtual</a>
+  <a class="btn" href="#aula">Ver qué hay en el aula</a>
   <a class="btn" href="#cursos">Oferta educativa</a>
 </div>
 
@@ -144,15 +156,17 @@ footer {
       <p>Formación desde cero hasta técnicas avanzadas de barbería.</p>
       <p>Duración: 8 meses.</p>
       <p>Clases presenciales complementadas con recursos digitales.</p>
+      <p><a class="btn" href="#registro">Pre-registro</a></p>
     </div>
     <div class="card">
       <h3>Capacitación especializada</h3>
       <p>Técnicas de corte, degradados, manejo de tijera, perfilado y actualización profesional.</p>
+      <p><a class="btn" href="#registro">Pre-registro</a></p>
     </div>
     <div class="card">
       <h3>Aspirantes</h3>
       <p>Conoce nuestros programas de formación y oportunidades de desarrollo profesional.</p>
-      <p class="notice">Preinscripciones en preparación.</p>
+      <p class="notice">Pre-registro abierto: déjanos tus datos en el formulario de abajo.</p>
     </div>
   </div>
 </section>
@@ -164,7 +178,7 @@ footer {
     <p>La barbería no solo se aprende… también se certifica.</p>
     <p>Servicios de alineación y evaluación de competencias laborales.</p>
     <p>Al finalizar el curso, podrás aplicar a una evaluación para certificación ante el CONOCER.</p>
-    <p>Registro SEP-CONOCER: CE0059-OC0181-25</p>
+    <p>Registro SEP-CONOCER: CE0059-OC181-25</p>
   </div>
 </section>
 
@@ -174,29 +188,43 @@ footer {
     <div class="card">
       <h3>Clases y módulos</h3>
       <p>Contenidos organizados por temas y niveles de aprendizaje.</p>
+      <p><a class="btn" href="aula.html">Ver módulos</a></p>
     </div>
     <div class="card">
       <h3>Videoteca</h3>
       <p>Videos educativos y demostraciones de técnicas profesionales.</p>
+      <p><a class="btn" href="aula.html">Ver en el aula</a></p>
     </div>
     <div class="card">
       <h3>Biblioteca digital</h3>
       <p>Manuales, libros de consulta y materiales didácticos.</p>
+      <p><a class="btn" href="aula.html">Ver en el aula</a></p>
     </div>
     <div class="card">
       <h3>Mapas visuales</h3>
       <p>Diagramas de cortes, divisiones, elevaciones y procedimientos.</p>
+      <p><a class="btn" href="aula.html">Ver en los módulos</a></p>
     </div>
     <div class="card">
       <h3>Cuaderno de prácticas</h3>
       <p>Actividades y ejercicios para reforzar el aprendizaje.</p>
+      <p><a class="btn" href="aula.html">Ver en el aula</a></p>
+    </div>
+    <div class="card">
+      <h3>Módulos académicos</h3>
+      <p>Planeaciones, manuales, evaluaciones y actividades por módulo y sesión (8 módulos · 64 sesiones).</p>
+      <p><a class="btn" href="aula.html">Ver módulos</a></p>
     </div>
     <div class="card">
       <h3>Evaluaciones</h3>
       <p>Evaluaciones teóricas, prácticas y seguimiento académico.</p>
+      <p><a class="btn" href="aula.html">Ver en el aula</a></p>
     </div>
   </div>
-  <p class="notice">Recursos educativos en preparación.</p>
+  <p style="text-align:center;">
+    <a class="btn" href="aula.html">Entrar al aula virtual</a>
+  </p>
+  <p class="notice" style="text-align:center;">8 módulos · 64 sesiones · Solo se muestran los contenidos publicados; los materiales pendientes se identifican como «En preparación».</p>
 </section>
 
 <section id="accesos">
@@ -205,18 +233,41 @@ footer {
     <div class="card">
       <h3>Portal del alumno</h3>
       <p>Consulta tus clases, actividades, materiales y avances académicos.</p>
-      <p class="notice">Acceso próximamente.</p>
+      <p><a class="btn" href="aula.html">Entrar al aula virtual</a></p>
     </div>
     <div class="card">
       <h3>Portal del instructor</h3>
       <p>Planeaciones didácticas, recursos de enseñanza y seguimiento de alumnos.</p>
-      <p class="notice">Acceso próximamente.</p>
+      <p class="notice">Los contenidos se gestionan en el administrador de contenidos (solo administradores).</p>
+      <p><a class="btn" href="contenidos.html">Administrador de contenidos</a></p>
     </div>
     <div class="card">
       <h3>Administración</h3>
       <p>Gestión de usuarios, inscripciones, contenidos y control escolar.</p>
-      <p class="notice">Acceso próximamente.</p>
+      <p><a class="btn" href="administracion.html">Entrar al panel administrativo</a></p>
     </div>
+  </div>
+</section>
+
+<section id="registro">
+  <div class="card" style="max-width:600px;margin:auto;">
+    <h2 style="text-align:center;">Pre-registro</h2>
+    <p>Déjanos tus datos y te contactaremos para completar tu inscripción. El pre-registro NO requiere CURP: la CURP y su constancia se piden solo en la inscripción formal, después de que tu cuenta sea autorizada.</p>
+    <form id="formPreregistro">
+      <label for="preregistroNombre">Nombre completo</label>
+      <input type="text" id="preregistroNombre" maxlength="120" required
+        style="width:100%;padding:14px;margin:10px 0;border-radius:6px;">
+      <label for="preregistroCorreo">Correo electrónico</label>
+      <input type="email" id="preregistroCorreo" maxlength="254" required
+        style="width:100%;padding:14px;margin:10px 0;border-radius:6px;">
+      <label for="preregistroTelefono">Teléfono (WhatsApp)</label>
+      <input type="tel" id="preregistroTelefono" maxlength="30"
+        style="width:100%;padding:14px;margin:10px 0;border-radius:6px;">
+      <button class="btn" type="submit" style="width:100%;margin:10px 0;border:0;">
+        Enviar pre-registro
+      </button>
+    </form>
+    <p id="mensajePreregistro" role="status"></p>
   </div>
 </section>
 
@@ -227,13 +278,23 @@ footer {
   </div>
 </section>
 
-<footer>
-  <p>Grupo DRAKON SHOP BARBER S.A.S.</p>
-  <p>Centro de Capacitación y Evaluación</p>
-  <p>Registro SEP-CONOCER: CE0059-OC0181-25</p>
-  <p>© 2026 DRAKON | Todos los derechos reservados.</p>
-</footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<!-- FRENTE 3 (P-17): reserva local si el CDN falla. La copia local
+     (supabase-js.min.js, misma versión 2.119.2) se carga de forma
+     síncrona para que el cliente exista antes del siguiente script. -->
+<script>if(!window.supabase){document.write('<script src="supabase-js.min.js"><\/script>');}</script>
+<script>
+if (!window.supabase) {
+  document.addEventListener('DOMContentLoaded', function () {
+    var aviso = document.createElement('p');
+    aviso.setAttribute('role', 'alert');
+    aviso.style.cssText = 'background:#4d1d1d;color:#fff;padding:14px;text-align:center;margin:0;';
+    aviso.textContent = 'No se pudo cargar la plataforma, revisa tu conexión e inténtalo de nuevo.';
+    document.body.insertBefore(aviso, document.body.firstChild);
+  });
+}
+</script>
 
 <script>
 const clienteSupabase = window.supabase.createClient(
@@ -249,12 +310,12 @@ const clienteSupabase = window.supabase.createClient(
     </h2>
 
     <form id="formLogin">
-      <label>Correo electrónico</label>
+      <label for="correo">Correo electrónico</label>
       <input type="email" id="correo"
         autocomplete="username" required
         style="width:100%;padding:14px;margin:10px 0;border-radius:6px;">
 
-      <label>Contraseña</label>
+      <label for="contrasena">Contraseña</label>
       <input type="password" id="contrasena"
         autocomplete="current-password" required
         style="width:100%;padding:14px;margin:10px 0;border-radius:6px;">
@@ -265,6 +326,17 @@ const clienteSupabase = window.supabase.createClient(
       </button>
     </form>
 
+    <!-- TAREA 01.10, punto 1: reenvío del correo de confirmación. El
+         alumno creado por el administrador recibe el correo al
+         registrarse; si no le llegó, lo reenvía desde aquí con el
+         correo que escribió arriba. -->
+    <p style="text-align:center;margin:6px 0;">
+      <button type="button" id="reenviarConfirmacion"
+        style="background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;">
+        ¿No te llegó el correo de confirmación? Reenviar
+      </button>
+    </p>
+
     <p id="mensajeLogin" role="status"></p>
 
 <a class="btn" id="accesoAdmin"
@@ -273,20 +345,116 @@ const clienteSupabase = window.supabase.createClient(
   Entrar al panel administrativo
 </a>
 
+<a class="btn" id="accesoContenidos"
+   href="contenidos.html" hidden
+   style="display:none;">
+  Administrador de contenidos
+</a>
+
     <button class="btn" id="cerrarSesion" hidden>
       Cerrar sesión
     </button>
   </div>
 </section>
 
+<!-- Mis trabajos (TAREA 01.8, punto 3): solo visible para el alumno
+     autorizado que inició sesión. Subir usa la API directa de Storage
+     (política INSERT de carpeta propia, sin sobrescribir: upsert false,
+     así lo entregado no se puede reemplazar). Descargar usa SIEMPRE la
+     Edge Function descargar-trabajo: nunca se genera una URL firmada y
+     la función valida el estado en cada solicitud. -->
+<section id="misTrabajos" hidden>
+  <div class="card" style="max-width:600px;margin:auto;">
+    <h2 style="text-align:center;">Mis trabajos</h2>
+    <p class="notice">Entrega tus trabajos en PDF o PNG (máximo 10 MB).
+      Lo que entregas queda guardado como evidencia: no se puede borrar
+      ni sobrescribir desde aquí. Si entregas de nuevo un archivo con
+      el mismo nombre, se guarda como una versión nueva
+      (trabajo-v2.pdf, trabajo-v3.pdf…): la versión original nunca se
+      toca. Para descargar una versión concreta, escribe su nombre
+      exacto abajo.</p>
+
+    <label for="archivoTrabajo">Subir un trabajo nuevo</label>
+    <input type="file" id="archivoTrabajo" accept=".pdf,.png"
+      style="width:100%;padding:14px;margin:10px 0;">
+    <button class="btn" type="button" id="botonSubirTrabajo"
+      style="width:100%;margin:10px 0;border:0;">
+      Subir mi trabajo
+    </button>
+
+    <label for="nombreDescarga">Descargar uno de mis trabajos</label>
+    <input type="text" id="nombreDescarga" maxlength="100"
+      placeholder="nombre-del-archivo.pdf (o trabajo-v2.pdf)"
+      style="width:100%;padding:14px;margin:10px 0;border-radius:6px;">
+    <button class="btn" type="button" id="botonDescargarTrabajo"
+      style="width:100%;margin:10px 0;border:0;">
+      Descargar mi trabajo
+    </button>
+
+    <p id="mensajeTrabajos" role="status"></p>
+  </div>
+</section>
+
+<!-- Inscripción formal (EV-LANZAMIENTO-01.2): solo para el alumno con
+     sesión iniciada. La CURP es obligatoria y la constancia documental
+     se sube a un contenedor privado (carpeta propia). La validación
+     definitiva, el almacenamiento privado y los permisos se coordinan
+     con Dirección Técnica; aquí se valida el formato y se previenen
+     duplicidades en el servidor. Datos exclusivamente ficticios en pruebas. -->
+<section id="inscripcionFormal" hidden>
+  <div class="card" style="max-width:600px;margin:auto;">
+    <h2 style="text-align:center;">Inscripción formal</h2>
+    <p>Completa tu inscripción con tu CURP y la constancia documental. Tu constancia es privada: solo tú y la administración pueden verla.</p>
+    <p class="notice">La CURP se valida solo en su formato (18 caracteres, fecha válida, dígito verificador). Eso no prueba tu identidad: la identidad se verifica con tu constancia documental y la revisión de la administración.</p>
+    <p id="estadoInscripcion" class="notice"></p>
+    <form id="formInscripcion">
+      <label for="curp">CURP (18 caracteres)</label>
+      <input type="text" id="curp" maxlength="18" autocomplete="off"
+        placeholder="ABCD000101HDFXXX00"
+        style="width:100%;padding:14px;margin:10px 0;border-radius:6px;text-transform:uppercase;">
+      <label for="constancia">Constancia documental de la CURP (PDF o imagen, máx. 5 MB)</label>
+      <input type="file" id="constancia" accept=".pdf,.png,.jpg,.jpeg"
+        style="width:100%;padding:14px;margin:10px 0;">
+      <button class="btn" type="submit" style="width:100%;margin:10px 0;border:0;">
+        Enviar inscripción formal
+      </button>
+    </form>
+    <p id="mensajeInscripcion" role="status"></p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>Grupo DRAKON SHOP BARBER S.A.S.</p>
+  <p>Centro de Capacitación y Evaluación</p>
+  <p>Registro SEP-CONOCER: CE0059-OC181-25</p>
+  <p>© 2026 DRAKON | Todos los derechos reservados.</p>
+</footer>
+
 <script>
 const formulario = document.getElementById('formLogin');
 const mensaje = document.getElementById('mensajeLogin');
 const salir = document.getElementById('cerrarSesion');
 
+// TAREA 01.8, punto 3: descarga privada por Edge Function.
+// La URL se deriva del cliente Supabase: en producción es
+// https://dhfhkmkzceeclyfostde.supabase.co/functions/v1/descargar-trabajo
+// y en un entorno local, la misma ruta bajo la URL del gateway local (el
+// gateway local la encamina a la función). Nunca se construye una URL
+// firmada en el cliente.
+const URL_DESCARGAR_TRABAJO =
+  clienteSupabase.supabaseUrl + '/functions/v1/descargar-trabajo';
+let idUsuarioActual = null;
+
 async function revisarSesion() {
   document.getElementById('accesoAdmin').hidden = true;
   document.getElementById('accesoAdmin').style.display = 'none';
+  document.getElementById('accesoContenidos').hidden = true;
+  document.getElementById('accesoContenidos').style.display = 'none';
+  document.getElementById('misTrabajos').hidden = true;
+  document.getElementById('inscripcionFormal').hidden = true;
+  idUsuarioActual = null;
   const { data, error } =
     await clienteSupabase.auth.getUser();
 
@@ -311,25 +479,227 @@ async function revisarSesion() {
     return;
   }
 
-  if (perfil.autorizado !== true) {
-    mensaje.textContent =
-      'Tu cuenta está pendiente de autorización.';
+  const acceso = await verificarAccesoAlumno(data.user.id, perfil);
+  if (!acceso.permitido) {
+    mensaje.textContent = acceso.mensaje;
     return;
   }
 
   if (perfil.rol === 'administrador') {
     document.getElementById('accesoAdmin').hidden = false;
     document.getElementById('accesoAdmin').style.display = 'inline-block';
+    document.getElementById('accesoContenidos').hidden = false;
+    document.getElementById('accesoContenidos').style.display = 'inline-block';
     mensaje.textContent =
       'Bienvenido al acceso administrativo DRAKON.';
   } else if (perfil.rol === 'alumno') {
     mensaje.textContent =
       'Bienvenido a Escuela Virtual DRAKON.';
+    idUsuarioActual = data.user.id;
+    document.getElementById('misTrabajos').hidden = false;
+    document.getElementById('inscripcionFormal').hidden = false;
+    cargarInscripcion();
   } else {
     mensaje.textContent =
       'Perfil sin acceso habilitado.';
   }
 }
+
+// Acceso a contenidos (TAREA 01.1, corrección 2): solo el estado
+// 'autorizado' permite entrar. Lee la columna 'estado' si existe.
+//   * Si la consulta falla porque la columna NO EXISTE (PGRST204, SQL sin
+//     aplicar), usa el booleano 'autorizado' que ya existía: es una
+//     verificación de estado válida, no un acceso sin verificar.
+//   * Si la consulta falla por CUALQUIER OTRO motivo (permiso, red, base
+//     de datos), se DENIEGA el acceso: nunca se muestra contenido sin
+//     haber verificado el estado (corrección 01.1-2).
+// IMPORTANTE: esto solo controla lo que muestra la interfaz. La garantía
+// real de que un alumno pendiente, rechazado o suspendido no pueda leer
+// los contenidos protegidos ni con llamadas directas a la API está en
+// las políticas RLS del servidor (ver supabase-admin-tarea01.sql,
+// sección 11). Sin esas políticas, este gating es solo cosmético.
+async function verificarAccesoAlumno(userId, perfil) {
+  let r;
+  try {
+    r = await clienteSupabase
+      .from('perfiles')
+      .select('estado')
+      .eq('id', userId)
+      .single();
+  } catch {
+    return { permitido: false, mensaje: 'No fue posible verificar tu estado de autorización. Intenta de nuevo o contacta con la escuela por WhatsApp (453 102 5006).' };
+  }
+
+  if (!r.error && r.data && r.data.estado) {
+    const estado = r.data.estado;
+    if (estado === 'autorizado') return { permitido: true, mensaje: '' };
+    if (estado === 'rechazado') {
+      return { permitido: false, mensaje: 'Tu solicitud de registro no fue aceptada. Si crees que es un error, contacta con la escuela por WhatsApp (453 102 5006).' };
+    }
+    if (estado === 'suspendido') {
+      return { permitido: false, mensaje: 'Tu cuenta está suspendida temporalmente. Contacta con la escuela por WhatsApp (453 102 5006).' };
+    }
+    return { permitido: false, mensaje: 'Tu cuenta está pendiente de autorización.' };
+  }
+
+  // Columna 'estado' inexistente (SQL sin aplicar): verificación por el
+  // booleano 'autorizado' que ya existía. Cualquier otro error deniega.
+  if (r.error && esColumnaInexistente(r.error)) {
+    if (perfil.autorizado === true) return { permitido: true, mensaje: '' };
+    return { permitido: false, mensaje: 'Tu cuenta está pendiente de autorización.' };
+  }
+
+  return { permitido: false, mensaje: 'No fue posible verificar tu estado de autorización. Intenta de nuevo o contacta con la escuela por WhatsApp (453 102 5006).' };
+}
+
+// La columna no existe si PostgREST devuelve PGRST204 o el mensaje dice
+// que la columna 'estado' no existe.
+function esColumnaInexistente(error) {
+  const codigo = (error && error.code) || '';
+  const texto = (error && error.message) || '';
+  return codigo === 'PGRST204' || /column.*estado.*does not exist/i.test(texto);
+}
+
+// Validación sintáctica de la CURP en el cliente (espejo de
+// public.validar_curp() de la migración 01.12): formato de 18 caracteres,
+// segunda letra vocal, entidad válida, consonantes, fecha válida y dígito
+// verificador (algoritmo RENAPO). NO prueba la identidad.
+const CURP_ESTADOS = ['AS','BC','BS','CC','CL','CM','CS','CH','DF','DG','GR','GT','HG','JC','MC','MN','MS','NT','NL','OC','PL','QR','QT','SL','SP','SR','TC','TL','TS','VZ','YN','ZS','NE'];
+const CURP_DICC = '0123456789ABCDEFGHIJKLMNÑOPQRSTUVWXYZ';
+function validarCurp(texto) {
+  const v = String(texto || '').trim().toUpperCase();
+  if (!/^[A-Z]{4}[0-9]{6}[HM][A-Z]{5}[0-9A-Z][0-9]$/.test(v)) return false;
+  if (!'AEIOUX'.includes(v[1])) return false;
+  if (!CURP_ESTADOS.includes(v.slice(11, 13))) return false;
+  if (/[AEIOU]/.test(v.slice(13, 16))) return false;
+  const anio = Number(v.slice(4, 6));
+  const mes = Number(v.slice(6, 8));
+  const dia = Number(v.slice(8, 10));
+  const siglo = /[0-9]/.test(v[16]) ? 1900 : 2000;
+  const fecha = new Date(siglo + anio, mes - 1, dia);
+  if (fecha.getFullYear() !== siglo + anio || fecha.getMonth() !== mes - 1 || fecha.getDate() !== dia) return false;
+  if (fecha > new Date()) return false;
+  let suma = 0;
+  for (let i = 0; i < 17; i++) {
+    const val = CURP_DICC.indexOf(v[i]);
+    if (val < 0) return false;
+    suma += val * (18 - i);
+  }
+  return String((10 - (suma % 10)) % 10) === v[17];
+}
+
+// Pre-registro público (EV-LANZAMIENTO-01.2.1): sin CURP, sin cuenta.
+// Entra solo por la RPC pre_registrar() (migración 01.12): la inserción
+// directa por API está cerrada y el servidor limita los pre-registros
+// por hora contra abuso.
+document.getElementById('formPreregistro').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const mensaje = document.getElementById('mensajePreregistro');
+  const nombre = document.getElementById('preregistroNombre').value.trim();
+  const correo = document.getElementById('preregistroCorreo').value.trim();
+  const telefono = document.getElementById('preregistroTelefono').value.trim();
+  if (nombre.length < 3) {
+    mensaje.textContent = 'Escribe tu nombre completo (mínimo 3 caracteres).';
+    return;
+  }
+  mensaje.textContent = 'Enviando pre-registro...';
+  const { error } = await clienteSupabase.rpc('pre_registrar', {
+    p_nombre: nombre, p_correo: correo, p_telefono: telefono || null
+  });
+  if (error) {
+    const m = error.message || '';
+    if (m.indexOf('ya tiene un pre-registro') !== -1) {
+      mensaje.textContent = 'Ya existe un pre-registro con ese correo. Si ya te registraste, espera a que la escuela te contacte.';
+    } else if (m.indexOf('límite de pre-registros') !== -1) {
+      mensaje.textContent = 'Hay demasiados pre-registros en este momento. Intenta de nuevo más tarde.';
+    } else {
+      mensaje.textContent = 'No fue posible enviar el pre-registro. Intenta de nuevo.';
+    }
+    return;
+  }
+  mensaje.textContent = 'Pre-registro enviado. La escuela te contactará por correo o WhatsApp para completar tu inscripción formal.';
+  document.getElementById('formPreregistro').reset();
+});
+
+// Inscripción formal: muestra el estado actual del alumno.
+async function cargarInscripcion() {
+  const estadoEl = document.getElementById('estadoInscripcion');
+  if (!idUsuarioActual) return;
+  const { data, error } = await clienteSupabase
+    .from('inscripciones').select('estado, creado_en, personas(curp)')
+    .eq('perfil_id', idUsuarioActual)
+    .order('creado_en', { ascending: false }).limit(1).maybeSingle();
+  if (error || !data) {
+    estadoEl.textContent = 'Aún no tienes inscripción formal. Complétala aquí con tu CURP y tu constancia.';
+    return;
+  }
+  const curpPersona = (data.personas && data.personas.curp) || '';
+  if (data.estado === 'validado') {
+    estadoEl.textContent = 'Tu inscripción formal está validada. CURP registrada: ' + String(curpPersona).slice(0, 4) + '************' + String(curpPersona).slice(14);
+    document.getElementById('formInscripcion').hidden = true;
+  } else if (data.estado === 'inscrito') {
+    estadoEl.textContent = 'Tu inscripción formal está en revisión por la administración.';
+  } else if (data.estado === 'rechazado') {
+    estadoEl.textContent = 'Tu inscripción formal fue rechazada. Contacta con la escuela por WhatsApp (453 102 5006).';
+  } else {
+    estadoEl.textContent = 'Tienes un pre-registro. Complétalo aquí con tu CURP y tu constancia.';
+  }
+}
+
+// Inscripción formal (EV-LANZAMIENTO-01.2): CURP obligatoria + constancia.
+document.getElementById('formInscripcion').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const mensaje = document.getElementById('mensajeInscripcion');
+  const curp = document.getElementById('curp').value.trim().toUpperCase();
+  const archivo = document.getElementById('constancia').files[0];
+  if (!validarCurp(curp)) {
+    mensaje.textContent = 'La CURP no es válida: debe tener 18 caracteres con el formato correcto y una fecha de nacimiento válida. Revísala y vuelve a intentarlo.';
+    return;
+  }
+  if (!archivo) {
+    mensaje.textContent = 'Sube la constancia documental de tu CURP (PDF o imagen).';
+    return;
+  }
+  if (archivo.size > 5 * 1024 * 1024) {
+    mensaje.textContent = 'La constancia supera los 5 MB permitidos.';
+    return;
+  }
+  if (!['application/pdf', 'image/jpeg', 'image/png'].includes(archivo.type)) {
+    mensaje.textContent = 'La constancia debe ser PDF o imagen (JPG o PNG).';
+    return;
+  }
+  if (!idUsuarioActual) {
+    mensaje.textContent = 'Inicia sesión de nuevo para enviar tu inscripción.';
+    return;
+  }
+  mensaje.textContent = 'Enviando inscripción formal...';
+  const ruta = idUsuarioActual + '/' + Date.now() + '-' + archivo.name.replace(/[^A-Za-z0-9._-]/g, '_');
+  const subida = await clienteSupabase.storage.from('constancias').upload(ruta, archivo, { upsert: false });
+  if (subida.error) {
+    mensaje.textContent = 'No fue posible subir la constancia: ' + (subida.error.message || 'error desconocido');
+    return;
+  }
+  const { data: perfil } = await clienteSupabase.from('perfiles')
+    .select('nombre_completo, correo, telefono').eq('id', idUsuarioActual).single();
+  const { error } = await clienteSupabase.rpc('inscribirse_con_curp', {
+    p_nombre: (perfil && perfil.nombre_completo) || '',
+    p_correo: (perfil && perfil.correo) || '',
+    p_telefono: (perfil && perfil.telefono) || null,
+    p_curp: curp, p_constancia_ruta: ruta
+  });
+  if (error) {
+    const m = error.message || 'error desconocido';
+    if (m.indexOf('ya está registrada por otra cuenta') !== -1 || m.indexOf('ya tienes una inscripción formal activa') !== -1) {
+      mensaje.textContent = 'Ya existe una inscripción formal con esa CURP. Si crees que es un error, contacta con la escuela por WhatsApp (453 102 5006).';
+    } else {
+      mensaje.textContent = 'No fue posible enviar la inscripción: ' + m;
+    }
+    return;
+  }
+  mensaje.textContent = 'Inscripción formal enviada. La administración la revisará y te avisará por correo.';
+  document.getElementById('formInscripcion').reset();
+  cargarInscripcion();
+});
 
 formulario.addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -352,11 +722,39 @@ formulario.addEventListener('submit', async (e) => {
     }
 
     formulario.reset();
-    await revisarSesion();
+    await 
+revisarSesion();
   } catch {
     mensaje.textContent = 'Error de conexión.';
   } finally {
     boton.disabled = false;
+  }
+});
+
+// TAREA 01.10, punto 1: reenvío del correo de confirmación. Si el
+// alumno ya confirmó, GoTrue responde 200 sin enviar nada (no es un
+// error). Si se pide muy seguido, responde 429: hay que esperar.
+document.getElementById('reenviarConfirmacion').addEventListener('click', async () => {
+  const correo = document.getElementById('correo').value.trim();
+  if (!correo) {
+    mensaje.textContent = 'Escribe tu correo arriba para reenviar la confirmación.';
+    return;
+  }
+  mensaje.textContent = 'Enviando el correo de confirmación...';
+  try {
+    const { error } = await clienteSupabase.auth.resend({
+      type: 'signup',
+      email: correo,
+    });
+    if (error) {
+      mensaje.textContent =
+        'No se pudo reenviar ahora. Espera un minuto e inténtalo de nuevo.';
+      return;
+    }
+    mensaje.textContent =
+      'Correo enviado. Revisa tu bandeja (y la carpeta de spam).';
+  } catch {
+    mensaje.textContent = 'Error de conexión.';
   }
 });
 
@@ -372,9 +770,157 @@ salir.addEventListener('click', async () => {
   mensaje.textContent = 'Sesión cerrada correctamente.';
 document.getElementById('accesoAdmin').hidden = true;
 document.getElementById('accesoAdmin').style.display = 'none';
+document.getElementById('misTrabajos').hidden = true;
+idUsuarioActual = null;
   formulario.hidden = false;
   salir.hidden = true;
 });
+
+// --- Mis trabajos (TAREA 01.8, punto 3) ---
+const mensajeTrabajos = document.getElementById('mensajeTrabajos');
+
+function nombreArchivoValido(nombre) {
+  if (!nombre || nombre.length > 100) return false;
+  if (nombre.includes('/') || nombre.includes('\\')) return false;
+  if (nombre.includes('..')) return false;
+  return true;
+}
+
+async function subirTrabajo() {
+  const input = document.getElementById('archivoTrabajo');
+  const archivo = input.files && input.files[0];
+  if (!archivo) {
+    mensajeTrabajos.textContent = 'Elige primero un archivo PDF o PNG.';
+    return;
+  }
+  if (archivo.type !== 'application/pdf' && archivo.type !== 'image/png') {
+    mensajeTrabajos.textContent = 'Solo se permiten archivos PDF o PNG.';
+    return;
+  }
+  if (archivo.size > 10 * 1024 * 1024) {
+    mensajeTrabajos.textContent = 'El archivo supera los 10 MB permitidos.';
+    return;
+  }
+  if (!idUsuarioActual) {
+    mensajeTrabajos.textContent = 'Inicia sesión de nuevo para subir tu trabajo.';
+    return;
+  }
+  mensajeTrabajos.textContent = 'Subiendo...';
+  // upsert: false — lo entregado nunca se sobrescribe. Si ya existe un
+  // trabajo con ese nombre, la subida se reintenta como una versión
+  // nueva (trabajo-v2.pdf, trabajo-v3.pdf…): la original queda intacta
+  // (TAREA 01.9, punto 3; sujeto a aprobación institucional).
+  // El intento fallido no crea ningún objeto: solo el nombre libre se
+  // sube. No se usa storage.list() porque la migración 01.7 quitó la
+  // política SELECT de tareas-alumnos (por eso la descarga va por la
+  // función); el error de duplicado es lo que dice que el nombre está
+  // ocupado. Cada reintento sube el archivo de nuevo (máx. 10 MB por
+  // intento); en la práctica una reentrega son uno o dos intentos.
+  let nombreDestino = archivo.name;
+  let version = 1;
+  for (;;) {
+    const { error } = await clienteSupabase.storage
+      .from('tareas-alumnos')
+      .upload(idUsuarioActual + '/' + nombreDestino, archivo, {
+        upsert: false,
+        contentType: archivo.type
+      });
+    if (!error) break;
+    if (esErrorDuplicado(error) && version < 100) {
+      version += 1;
+      nombreDestino = nombreVersionado(archivo.name, version);
+      continue;
+    }
+    mensajeTrabajos.textContent =
+      'No se pudo subir: intenta de nuevo o avisa al administrador.';
+    return;
+  }
+  mensajeTrabajos.textContent = version === 1
+    ? 'Trabajo "' + archivo.name + '" entregado correctamente.'
+    : 'Ya tenías "' + archivo.name + '": tu corrección se guardó como "' +
+      nombreDestino + '". La versión original no se tocó.';
+  input.value = '';
+}
+
+// "trabajo.pdf" + 2 -> "trabajo-v2.pdf"; sin extensión -> "trabajo-v2".
+function nombreVersionado(nombre, version) {
+  const punto = nombre.lastIndexOf('.');
+  if (punto <= 0) return nombre + '-v' + version;
+  return nombre.slice(0, punto) + '-v' + version + nombre.slice(punto);
+}
+
+// ¿El error de subida es "ese nombre ya existe"?
+// CORRECCIÓN 01.9-9 (hallazgo real en navegador): el Storage devuelve
+// HTTP 400 con cuerpo {"statusCode":"409","error":"Duplicate",
+// "message":"The resource already exists","code":"KeyAlreadyExists"}.
+// supabase-js pone en error.message SOLO "The resource already exists",
+// que NO contiene la palabra "duplicate": comprobar solo error.message
+// con /duplicate/i nunca detectaba el duplicado (el código original de
+// la 01.8 tenía el mismo defecto latente; su mensaje de "ya existe"
+// nunca llegaba a mostrarse). Se revisan todos los campos del error.
+function esErrorDuplicado(error) {
+  if (!error) return false;
+  const texto = [error.message, error.error, error.code,
+    error.statusCode, error.status].filter(Boolean).join(' ');
+  return /duplicate|already exists|KeyAlreadyExists/i.test(texto);
+}
+
+async function descargarTrabajo() {
+  const nombre = document.getElementById('nombreDescarga').value.trim();
+  if (!nombreArchivoValido(nombre)) {
+    mensajeTrabajos.textContent =
+      'Escribe solo el nombre del archivo (p. ej. trabajo.pdf), sin carpetas.';
+    return;
+  }
+  if (!idUsuarioActual) {
+    mensajeTrabajos.textContent = 'Inicia sesión de nuevo para descargar tu trabajo.';
+    return;
+  }
+  const { data: { session } } = await clienteSupabase.auth.getSession();
+  if (!session) {
+    mensajeTrabajos.textContent = 'Tu sesión caducó. Inicia sesión de nuevo.';
+    return;
+  }
+  mensajeTrabajos.textContent = 'Descargando...';
+  let res;
+  try {
+    res = await fetch(URL_DESCARGAR_TRABAJO, {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + session.access_token,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        bucket: 'tareas-alumnos',
+        ruta: idUsuarioActual + '/' + nombre
+      })
+    });
+  } catch {
+    mensajeTrabajos.textContent = 'Error de conexión al descargar.';
+    return;
+  }
+  if (!res.ok) {
+    let detalle = '';
+    try {
+      const d = await res.json();
+      detalle = d && d.error ? ': ' + d.error : '';
+    } catch { /* sin detalle */ }
+    mensajeTrabajos.textContent =
+      'No se pudo descargar el archivo' + detalle + '.';
+    return;
+  }
+  const blob = await res.blob();
+  const enlace = document.createElement('a');
+  enlace.href = URL.createObjectURL(blob);
+  enlace.download = nombre;
+  enlace.click();
+  mensajeTrabajos.textContent = 'Descarga de "' + nombre + '" iniciada.';
+}
+
+document.getElementById('botonSubirTrabajo')
+  .addEventListener('click', subirTrabajo);
+document.getElementById('botonDescargarTrabajo')
+  .addEventListener('click', descargarTrabajo);
 
 revisarSesion();
 </script>

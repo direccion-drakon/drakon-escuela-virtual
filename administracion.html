@@ -47,7 +47,7 @@ main {
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(3,minmax(0,1fr));
+  grid-template-columns: repeat(auto-fit,minmax(100px,1fr));
   gap: 10px;
   text-align: center;
 }
@@ -95,6 +95,39 @@ label {
   background: #a83232;
   color: white;
 }
+.rechazar {
+  background: #7a1f1f;
+  color: white;
+}
+.btn-chico {
+  padding: 9px 12px;
+  margin-right: 6px;
+  font-size: 14px;
+}
+.estado {
+  display: inline-block;
+  font-weight: bold;
+  border-radius: 20px;
+  padding: 2px 12px;
+  font-size: 13px;
+}
+.estado-autorizado { background: #1d4d2b; color: #68d391; }
+.estado-pendiente { background: #4d3d10; color: #d4af37; }
+.estado-rechazado { background: #4d1d1d; color: #fc8181; }
+.estado-suspendido { background: #4d1d1d; color: #f6ad55; }
+select.filtro {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #66552c;
+  background: #191919;
+  color: white;
+  border-radius: 8px;
+  margin: 8px 0 16px;
+}
+.fecha {
+  color: #bcbcbc;
+  font-size: 13px;
+}
 .notice {
   color: #bcbcbc;
   font-size: 13px;
@@ -107,16 +140,29 @@ footer {
   color: #aaa;
   font-size: 13px;
 }
+/* FRENTE 2 (EV-06): contenedores con desplazamiento horizontal para
+   las tablas del panel. Solo presentación; sin tocar lógica ni datos. */
+.tabla-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+#lista table { min-width: 640px; }
+#detalleProgreso table { min-width: 520px; }
 @media (max-width: 480px) {
   .grid .card {
     padding: 12px 4px;
-    font-size: 11px;
+    font-size: 14px;
   }
 }
+@media (max-width: 600px) {
+  header h1 { font-size: 24px; }
+  main { padding: 12px; }
+  .card { padding: 18px; }
+  table { font-size: 14px; }
+}
 </style>
+<link rel="stylesheet" href="estilos.css">
 </head>
 
 <body>
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
 
 <header>
   <img src="logo-drakon.png" alt="DRAKON">
@@ -124,15 +170,18 @@ footer {
   <p>Panel de administración escolar</p>
 </header>
 
-<main>
+<main id="contenido">
 
   <p id="estado" role="status">
     Verificando acceso administrativo...
   </p>
 
-  <a class="btn" href="index.html#login">
-    Volver a la plataforma
-  </a>
+<nav>
+  <a href="index.html">Inicio</a>
+  <a href="aula.html">Aula virtual</a>
+  <a href="aula.html">Módulos</a>
+  <a href="contenidos.html">Contenidos</a>
+</nav>
 
   <button id="salir" hidden>
     Cerrar sesión
@@ -156,6 +205,16 @@ footer {
       <div class="card">
         <div class="numero rojo" id="pendientes">0</div>
         No autorizados
+      </div>
+
+      <div class="card">
+        <div class="numero rojo" id="rechazados">0</div>
+        Rechazados
+      </div>
+
+      <div class="card">
+        <div class="numero rojo" id="suspendidos">0</div>
+        Suspendidos
       </div>
     </div>
 
@@ -223,6 +282,22 @@ footer {
 
     </div>
 
+    <p class="notice" id="avisoColumnas" hidden>
+      Falta aplicar supabase-admin-tarea01.sql en Supabase: no hay fecha de
+      registro ni rechazo de alumnos, y los cambios de estado están
+      BLOQUEADOS (solo se pueden hacer por el RPC auditado). El listado y
+      el registro funcionan como antes.
+    </p>
+
+    <label for="filtroEstado">Filtrar por estado</label>
+    <select class="filtro" id="filtroEstado">
+      <option value="todos">Todos los estados</option>
+      <option value="pendiente">Pendientes</option>
+      <option value="autorizado">Autorizados</option>
+      <option value="rechazado">Rechazados</option>
+      <option value="suspendido">Suspendidos</option>
+    </select>
+
     <input
       type="search"
       id="buscador"
@@ -235,7 +310,31 @@ footer {
 
     <h2>Alumnos registrados</h2>
 
-    <div id="lista"></div>
+    <div id="lista" class="tabla-scroll"></div>
+
+    <h2>Inscripciones (pre-registro e inscripción formal)</h2>
+    <p class="notice">Pre-registro: sin CURP. Inscripción formal: con CURP y constancia documental privada. Validar una inscripción la marca como «validado»; rechazarla, como «rechazado». La constancia solo la ve la administración.</p>
+    <select class="filtro" id="filtroInscripcion">
+      <option value="">Todas</option>
+      <option value="pre-registro">Pre-registro</option>
+      <option value="inscrito">Inscrito (en revisión)</option>
+      <option value="validado">Validado</option>
+      <option value="rechazado">Rechazado</option>
+    </select>
+    <button id="actualizarInscripciones">
+      Actualizar inscripciones
+    </button>
+    <div id="listaInscripciones"></div>
+    <p id="mensajeInscripciones" role="status"></p>
+
+    <h2>Progreso académico (FRENTE A — EV-IMPLEMENTACIÓN-02)</h2>
+    <p class="notice">Progreso persistente por alumno y módulo, con historial de intentos de evaluación. Las evaluaciones se califican en el servidor (mínimo 3 de 4 para aprobar); la evaluación interna es distinta de la certificación oficial EC1136. Una sesión solo se marca completada con un intento aprobado.</p>
+    <button id="actualizarProgreso" type="button">
+      Actualizar progreso
+    </button>
+    <p id="mensajeProgreso" role="status"></p>
+    <div id="listaProgreso" class="tabla-scroll"></div>
+    <div id="detalleProgreso" class="tabla-scroll"></div>
 
   </div>
 
@@ -247,7 +346,22 @@ footer {
   <p>Registro SEP-CONOCER: CE0059-OC181-25</p>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<!-- FRENTE 3 (P-17): reserva local si el CDN falla. La copia local
+     (supabase-js.min.js, misma versión 2.119.2) se carga de forma
+     síncrona para que el cliente exista antes del siguiente script. -->
+<script>if(!window.supabase){document.write('<script src="supabase-js.min.js"><\/script>');}</script>
+<script>
+if (!window.supabase) {
+  document.addEventListener('DOMContentLoaded', function () {
+    var aviso = document.createElement('p');
+    aviso.setAttribute('role', 'alert');
+    aviso.style.cssText = 'background:#4d1d1d;color:#fff;padding:14px;text-align:center;margin:0;';
+    aviso.textContent = 'No se pudo cargar la plataforma, revisa tu conexión e inténtalo de nuevo.';
+    document.body.insertBefore(aviso, document.body.firstChild);
+  });
+}
+</script>
 
 <script>
 
@@ -255,6 +369,11 @@ const cliente = window.supabase.createClient(
   'https://dhfhkmkzceeclyfostde.supabase.co',
   'sb_publishable_Hp8fx6O2olyG7Dn1qljXYQ_yeUynZMN'
 );
+
+// TAREA 01.8, punto 3: descarga privada por Edge Function. La URL se
+// deriva del cliente Supabase; nunca se construye una URL firmada.
+const URL_DESCARGAR_TRABAJO =
+  cliente.supabaseUrl + '/functions/v1/descargar-trabajo';
 
 const panel = document.getElementById('panel');
 const estado = document.getElementById('estado');
@@ -270,6 +389,7 @@ const guardarAlumno = document.getElementById('guardarAlumno');
 let alumnos = [];
 let ocupado = false;
 let revision = 0;
+let columnasNuevas = false;
 
 function limpiarPanel() {
   panel.hidden = true;
@@ -282,6 +402,10 @@ function limpiarPanel() {
   document.getElementById('total').textContent = '0';
   document.getElementById('activos').textContent = '0';
   document.getElementById('pendientes').textContent = '0';
+  document.getElementById('rechazados').textContent = '0';
+  document.getElementById('suspendidos').textContent = '0';
+  document.getElementById('avisoColumnas').hidden = true;
+  document.getElementById('filtroEstado').value = 'todos';
 }
 
 async function verificarAdministrador() {
@@ -300,7 +424,7 @@ async function verificarAdministrador() {
   const { data: perfil, error: fallo } =
     await cliente
       .from('perfiles')
-      .select('rol, autorizado, estado')
+      .select('rol, autorizado')
       .eq('id', data.user.id)
       .single();
 
@@ -308,7 +432,7 @@ async function verificarAdministrador() {
     fallo ||
     !perfil ||
     perfil.rol !== 'administrador' ||
-    perfil.autorizado !== true || perfil.estado !== 'autorizado'
+    perfil.autorizado !== true
   ) {
     limpiarPanel();
     estado.textContent = 'Acceso administrativo denegado.';
@@ -331,26 +455,42 @@ async function cargarAlumnos() {
 
     estado.textContent = 'Consultando alumnos...';
 
-    const { data, error } = await cliente
+    // La consulta pide las columnas nuevas (created_at, estado). Si Supabase
+    // aún no las tiene (supabase-admin-tarea01.sql sin aplicar), PostgREST
+    // devuelve error y se reintenta con la consulta original, sin romper
+    // el listado: sin fecha de registro ni rechazo, el resto funciona igual.
+    let res = await cliente
       .from('perfiles')
-      .select('id, nombre_completo, correo, autorizado, estado')
+      .select('id, nombre_completo, correo, autorizado, estado, created_at')
       .eq('rol', 'alumno')
       .order('nombre_completo');
 
+    columnasNuevas = !res.error;
+
+    if (res.error) {
+      res = await cliente
+        .from('perfiles')
+        .select('id, nombre_completo, correo, autorizado')
+        .eq('rol', 'alumno')
+        .order('nombre_completo');
+    }
+
     if (version !== revision) return;
 
-    if (error) throw error;
+    if (res.error) throw res.error;
 
-    alumnos = data || [];
+    alumnos = res.data || [];
 
-    document.getElementById('total').textContent =
-      alumnos.length;
+    const contar = (estado) =>
+      alumnos.filter(a => estadoDeAlumno(a) === estado).length;
 
-    document.getElementById('activos').textContent =
-      alumnos.filter(a => a.autorizado === true).length;
+    document.getElementById('total').textContent = alumnos.length;
+    document.getElementById('activos').textContent = contar('autorizado');
+    document.getElementById('pendientes').textContent = contar('pendiente');
+    document.getElementById('rechazados').textContent = contar('rechazado');
+    document.getElementById('suspendidos').textContent = contar('suspendido');
 
-    document.getElementById('pendientes').textContent =
-      alumnos.filter(a => a.autorizado !== true).length;
+    document.getElementById('avisoColumnas').hidden = columnasNuevas;
 
     mostrarAlumnos();
 
@@ -359,28 +499,155 @@ async function cargarAlumnos() {
     estado.textContent =
       'Bienvenido al panel administrativo DRAKON.';
 
-  } catch {
+  } catch (error) {
 
     limpiarPanel();
 
+    // FRENTE C (añadido Frente D): superficie el error real (columna,
+    // RLS, red, sesión expirada) en lugar de un mensaje genérico: sin
+    // el detalle, el panel queda vacío sin que nadie sepa por qué.
     estado.textContent =
-      'No fue posible consultar los alumnos.';
+      'No fue posible consultar los alumnos.' +
+      (error && error.message ? ' ' + error.message : '');
 
   } finally {
     ocupado = false;
   }
 }
 
+// ---------------------------------------------------------------------------
+// Estado de autorización (TAREA 01)
+// Un alumno tiene un único estado: pendiente | autorizado | rechazado |
+// suspendido. Si la base de datos aún no tiene la columna 'estado'
+// (supabase-admin-tarea01.sql sin aplicar), se deriva del booleano
+// 'autorizado' que ya existía: autorizado -> 'autorizado', si no 'pendiente'.
+// ---------------------------------------------------------------------------
+function estadoDeAlumno(alumno) {
+  if (alumno.estado) return alumno.estado;
+  return alumno.autorizado ? 'autorizado' : 'pendiente';
+}
+
+function etiquetaEstado(estado) {
+  return {
+    pendiente: 'Pendiente',
+    autorizado: 'Autorizado',
+    rechazado: 'Rechazado',
+    suspendido: 'Suspendido'
+  }[estado] || 'Pendiente';
+}
+
+// Transiciones permitidas (matriz 01.1-6, igual que el RPC
+// admin_cambiar_estado_alumno en supabase-admin-tarea01.sql).
+// Reactivar = de suspendido a autorizado. Reconsiderar = de rechazado a
+// pendiente o a autorizado (en ambos casos queda registrado en auditoría).
+// CAMBIO FRENTE A LA TAREA 01: la transición suspendido -> pendiente YA
+// NO EXISTE: un suspendido solo se reactiva a autorizado.
+function accionesPermitidas(estado) {
+  return {
+    pendiente: ['autorizado', 'rechazado'],
+    autorizado: ['suspendido'],
+    suspendido: ['autorizado'],
+    rechazado: ['pendiente', 'autorizado']
+  }[estado] || [];
+}
+
+// Texto del botón según el cambio (de estado actual a estado nuevo).
+function etiquetaAccion(estadoActual, nuevoEstado) {
+  const clave = estadoActual + '->' + nuevoEstado;
+  return {
+    'pendiente->autorizado': { texto: 'Autorizar', clase: '' },
+    'pendiente->rechazado': { texto: 'Rechazar', clase: 'rechazar' },
+    'autorizado->suspendido': { texto: 'Suspender', clase: 'suspender' },
+    'suspendido->autorizado': { texto: 'Reactivar', clase: '' },
+    'rechazado->pendiente': { texto: 'Volver a pendiente', clase: '' },
+    'rechazado->autorizado': { texto: 'Autorizar', clase: '' }
+  }[clave] || { texto: 'Cambiar estado', clase: '' };
+}
+
+function filtrarAlumnos(todos, texto, estado) {
+  const filtro = (texto || '').trim().toLowerCase();
+  return todos.filter(a => {
+    const porTexto = !filtro ||
+      (a.nombre_completo || '').toLowerCase().includes(filtro) ||
+      (a.correo || '').toLowerCase().includes(filtro);
+    const porEstado = !estado || estado === 'todos' ||
+      estadoDeAlumno(a) === estado;
+    return porTexto && porEstado;
+  });
+}
+
+// Fecha de registro: los registros existentes sin fecha quedan con
+// created_at NULL y se muestra 'Fecha no registrada'. NUNCA se inventa
+// una fecha histórica de registro.
+function formatearFechaRegistro(iso) {
+  if (!iso) return 'Fecha no registrada';
+  const fecha = new Date(iso);
+  if (isNaN(fecha.getTime())) return 'Fecha no registrada';
+  return fecha.toLocaleDateString('es-MX', {
+    day: '2-digit', month: '2-digit', year: 'numeric'
+  });
+}
+
+// Descargar el trabajo de un alumno (TAREA 01.8, punto 3).
+// Vía ÚNICA: la Edge Function descargar-trabajo. El administrador lee
+// por la función lo mismo que antes leía por API directa (la plantilla
+// 05a le permitía leer los trabajos); la función no le da nada nuevo:
+// solo lee, nunca modifica ni borra.
+async function descargarTrabajoAdmin(alumno, nombreArchivo, contenedor) {
+  if (!nombreArchivo || nombreArchivo.includes('/') ||
+      nombreArchivo.includes('\\') || nombreArchivo.includes('..')) {
+    contenedor.textContent =
+      'Escribe solo el nombre del archivo (p. ej. trabajo.pdf), sin carpetas.';
+    return;
+  }
+  const { data: { session } } = await cliente.auth.getSession();
+  if (!session) {
+    contenedor.textContent = 'Tu sesión caducó. Entra de nuevo al panel.';
+    return;
+  }
+  contenedor.textContent = 'Descargando...';
+  let res;
+  try {
+    res = await fetch(URL_DESCARGAR_TRABAJO, {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + session.access_token,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        bucket: 'tareas-alumnos',
+        ruta: alumno.id + '/' + nombreArchivo
+      })
+    });
+  } catch {
+    contenedor.textContent = 'Error de conexión al descargar.';
+    return;
+  }
+  if (!res.ok) {
+    let detalle = '';
+    try {
+      const d = await res.json();
+      detalle = d && d.error ? ': ' + d.error : '';
+    } catch { /* sin detalle */ }
+    contenedor.textContent = 'No se pudo descargar' + detalle + '.';
+    return;
+  }
+  const blob = await res.blob();
+  const enlace = document.createElement('a');
+  enlace.href = URL.createObjectURL(blob);
+  enlace.download = nombreArchivo;
+  enlace.click();
+  contenedor.textContent =
+    'Descarga de "' + nombreArchivo + '" iniciada.';
+}
+
 function mostrarAlumnos() {
 
-  const filtro = buscador.value.trim().toLowerCase();
+  const filtroEstado = document.getElementById('filtroEstado').value;
 
   lista.replaceChildren();
 
-  const resultados = alumnos.filter(a =>
-    (a.nombre_completo || '').toLowerCase().includes(filtro) ||
-    (a.correo || '').toLowerCase().includes(filtro)
-  );
+  const resultados = filtrarAlumnos(alumnos, buscador.value, filtroEstado);
 
   if (!resultados.length) {
     lista.textContent = 'No se encontraron alumnos.';
@@ -400,72 +667,263 @@ function mostrarAlumnos() {
     correo.textContent =
       alumno.correo || 'Correo no registrado';
 
+    const fecha = document.createElement('p');
+    fecha.className = 'fecha';
+    fecha.textContent =
+      'Registrado: ' + formatearFechaRegistro(alumno.created_at);
+
+    const estado = estadoDeAlumno(alumno);
+
     const situacion = document.createElement('p');
+    situacion.textContent = etiquetaEstado(estado);
+    situacion.className = 'estado estado-' + estado;
 
-    situacion.textContent =
-      alumno.autorizado ? 'Autorizado' : 'No autorizado';
+    tarjeta.append(nombre, correo, fecha, situacion);
 
-    situacion.className =
-      alumno.autorizado ? 'verde' : 'rojo';
+    // Botones según el estado (solo las transiciones permitidas, matriz
+    // 01.1-6). Sin las columnas nuevas (SQL sin aplicar) los botones se
+    // muestran deshabilitados: sin el RPC auditado no se puede cambiar
+    // ningún estado (corrección 01.1-3: sin ruta alternativa).
+    const transiciones = accionesPermitidas(estado);
 
-    const boton = document.createElement('button');
+    transiciones.forEach(nuevoEstado => {
+      const accion = etiquetaAccion(estado, nuevoEstado);
+      const boton = document.createElement('button');
+      boton.textContent = accion.texto;
+      boton.className = 'btn-chico ' + accion.clase;
+      // Sin el SQL aplicado, el cambio está bloqueado: el botón se muestra
+      // deshabilitado y cambiarEstado también lo rechaza.
+      boton.disabled = !columnasNuevas;
+      boton.title = columnasNuevas
+        ? ''
+        : 'Bloqueado: falta aplicar supabase-admin-tarea01.sql en Supabase.';
+      boton.addEventListener('click', () =>
+        cambiarEstado(alumno, nuevoEstado)
+      );
+      tarjeta.appendChild(boton);
+    });
 
-    boton.textContent =
-      alumno.autorizado ? 'Suspender' : 'Autorizar';
+    // Historial de cambios de estado (auditoría, tabla cambios_estado).
+    // Se carga solo al abrirlo, para no pedir datos que no se van a ver.
+    const detalle = document.createElement('details');
+    const resumen = document.createElement('summary');
+    resumen.textContent = 'Historial de cambios';
+    const historial = document.createElement('div');
+    historial.textContent = 'Abre para cargar el historial.';
+    detalle.append(resumen, historial);
+    detalle.addEventListener('toggle', () => {
+      if (detalle.open && !detalle.dataset.cargado) {
+        detalle.dataset.cargado = '1';
+        cargarHistorial(alumno, historial);
+      }
+    });
+    tarjeta.appendChild(detalle);
 
-    if (alumno.autorizado) {
-      boton.className = 'suspender';
-    }
-
-    boton.addEventListener('click', () =>
-      cambiarAutorizacion(alumno)
+    // Descargar un trabajo del alumno (TAREA 01.8, punto 3): por la
+    // Edge Function descargar-trabajo, nunca por URL firmada ni por
+    // API directa (la lectura directa está cerrada desde la 01.7).
+    const descarga = document.createElement('div');
+    const entradaArchivo = document.createElement('input');
+    entradaArchivo.type = 'text';
+    entradaArchivo.maxLength = 100;
+    // TAREA 01.9, punto 3: el administrador descarga cualquier versión
+    // escribiendo su nombre exacto (trabajo.pdf, trabajo-v2.pdf…).
+    // La lista de versiones no se puede consultar por API (la 01.7 quitó
+    // la política SELECT); en el panel de Storage (clave de servicio)
+    // se ven todas las rutas del alumno.
+    entradaArchivo.placeholder = 'nombre-del-archivo.pdf (o trabajo-v2.pdf)';
+    entradaArchivo.setAttribute(
+      'aria-label', 'Nombre del archivo del trabajo');
+    const botonDescarga = document.createElement('button');
+    botonDescarga.textContent = 'Descargar trabajo';
+    botonDescarga.className = 'btn-chico';
+    const mensajeDescarga = document.createElement('p');
+    mensajeDescarga.className = 'notice';
+    botonDescarga.addEventListener('click', () =>
+      descargarTrabajoAdmin(
+        alumno, entradaArchivo.value.trim(), mensajeDescarga)
     );
+    descarga.append(entradaArchivo, botonDescarga, mensajeDescarga);
+    tarjeta.appendChild(descarga);
 
-    tarjeta.append(nombre, correo, situacion, boton);
     lista.appendChild(tarjeta);
 
   });
 }
 
-async function cambiarAutorizacion(alumno) {
+// Historial de cambios de estado de un alumno (auditoría).
+// Usa el RPC admin_historial_alumno; si el RPC no está instalado
+// (supabase-admin-tarea01.sql sin aplicar), lo dice y no inventa datos.
+async function cargarHistorial(alumno, contenedor) {
+  contenedor.textContent = 'Cargando historial...';
 
-  if (ocupado) return;
-
-  const nuevoEstado = alumno.autorizado !== true;
-
-  const accion = nuevoEstado ? 'autorizar' : 'suspender';
-
-  if (!confirm('¿Deseas ' + accion + ' a este alumno?')) {
+  if (!columnasNuevas) {
+    contenedor.textContent =
+      'Historial no disponible: falta aplicar supabase-admin-tarea01.sql en Supabase.';
     return;
   }
 
-  const motivo = prompt('Motivo de la decisión administrativa:');
-  if (!motivo || !motivo.trim()) return;
+  try {
+    const res = await cliente.rpc('admin_historial_alumno', {
+      p_alumno_id: alumno.id
+    });
+
+    if (res.error) throw res.error;
+
+    const cambios = res.data || [];
+
+    if (!cambios.length) {
+      contenedor.textContent = 'Sin cambios de estado registrados.';
+      return;
+    }
+
+    contenedor.replaceChildren();
+
+    cambios.forEach(c => {
+      const linea = document.createElement('p');
+      linea.className = 'fecha';
+      linea.textContent =
+        formatearFechaRegistro(c.fecha) + ' — ' +
+        etiquetaEstado(c.estado_anterior || 'pendiente') + ' → ' +
+        etiquetaEstado(c.estado_nuevo) +
+        (c.motivo ? ' · Motivo: ' + c.motivo : '');
+      contenedor.appendChild(linea);
+    });
+
+  } catch {
+    contenedor.textContent =
+      'No fue posible cargar el historial.';
+  }
+}
+
+// Cambiar el estado de un alumno (TAREA 01.1, corrección 3).
+// ÚNICA vía: el RPC auditado admin_cambiar_estado_alumno. NO hay fallback
+// a UPDATE directo: si el RPC no está instalado (SQL sin aplicar), la
+// operación se BLOQUEA con un aviso claro y no se cambia nada.
+// El motivo es obligatorio (corrección 6): si se cancela el aviso no se
+// hace el cambio; si se deja vacío, se avisa y tampoco se hace.
+async function cambiarEstado(alumno, nuevoEstado) {
+
+  if (ocupado) return;
+
+  const estadoActual = estadoDeAlumno(alumno);
+
+  if (!accionesPermitidas(estadoActual).includes(nuevoEstado)) {
+    alert('Ese cambio de estado no está permitido.');
+    return;
+  }
+
+  // Sin el SQL aplicado no hay RPC auditado: bloquear, sin alternativa.
+  if (!columnasNuevas) {
+    alert(
+      'Cambio bloqueado: falta aplicar supabase-admin-tarea01.sql en ' +
+      'Supabase. Sin el RPC auditado no se puede cambiar el estado de ' +
+      'ningún alumno.'
+    );
+    return;
+  }
+
+  const accion = {
+    autorizado: 'autorizar',
+    rechazado: 'rechazar',
+    suspendido: 'suspender',
+    pendiente: 'volver a poner pendiente'
+  }[nuevoEstado];
+
+  // Motivo del cambio: queda registrado en la auditoría (cambios_estado).
+  const motivo = prompt(
+    'Motivo para ' + accion + ' a ' +
+    (alumno.nombre_completo || alumno.correo || 'este alumno') + ':',
+    ''
+  );
+
+  // Cancelar el aviso aborta el cambio.
+  if (motivo === null) {
+    return;
+  }
+
+  // El motivo es obligatorio (corrección 01.1-6): vacío no se admite.
+  if (motivo.trim() === '') {
+    alert('El motivo es obligatorio: escribe por qué cambia el estado del alumno.');
+    return;
+  }
+
   ocupado = true;
 
   try {
 
-    if (!(await verificarAdministrador())) return;
+    if (!(await verificarAdministrador())) {
+      // FRENTE C (añadido Frente D): no retornar en silencio. Con la
+      // sesión expirada este era el síntoma exacto de DG ("no permite
+      // autorizar" sin error visible): verificarAdministrador ya deja
+      // el motivo en #estado, pero la alerta lo hace inconfundible.
+      alert(
+        'No se pudo verificar tu sesión de administrador. ' +
+        'Vuelve a iniciar sesión e inténtalo de nuevo.'
+      );
+      return;
+    }
 
-    const { data, error } = await cliente.rpc('admin_cambiar_estado_alumno', {
+    // Vía ÚNICA: RPC en el servidor (supabase-admin-tarea01.sql).
+    // El RPC comprueba el rol de administrador, valida la transición y
+    // los parámetros, prohíbe cambiarse a uno mismo y registra el cambio
+    // en la auditoría con el motivo y el responsable.
+    const rpc = await cliente.rpc('admin_cambiar_estado_alumno', {
       p_alumno_id: alumno.id,
-      p_nuevo_estado: nuevoEstado ? 'autorizado' : 'suspendido',
+      p_nuevo_estado: nuevoEstado,
       p_motivo: motivo.trim()
     });
 
+    if (rpc.error) {
+      // RPC no instalado (SQL sin aplicar): bloquear, sin alternativa.
+      // NO hay fallback a UPDATE directo (corrección 01.1-3).
+      if (esFuncionNoEncontrada(rpc.error)) {
+        alert(
+          'Cambio bloqueado: el RPC admin_cambiar_estado_alumno no está ' +
+          'instalado en Supabase. Aplica supabase-admin-tarea01.sql. ' +
+          'Sin el RPC no se puede cambiar el estado de ningún alumno.'
+        );
+        return;
+      }
+      throw new Error(rpc.error.message || 'No fue posible actualizar el estado.');
+    }
+
+    // FRENTE C: no confiar en la forma de retorno de la RPC (puede ser
+    // void, booleano, array u objeto según su definición). La RPC ya
+    // devolvió sin error; el éxito se confirma re-leyendo el perfil
+    // del alumno desde perfiles y comprobando autorizado/estado
+    // contra el estado pedido. La forma de rpc.data ya no se usa.
+    const { data: perfilActualizado, error: errorLectura } =
+      await cliente
+        .from('perfiles')
+        .select('autorizado, estado')
+        .eq('id', alumno.id)
+        .single();
+
+    if (errorLectura || !perfilActualizado) {
+      throw new Error(
+        'El cambio no pudo confirmarse: no fue posible leer el perfil actualizado.'
+      );
+    }
+
+    // autorizado es true solo con estado 'autorizado' (mismo invariante
+    // que ya usa el panel: estadoDeAlumno + verificarAdministrador).
     if (
-      error ||
-      !data ||
-      data.autorizado !== nuevoEstado || data.estado !== (nuevoEstado ? 'autorizado' : 'suspendido')
+      estadoDeAlumno(perfilActualizado) !== nuevoEstado ||
+      perfilActualizado.autorizado !== (nuevoEstado === 'autorizado')
     ) {
-      throw new Error('Actualización no confirmada');
+      throw new Error('El cambio no fue confirmado por el servidor.');
     }
 
     alert('Estado actualizado correctamente.');
 
-  } catch {
+  } catch (error) {
 
-    alert('No fue posible actualizar el estado.');
+    alert(
+      'No fue posible actualizar el estado.' +
+      (error && error.message ? ' ' + error.message : '') +
+      '\nSi el problema continúa, aplica supabase-admin-tarea01.sql en Supabase.'
+    );
 
   } finally {
 
@@ -473,6 +931,12 @@ async function cambiarAutorizacion(alumno) {
     await cargarAlumnos();
 
   }
+}
+
+// El RPC no existe en el proyecto si PostgREST devuelve 404 / PGRST202.
+function esFuncionNoEncontrada(error) {
+  const texto = (error.message || '') + ' ' + (error.code || '');
+  return /404|PGRST202|not.*found|no existe/i.test(texto);
 }
 
 document.getElementById('nuevoAlumno')
@@ -603,6 +1067,9 @@ formRegistro.addEventListener('submit', async (e) => {
 
 buscador.addEventListener('input', mostrarAlumnos);
 
+document.getElementById('filtroEstado')
+  .addEventListener('change', mostrarAlumnos);
+
 document.getElementById('actualizar')
   .addEventListener('click', cargarAlumnos);
 
@@ -647,6 +1114,189 @@ cliente.auth.onAuthStateChange((evento) => {
 });
 
 cargarAlumnos();
+cargarInscripciones();
+cargarProgreso();
+
+document.getElementById('actualizarInscripciones').addEventListener('click', cargarInscripciones);
+document.getElementById('actualizarProgreso').addEventListener('click', cargarProgreso);
+document.getElementById('filtroInscripcion').addEventListener('change', cargarInscripciones);
+
+// FRENTE A (EV-IMPLEMENTACIÓN-02): panel de progreso académico.
+// Usa los RPC admin_resumen_progreso, admin_progreso_alumno y
+// admin_intentos_alumno (migraciones 02-01 y 02-02). Si las migraciones
+// aún no están aplicadas, se avisa y el resto del panel sigue igual.
+function escapar(texto) {
+  return String(texto == null ? '' : texto).replace(/[&<>"']/g, function (c) {
+    return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+  });
+}
+
+async function cargarProgreso() {
+  const mensaje = document.getElementById('mensajeProgreso');
+  const contenedor = document.getElementById('listaProgreso');
+  const detalle = document.getElementById('detalleProgreso');
+  if (!(await verificarAdministrador())) return;
+  mensaje.textContent = 'Cargando progreso…';
+  detalle.innerHTML = '';
+  const { data, error } = await cliente.rpc('admin_resumen_progreso');
+  if (error) {
+    mensaje.textContent = 'No fue posible cargar el progreso: ' + (error.message || 'error desconocido') +
+      ' (¿migraciones 02-01 y 02-02 pendientes de aplicar?)';
+    contenedor.innerHTML = '';
+    return;
+  }
+  if (!data || data.length === 0) {
+    mensaje.textContent = '';
+    contenedor.innerHTML = '<p>No hay alumnos registrados.</p>';
+    return;
+  }
+  mensaje.textContent = '';
+  contenedor.innerHTML = '<table><tr><th>Alumno</th><th>Estado</th><th>Completadas</th><th>Iniciadas</th><th>Intentos</th><th>Aprobadas</th><th>% del curso</th><th></th></tr>' +
+    data.map(function (a) {
+      return '<tr><td>' + escapar(a.nombre_completo) + '<br><span class="notice">' + escapar(a.correo) + '</span></td>' +
+        '<td>' + escapar(a.estado) + '</td>' +
+        '<td>' + a.sesiones_completadas + ' / 64</td>' +
+        '<td>' + a.sesiones_iniciadas + '</td>' +
+        '<td>' + a.intentos_totales + '</td>' +
+        '<td>' + a.evaluaciones_aprobadas + '</td>' +
+        '<td>' + a.porcentaje_curso + '%</td>' +
+        '<td><button type="button" data-detalle-progreso="' + a.alumno_id + '">Ver detalle</button></td></tr>';
+    }).join('') + '</table>';
+  contenedor.querySelectorAll('[data-detalle-progreso]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      cargarDetalleProgreso(b.getAttribute('data-detalle-progreso'));
+    });
+  });
+}
+
+async function cargarDetalleProgreso(alumnoId) {
+  const detalle = document.getElementById('detalleProgreso');
+  const mensaje = document.getElementById('mensajeProgreso');
+  detalle.innerHTML = '<p>Cargando detalle…</p>';
+  const prog = await cliente.rpc('admin_progreso_alumno', { p_alumno_id: alumnoId });
+  const intentos = await cliente.rpc('admin_intentos_alumno', { p_alumno_id: alumnoId });
+  if (prog.error || intentos.error) {
+    mensaje.textContent = 'No fue posible cargar el detalle: ' +
+      ((prog.error && prog.error.message) || (intentos.error && intentos.error.message) || 'error desconocido');
+    detalle.innerHTML = '';
+    return;
+  }
+  const sesiones = (prog.data && prog.data.sesiones) || [];
+  const porSesion = {};
+  (intentos.data || []).forEach(function (it) {
+    (porSesion[it.sesion] = porSesion[it.sesion] || []).push(it);
+  });
+  let html = '<div class="card"><h3>Detalle del alumno</h3>' +
+    '<p>' + (prog.data.completadas || 0) + ' sesiones completadas · ' +
+    (prog.data.iniciadas || 0) + ' iniciadas · ' +
+    (prog.data.total_registradas || 0) + ' con actividad registrada.</p>';
+  if (sesiones.length === 0) {
+    html += '<p>Este alumno aún no tiene progreso registrado.</p></div>';
+    detalle.innerHTML = html;
+    return;
+  }
+  html += '<table><tr><th>Sesión</th><th>Estado</th><th>%</th><th>Intentos</th><th>Mejor</th><th>Último intento</th></tr>' +
+    sesiones.map(function (p) {
+      const lista = porSesion[p.sesion] || [];
+      const historial = lista.map(function (it) {
+        return 'Intento ' + it.intento_numero + ': ' + it.aciertos + '/' + it.total_preguntas +
+          (it.aprobado ? ' (aprobado)' : ' (no aprobado)') +
+          ' · ' + new Date(it.creado_en).toLocaleString('es-MX');
+      }).join('<br>');
+      return '<tr><td>S' + String(p.sesion).padStart(2, '0') + ' (M' + p.modulo + ')</td>' +
+        '<td>' + escapar(p.estado) + '</td><td>' + p.porcentaje + '%</td>' +
+        '<td>' + p.intentos + '</td>' +
+        '<td>' + (p.mejor_aciertos == null ? '—' : p.mejor_aciertos + '/4') + '</td>' +
+        '<td>' + (historial || '—') + '</td></tr>';
+    }).join('') + '</table></div>';
+  detalle.innerHTML = html;
+}
+
+async function cargarInscripciones() {
+  const contenedor = document.getElementById('listaInscripciones');
+  const mensaje = document.getElementById('mensajeInscripciones');
+  if (!(await verificarAdministrador())) return;
+  const filtro = document.getElementById('filtroInscripcion').value;
+  let consulta = cliente.from('inscripciones')
+    .select('id, nombre_completo, correo, telefono, constancia_ruta, estado, creado_en, personas(curp, nombre_completo)')
+    .order('creado_en', { ascending: false });
+  if (filtro) consulta = consulta.eq('estado', filtro);
+  const { data, error } = await consulta;
+  if (error) {
+    mensaje.textContent = 'No fue posible cargar las inscripciones: ' + (error.message || 'error desconocido');
+    return;
+  }
+  if (!data || data.length === 0) {
+    contenedor.innerHTML = '<p>No hay inscripciones con ese filtro.</p>';
+    return;
+  }
+  contenedor.innerHTML = data.map(function (ins) {
+    const curpPersona = (ins.personas && ins.personas.curp) || '';
+    const curpCorta = curpPersona ? String(curpPersona).slice(0, 4) + '************' + String(curpPersona).slice(14) : '—';
+    const constancia = ins.constancia_ruta
+      ? '<button type="button" data-constancia="' + ins.constancia_ruta + '">Ver constancia</button>'
+      : 'Sin constancia';
+    const acciones = ins.estado === 'inscrito'
+      ? ' <button type="button" data-validar="' + ins.id + '">Validar</button> <button type="button" data-rechazar="' + ins.id + '">Rechazar</button>'
+      : '';
+    return '<div class="card" style="margin:10px 0;"><strong>' + ins.nombre_completo + '</strong> — ' + ins.correo + ' — ' + ins.estado +
+      '<br>CURP: ' + curpCorta + ' · ' + constancia + acciones + '</div>';
+  }).join('');
+  contenedor.querySelectorAll('[data-validar]').forEach(function (b) {
+    b.addEventListener('click', function () { cambiarEstadoInscripcion(b.getAttribute('data-validar'), 'validado'); });
+  });
+  contenedor.querySelectorAll('[data-rechazar]').forEach(function (b) {
+    b.addEventListener('click', function () { cambiarEstadoInscripcion(b.getAttribute('data-rechazar'), 'rechazado'); });
+  });
+  contenedor.querySelectorAll('[data-constancia]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      // Vía ÚNICA: la Edge Function descargar-trabajo. Nunca se genera
+      // una URL firmada (H-01.5-1): la función valida el rol en cada
+      // solicitud y solo el administrador descarga constancias.
+      const { data: { session } } = await cliente.auth.getSession();
+      if (!session) {
+        mensaje.textContent = 'Inicia sesión de nuevo para ver la constancia.';
+        return;
+      }
+      let res;
+      try {
+        res = await fetch(URL_DESCARGAR_TRABAJO, {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ bucket: 'constancias', ruta: b.getAttribute('data-constancia') })
+        });
+      } catch {
+        mensaje.textContent = 'Error de conexión al descargar la constancia.';
+        return;
+      }
+      if (!res.ok) {
+        mensaje.textContent = 'No fue posible descargar la constancia.';
+        return;
+      }
+      const blob = await res.blob();
+      const enlace = document.createElement('a');
+      enlace.href = URL.createObjectURL(blob);
+      enlace.download = b.getAttribute('data-constancia').split('/').pop();
+      enlace.click();
+    });
+  });
+}
+
+async function cambiarEstadoInscripcion(id, nuevoEstado) {
+  const mensaje = document.getElementById('mensajeInscripciones');
+  const { data: usuario } = await cliente.auth.getUser();
+  const { error } = await cliente.from('inscripciones').update({
+    estado: nuevoEstado,
+    validado_por: usuario && usuario.user ? usuario.user.id : null,
+    validado_en: new Date().toISOString()
+  }).eq('id', id);
+  if (error) {
+    mensaje.textContent = 'No fue posible actualizar la inscripción: ' + (error.message || 'error desconocido');
+    return;
+  }
+  mensaje.textContent = 'Inscripción marcada como «' + nuevoEstado + '».';
+  cargarInscripciones();
+}
 
 </script>
 

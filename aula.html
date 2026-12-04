@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aula virtual — Escuela Virtual DRAKON</title>
+<style>
+* { box-sizing: border-box; scroll-behavior: smooth; }
+body { margin: 0; background: #0d0d0d; color: #ffffff; font-family: Arial, sans-serif; }
+header { background: #080808; padding: 30px 20px; text-align: center; border-bottom: 2px solid #c9a34e; }
+h1, h2, h3 { color: #d4af37; }
+header h1 { font-size: 32px; letter-spacing: 4px; margin: 10px 0; }
+nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 20px; padding: 18px; background: #181818; }
+nav a { color: #d4af37; text-decoration: none; font-size: 14px; }
+.btn { display: inline-block; padding: 15px 25px; margin: 10px; background: #d4af37; color: #000; border-radius: 6px; text-decoration: none; font-weight: bold; border: 0; cursor: pointer; }
+.btn-secundario { background: none; border: 1px solid #d4af37; color: #d4af37; }
+section { padding: 50px 20px; max-width: 1200px; margin: auto; }
+.section-title { text-align: center; margin-bottom: 35px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(250px,1fr)); gap: 20px; }
+.card { background: #191919; border: 1px solid #66552c; border-radius: 12px; padding: 28px; }
+.card h3 { margin-top: 0; }
+.notice { color: #bcbcbc; font-size: 13px; }
+.etiqueta { display: inline-block; font-weight: bold; border-radius: 20px; padding: 2px 12px; font-size: 13px; }
+.etiqueta-publicado { background: #1f7a33; color: #fff; }
+.etiqueta-preparacion { background: #555; color: #fff; }
+.etiqueta-borrador { background: #8a6d1b; color: #fff; }
+.etiqueta-revision { background: #1f5f8a; color: #fff; }
+.etiqueta-aprobado { background: #2e7a6b; color: #fff; }
+input, select, textarea { width: 100%; padding: 14px; margin: 10px 0; border-radius: 6px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px; border-bottom: 1px solid #333; vertical-align: top; }
+footer { background: #080808; border-top: 1px solid #d4af37; padding: 35px 20px; text-align: center; color: #cccccc; font-size: 14px; }
+.barra-progreso { background: #333; border-radius: 8px; height: 18px; overflow: hidden; margin: 6px 0; }
+.barra-relleno { background: #d4af37; height: 100%; border-radius: 8px; }
+.etiqueta-completada { background: #1f7a33; color: #fff; }
+.etiqueta-iniciada { background: #1f5f8a; color: #fff; }
+.etiqueta-sin-iniciar { background: #555; color: #fff; }
+.etiqueta-reprobada { background: #8a2f2f; color: #fff; }
+.pregunta-quiz { background: #222; border: 1px solid #66552c; border-radius: 8px; padding: 16px; margin: 12px 0; text-align: left; }
+.pregunta-quiz label { display: block; padding: 6px 0; cursor: pointer; }
+.pregunta-quiz input { width: auto; margin-right: 8px; }
+/* FRENTE 2 (EV-06): desplazamiento horizontal para la tabla de módulos
+   generada por JS. Solo presentación. */
+#modulos .card { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+#modulos .card table { min-width: 480px; }
+@media (max-width: 600px) {
+  header h1 { font-size: 24px; }
+  section { padding: 30px 12px; }
+  .card { padding: 18px; }
+  table { font-size: 13px; }
+}
+</style>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+<header>
+  <div style="display:flex;justify-content:center;align-items:center;gap:20px;flex-wrap:wrap;padding:20px;background:white;border-radius:12px;max-width:850px;margin:auto;">
+    <img src="logo-icsd.png" alt="ICSD" style="width:20%;max-width:150px;height:auto;">
+    <img src="logo-drakon.png" alt="Grupo DRAKON SHOP BARBER" style="width:30%;max-width:230px;height:auto;">
+    <img src="logo-conocer.png" alt="Red CONOCER" style="width:30%;max-width:220px;height:auto;">
+  </div>
+  <h1>DRAKON</h1>
+  <p>Grupo DRAKON SHOP BARBER S.A.S.</p>
+  <p>Centro de Capacitación y Evaluación</p>
+</header>
+<nav>
+  <a href="index.html">Inicio</a>
+  <a href="aula.html">Aula virtual</a>
+  <a href="aula.html">Módulos</a>
+  <a href="index.html#registro">Pre-registro</a>
+  <a href="administracion.html">Administración</a>
+  <a href="contenidos.html">Contenidos</a>
+</nav>
+
+<main id="contenido">
+<section>
+  <h2 class="section-title">Aula virtual — Curso de Barbería Profesional</h2>
+  <p id="mensajeAula" role="status" style="text-align:center;">Verificando tu acceso…</p>
+  <div id="aula" hidden>
+    <p class="notice" style="text-align:center;">8 módulos · 64 sesiones · Estándar EC1136. Solo se muestran los contenidos publicados; los materiales pendientes se identifican como «En preparación».</p>
+    <p class="notice" style="text-align:center;">Tu progreso y tus evaluaciones se guardan en tu cuenta. Las evaluaciones se califican en el servidor (mínimo 3 de 4 para aprobar); la evaluación interna es distinta de la certificación oficial EC1136.</p>
+    <div class="card" id="resumenProgreso" style="margin-bottom:20px;">
+      <h3 style="margin-top:0;">Mi progreso</h3>
+      <p id="textoProgresoGeneral">Cargando tu progreso…</p>
+      <div class="barra-progreso"><div class="barra-relleno" id="barraProgresoGeneral" role="progressbar" aria-label="Progreso general del curso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width:0%"></div></div>
+      <div id="progresoModulos"></div>
+      <p style="margin-top:12px;"><a class="btn btn-secundario" href="constancia.html">Ver mi constancia</a></p>
+    </div>
+    <div class="card" id="panelEvaluacion" hidden style="margin-bottom:20px;">
+      <h3 style="margin-top:0;" id="tituloEvaluacion">Evaluación</h3>
+      <p class="notice">Responde las 4 preguntas. La calificación se hace en el servidor; no verás las respuestas correctas antes de terminar.</p>
+      <div id="preguntasEvaluacion"></div>
+      <p style="text-align:center;">
+        <button class="btn" id="enviarEvaluacion" type="button">Enviar respuestas</button>
+        <button class="btn btn-secundario" id="cerrarEvaluacion" type="button">Cerrar</button>
+      </p>
+      <div id="resultadoEvaluacion" role="status"></div>
+    </div>
+    <div style="text-align:center;margin-bottom:20px;" id="navModulos"></div>
+    <div id="modulos"></div>
+    <p style="text-align:center;">
+      <a class="btn btn-secundario" href="index.html#misTrabajos">Mis trabajos</a>
+      <button class="btn btn-secundario" id="salirAula" type="button">Cerrar sesión</button>
+    </p>
+  </div>
+</section>
+</main>
+
+
+<footer>
+  <p>Grupo DRAKON SHOP BARBER S.A.S.</p>
+  <p>Centro de Capacitación y Evaluación</p>
+  <p>Registro SEP-CONOCER: CE0059-OC181-25</p>
+  <p>© 2026 DRAKON | Todos los derechos reservados.</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<!-- FRENTE 3 (P-17): reserva local si el CDN falla. La copia local
+     (supabase-js.min.js, misma versión 2.119.2) se carga de forma
+     síncrona para que el cliente exista antes del siguiente script. -->
+<script>if(!window.supabase){document.write('<script src="supabase-js.min.js"><\/script>');}</script>
+<script>
+if (!window.supabase) {
+  document.addEventListener('DOMContentLoaded', function () {
+    var aviso = document.createElement('p');
+    aviso.setAttribute('role', 'alert');
+    aviso.style.cssText = 'background:#4d1d1d;color:#fff;padding:14px;text-align:center;margin:0;';
+    aviso.textContent = 'No se pudo cargar la plataforma, revisa tu conexión e inténtalo de nuevo.';
+    document.body.insertBefore(aviso, document.body.firstChild);
+  });
+}
+</script>
+<script>
+const clienteSupabase = window.supabase.createClient(
+  'https://dhfhkmkzceeclyfostde.supabase.co',
+  'sb_publishable_Hp8fx6O2olyG7Dn1qljXYQ_yeUynZMN'
+);
+const SESIONES = {"1": {"n": 1, "tipo": "S1", "titulo": "Presentación del curso, higiene de manos y bioseguridad básica"}, "2": {"n": 2, "tipo": "P", "titulo": "Herramientas de barbería: identificación y cuidado"}, "3": {"n": 3, "tipo": "P", "titulo": "La estación de trabajo: mesa auxiliar y lavacabezas"}, "4": {"n": 4, "tipo": "P", "titulo": "Seguridad eléctrica"}, "5": {"n": 5, "tipo": "P", "titulo": "Mantenimiento preventivo"}, "6": {"n": 6, "tipo": "P", "titulo": "Sanitización de herramientas y mobiliario"}, "7": {"n": 7, "tipo": "P", "titulo": "Desinfección"}, "8": {"n": 8, "tipo": "I", "titulo": "Práctica integradora M1: preparar la estación completa"}, "9": {"n": 9, "tipo": "P", "titulo": "Recepción del cliente"}, "10": {"n": 10, "tipo": "P", "titulo": "Diagnóstico capilar I"}, "11": {"n": 11, "tipo": "P", "titulo": "Diagnóstico capilar II"}, "12": {"n": 12, "tipo": "P", "titulo": "Causas para posponer o negar el servicio y emergencias"}, "13": {"n": 13, "tipo": "P", "titulo": "Preparación de la cabellera I: lavado"}, "14": {"n": 14, "tipo": "P", "titulo": "Preparación de la cabellera II: acondicionador y desenredado"}, "15": {"n": 15, "tipo": "P", "titulo": "Recomendación del modelo de corte"}, "16": {"n": 16, "tipo": "I", "titulo": "Práctica integradora M2: recepción, diagnóstico y preparación"}, "17": {"n": 17, "tipo": "P", "titulo": "Secciones y particiones"}, "18": {"n": 18, "tipo": "P", "titulo": "La tijera: agarre y técnica básica (MANIQUÍ)"}, "19": {"n": 19, "tipo": "P", "titulo": "La máquina eléctrica: aumentos y longitudes (MANIQUÍ)"}, "20": {"n": 20, "tipo": "P", "titulo": "Primer corte en modelo real: nuca hacia arriba, de menor a mayor"}, "21": {"n": 21, "tipo": "P", "titulo": "Conexión de secciones"}, "22": {"n": 22, "tipo": "P", "titulo": "Simetría y largos finales"}, "23": {"n": 23, "tipo": "SN", "titulo": "Navaja segura: simulación y comprobación de competencia (SIN PERSONA)"}, "24": {"n": 24, "tipo": "I", "titulo": "Práctica integradora M3: corte completo básico (1 corte)"}, "25": {"n": 25, "tipo": "P", "titulo": "Corte clásico con tijera I: estructura"}, "26": {"n": 26, "tipo": "P", "titulo": "Corte clásico con tijera II: práctica (1 corte)"}, "27": {"n": 27, "tipo": "P", "titulo": "Casquete clásico: estructura y ejecución (1 corte)"}, "28": {"n": 28, "tipo": "2C", "titulo": "Casquete en práctica (DOS CORTES)"}, "29": {"n": 29, "tipo": "P", "titulo": "Capas: misma longitud, de mayor a menor y viceversa"}, "30": {"n": 30, "tipo": "P", "titulo": "Control de remolinos e imperfecciones"}, "31": {"n": 31, "tipo": "P", "titulo": "Afeitado de nuca baja y acabado final"}, "32": {"n": 32, "tipo": "I-2C", "titulo": "Práctica integradora M4: corte clásico completo (DOS CORTES)"}, "33": {"n": 33, "tipo": "P", "titulo": "El fade: tipos y niveles"}, "34": {"n": 34, "tipo": "2C", "titulo": "Fade bajo (DOS CORTES)"}, "35": {"n": 35, "tipo": "2C", "titulo": "Fade medio (DOS CORTES)"}, "36": {"n": 36, "tipo": "2C", "titulo": "Fade alto (DOS CORTES)"}, "37": {"n": 37, "tipo": "P", "titulo": "Degradado con navaja y desvanecido fino (PRIMER USO DE NAVAJA EN PERSONA, SUPERVISADO)"}, "38": {"n": 38, "tipo": "2C", "titulo": "Fade en cabellos difíciles (DOS CORTES)"}, "39": {"n": 39, "tipo": "P", "titulo": "Corrección de saltos y desniveles en el fade"}, "40": {"n": 40, "tipo": "I-2C", "titulo": "Práctica integradora M5: fade completo (DOS CORTES)"}, "41": {"n": 41, "tipo": "P", "titulo": "La navaja: tipos, hoja nueva y seguridad (MANIQUÍ)"}, "42": {"n": 42, "tipo": "P", "titulo": "Preparación de la piel para el afeitado"}, "43": {"n": 43, "tipo": "P", "titulo": "Diagnóstico de piel y vello facial y pre-shave"}, "44": {"n": 44, "tipo": "P", "titulo": "Toalla caliente"}, "45": {"n": 45, "tipo": "P", "titulo": "Espuma de afeitar y rasurado (PRIMER RASURADO EN PERSONA, SUPERVISADO)"}, "46": {"n": 46, "tipo": "P", "titulo": "Arreglo de barba y bigote"}, "47": {"n": 47, "tipo": "P", "titulo": "Toalla fría, hidratación y aftershave"}, "48": {"n": 48, "tipo": "I", "titulo": "Práctica integradora M6: afeitado completo y estilizado"}, "49": {"n": 49, "tipo": "P", "titulo": "Cortes actuales I: tendencias y análisis"}, "50": {"n": 50, "tipo": "P", "titulo": "Texturizado con tijera de texturizar"}, "51": {"n": 51, "tipo": "2C", "titulo": "Cortes actuales II: práctica (DOS CORTES)"}, "52": {"n": 52, "tipo": "P", "titulo": "Estilizado del cabello"}, "53": {"n": 53, "tipo": "P", "titulo": "Productos de estilizado"}, "54": {"n": 54, "tipo": "P", "titulo": "Diseño personalizado"}, "55": {"n": 55, "tipo": "I-2C", "titulo": "Práctica integradora M7: corte actual y estilizado (DOS CORTES)"}, "56": {"n": 56, "tipo": "I", "titulo": "Evaluación sumativa M7: servicio completo DE CORTE (UN SOLO SERVICIO, sin D6)"}, "57": {"n": 57, "tipo": "P", "titulo": "Atención al cliente"}, "58": {"n": 58, "tipo": "P", "titulo": "Reacondicionamiento de la estación"}, "59": {"n": 59, "tipo": "P", "titulo": "Seguridad y emergencias: repaso"}, "60": {"n": 60, "tipo": "E", "titulo": "Emprendimiento I: tu barbería"}, "61": {"n": 61, "tipo": "E", "titulo": "Emprendimiento II: agenda y clientes"}, "62": {"n": 62, "tipo": "P", "titulo": "Repaso EC1136 + evaluación integral de corte y barba"}, "63": {"n": 63, "tipo": "S", "titulo": "Simulacro de evaluación EC1136"}, "64": {"n": 64, "tipo": "I-2C", "titulo": "Práctica integradora final y cierre (DOS SERVICIOS; D6 SOLO SI EL CLIENTE SOLICITA BARBA)"}};
+const MODULOS = {"1": "Bases, herramientas e higiene", "2": "Recepción, diagnóstico y preparación", "3": "Fundamentos del corte", "4": "Cortes clásicos", "5": "Degradados / fades", "6": "Navaja, afeitado y barba", "7": "Cortes actuales, texturizado y estilo", "8": "Práctica integradora, cliente y emprendimiento + EC1136"};
+const NOMBRES_TIPO = {video: 'Video', pdf: 'Manual PDF', mapa: 'Mapa visual', presentacion: 'Presentación', cuestionario: 'Cuestionario', actividad: 'Actividad', evaluacion: 'Evaluación', material: 'Material'};
+
+// Acceso a contenidos (TAREA 01.1, corrección 2): solo el estado
+// 'autorizado' permite entrar. Mismo criterio que index.html.
+async function verificarAccesoAlumno(userId, perfil) {
+  let r;
+  try {
+    r = await clienteSupabase.from('perfiles').select('estado').eq('id', userId).single();
+  } catch {
+    return { permitido: false, mensaje: 'No fue posible verificar tu estado de autorización. Intenta de nuevo o contacta con la escuela por WhatsApp (453 102 5006).' };
+  }
+  if (!r.error && r.data && r.data.estado) {
+    const estado = r.data.estado;
+    if (estado === 'autorizado') return { permitido: true, mensaje: '' };
+    if (estado === 'rechazado') return { permitido: false, mensaje: 'Tu solicitud de registro no fue aceptada. Si crees que es un error, contacta con la escuela por WhatsApp (453 102 5006).' };
+    if (estado === 'suspendido') return { permitido: false, mensaje: 'Tu cuenta está suspendida temporalmente. Contacta con la escuela por WhatsApp (453 102 5006).' };
+    return { permitido: false, mensaje: 'Tu cuenta está pendiente de autorización.' };
+  }
+  if (r.error && (r.error.code === 'PGRST204' || /column.*estado.*does not exist/i.test(r.error.message || ''))) {
+    if (perfil.autorizado === true) return { permitido: true, mensaje: '' };
+    return { permitido: false, mensaje: 'Tu cuenta está pendiente de autorización.' };
+  }
+  return { permitido: false, mensaje: 'No fue posible verificar tu estado de autorización. Intenta de nuevo o contacta con la escuela por WhatsApp (453 102 5006).' };
+}
+
+function escapar(texto) {
+  return String(texto == null ? '' : texto).replace(/[&<>"']/g, function (c) {
+    return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+  });
+}
+
+// FRENTE A (EV-IMPLEMENTACIÓN-02): progreso persistente y evaluaciones
+// con calificación en el servidor (RPC mi_progreso, iniciar_sesion,
+// obtener_preguntas_sesion, registrar_intento). Si las migraciones 02-01
+// y 02-02 aún no están aplicadas en Supabase, el aula sigue funcionando
+// sin la columna de progreso (se avisa en el resumen).
+let progresoPorSesion = {};
+let sesionEvaluacionActual = null;
+
+const ETIQUETAS_ESTADO = {
+  no_iniciada: ['etiqueta-sin-iniciar', 'Sin iniciar'],
+  iniciada: ['etiqueta-iniciada', 'Iniciada'],
+  completada: ['etiqueta-completada', 'Completada']
+};
+
+const SESIONES_RESTRINGIDAS = new Set([12,37,45,46,48,62,63,64]);
+function celdaProgreso(s) {
+  if (SESIONES_RESTRINGIDAS.has(s)) return '<span class="etiqueta etiqueta-revision">En revisión</span>';
+  const p = progresoPorSesion[s];
+  if (!p) {
+    return '<span class="etiqueta etiqueta-sin-iniciar">Sin iniciar</span> ' +
+      '<button type="button" class="btn btn-secundario" style="padding:4px 10px;margin:2px;" data-iniciar="' + s + '">Iniciar</button>';
+  }
+  const e = ETIQUETAS_ESTADO[p.estado] || ETIQUETAS_ESTADO.no_iniciada;
+  let texto = '<span class="etiqueta ' + e[0] + '">' + e[1] + ' ' + p.porcentaje + '%</span>';
+  if (p.intentos > 0) {
+    texto += '<br><span class="notice">Evaluación: ' + (p.aprobado ? 'aprobada' : 'no aprobada') +
+      ' · mejor ' + (p.mejor_aciertos == null ? '—' : p.mejor_aciertos + '/4') +
+      ' · ' + p.intentos + (p.intentos === 1 ? ' intento' : ' intentos') + '</span>';
+  }
+  return texto;
+}
+
+async function cargarProgreso() {
+  const texto = document.getElementById('textoProgresoGeneral');
+  const barra = document.getElementById('barraProgresoGeneral');
+  const contModulos = document.getElementById('progresoModulos');
+  let r;
+  try {
+    r = await clienteSupabase.rpc('mi_progreso');
+  } catch {
+    texto.textContent = 'No fue posible cargar tu progreso (¿migraciones 02-01 y 02-02 pendientes de aplicar?). El resto del aula funciona igual.';
+    return false;
+  }
+  if (r.error || !r.data) {
+    texto.textContent = 'No fue posible cargar tu progreso (¿migraciones 02-01 y 02-02 pendientes de aplicar?). El resto del aula funciona igual.';
+    return false;
+  }
+  const sesiones = r.data.sesiones || [];
+  progresoPorSesion = {};
+  sesiones.forEach(function (p) { progresoPorSesion[p.sesion] = p; });
+  const completadas = r.data.completadas || 0;
+  const total = 64;
+  texto.textContent = completadas + ' de ' + total + ' sesiones completadas (' + Math.round(completadas * 100 / total) + '% del curso).';
+  barra.style.width = Math.round(completadas * 100 / total) + '%';
+  barra.setAttribute('aria-valuenow', String(Math.round(completadas * 100 / total)));
+  let html = '';
+  Object.keys(MODULOS).forEach(function (m) {
+    let comp = 0;
+    for (let s = (m - 1) * 8 + 1; s <= m * 8; s++) {
+      if (progresoPorSesion[s] && progresoPorSesion[s].estado === 'completada') comp++;
+    }
+    html += '<p style="margin:8px 0 2px;">Módulo ' + m + ' — ' + escapar(MODULOS[m]) + ': ' + comp + '/8</p>' +
+      '<div class="barra-progreso"><div class="barra-relleno" role="progressbar" aria-label="Progreso del módulo ' + m + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(comp * 100 / 8) + '" style="width:' + Math.round(comp * 100 / 8) + '%"></div></div>';
+  });
+  contModulos.innerHTML = html;
+  return true;
+}
+
+async function marcarIniciada(sesion) {
+  if (SESIONES_RESTRINGIDAS.has(sesion)) return false;
+  const r = await clienteSupabase.rpc('iniciar_sesion', { p_sesion: sesion });
+  if (r.error) {
+    document.getElementById('mensajeAula').textContent = 'No fue posible registrar el inicio de la sesión: ' + (r.error.message || 'error desconocido');
+    return false;
+  }
+  await cargarProgreso();
+  return true;
+}
+
+async function mostrarEvaluacion(sesion) {
+  if (SESIONES_RESTRINGIDAS.has(sesion)) { document.getElementById("mensajeAula").textContent = "Sesión en revisión"; return; }
+  const panel = document.getElementById('panelEvaluacion');
+  const cont = document.getElementById('preguntasEvaluacion');
+  const res = document.getElementById('resultadoEvaluacion');
+  sesionEvaluacionActual = sesion;
+  res.innerHTML = '';
+  document.getElementById('tituloEvaluacion').textContent = 'Evaluación interna — Sesión ' + sesion + ' (' + escapar(SESIONES[String(sesion)].titulo) + ')';
+  cont.innerHTML = '<p>Cargando preguntas…</p>';
+  panel.hidden = false;
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // Iniciar la sesión (idempotente) antes de evaluar.
+  const inicio = await clienteSupabase.rpc('iniciar_sesion', { p_sesion: sesion });
+  if (inicio.error) { cont.textContent = inicio.error.message || 'Sesión no disponible'; return; }
+  const r = await clienteSupabase.rpc('obtener_preguntas_sesion', { p_sesion: sesion });
+  if (r.error || !r.data || r.data.length === 0) {
+    cont.innerHTML = '<p>La evaluación de esta sesión aún no está disponible (banco de preguntas en preparación). Intenta más tarde o contacta con la escuela por WhatsApp (453 102 5006).</p>';
+    return;
+  }
+  cont.innerHTML = r.data.map(function (preg) {
+    return '<div class="pregunta-quiz"><p><strong>Pregunta ' + preg.numero + ':</strong> ' + escapar(preg.pregunta) + '</p>' +
+      preg.opciones.map(function (op) {
+        return '<label><input type="radio" name="preg-' + preg.id + '" value="' + escapar(op.letra) + '"> ' +
+          escapar(op.letra) + ') ' + escapar(op.texto) + '</label>';
+      }).join('') + '</div>';
+  }).join('');
+}
+
+async function enviarEvaluacion() {
+  const sesion = sesionEvaluacionActual;
+  const res = document.getElementById('resultadoEvaluacion');
+  if (!sesion || SESIONES_RESTRINGIDAS.has(sesion)) return;
+  const respuestas = {};
+  let incompletas = 0;
+  document.querySelectorAll('#preguntasEvaluacion .pregunta-quiz').forEach(function (bloque) {
+    const marcado = bloque.querySelector('input[type="radio"]:checked');
+    const nombre = bloque.querySelector('input[type="radio"]').name.replace('preg-', '');
+    if (!marcado) { incompletas++; return; }
+    respuestas[nombre] = marcado.value;
+  });
+  if (incompletas > 0) {
+    res.innerHTML = '<p>Responde las 4 preguntas antes de enviar (faltan ' + incompletas + ').</p>';
+    return;
+  }
+  res.innerHTML = '<p>Calificando en el servidor…</p>';
+  const r = await clienteSupabase.rpc('registrar_intento', { p_sesion: sesion, p_respuestas: respuestas });
+  if (r.error) {
+    res.innerHTML = '<p>No fue posible registrar tu intento: ' + escapar(r.error.message || 'error desconocido') + '</p>';
+    return;
+  }
+  const d = r.data;
+  let html = '<h3>' + (d.aprobado ? '¡Aprobaste!' : 'No aprobaste esta vez') + ' — ' + d.aciertos + ' de ' + d.total +
+    ' correctas (mínimo ' + d.puntaje_minimo + ' para aprobar)</h3>' +
+    '<p>Intento n.º ' + d.intento_numero + ' · Sesión ' + (d.aprobado ? 'completada (100%)' : 'sigue iniciada (' + d.porcentaje + '%)') + '.</p>';
+
+  html += '<p class="notice">Máximo tres intentos; no se permiten reintentos después de aprobar. La evaluación interna es distinta de la certificación oficial EC1136.</p>';
+  res.innerHTML = html;
+  await cargarProgreso();
+  // Re-render de los módulos para actualizar la columna de progreso.
+  cargarAulaSinProgreso();
+}
+
+async function cargarAula() {
+  const mensaje = document.getElementById('mensajeAula');
+  const { data, error } = await clienteSupabase.auth.getUser();
+  if (error || !data.user) {
+    mensaje.textContent = 'Inicia sesión en la página principal para entrar al aula virtual.';
+    return;
+  }
+  const { data: perfil, error: fallo } = await clienteSupabase
+    .from('perfiles').select('rol, autorizado').eq('id', data.user.id).single();
+  if (fallo || !perfil) {
+    mensaje.textContent = 'No fue posible verificar tu perfil.';
+    return;
+  }
+  const acceso = await verificarAccesoAlumno(data.user.id, perfil);
+  if (!acceso.permitido) {
+    mensaje.textContent = acceso.mensaje;
+    return;
+  }
+  // Contenidos publicados (la RLS del servidor solo deja ver lo publicado
+  // a alumnos autorizados; el administrador ve todo, pero el aula solo
+  // muestra lo publicado).
+  const { data: contenidos, error: errorContenidos } = await clienteSupabase
+    .from('contenidos').select('id, modulo, sesion, tipo, titulo, descripcion')
+    .eq('estado', 'publicado').order('modulo').order('sesion');
+  if (errorContenidos) {
+    mensaje.textContent = 'No fue posible cargar los contenidos. Intenta de nuevo.';
+    return;
+  }
+  const porSesion = {};
+  (contenidos || []).forEach(function (c) {
+    (porSesion[c.sesion] = porSesion[c.sesion] || []).push(c);
+  });
+  await cargarProgreso();
+  renderModulos(porSesion);
+  mensaje.textContent = '';
+  document.getElementById('aula').hidden = false;
+}
+
+async function cargarAulaSinProgreso() {
+  // Re-render ligero tras una evaluación: reutiliza los contenidos ya
+  // cargados (guardados en window._contenidosAula) sin volver a pedirlos.
+  const porSesion = window._contenidosAula || {};
+  renderModulos(porSesion);
+}
+
+function renderModulos(porSesion) {
+  window._contenidosAula = porSesion;
+  const nav = document.getElementById('navModulos');
+  nav.innerHTML = Object.keys(MODULOS).map(function (m) {
+    return '<a class="btn btn-secundario" href="#modulo-' + m + '" style="padding:8px 14px;margin:4px;">Módulo ' + m + '</a>';
+  }).join('');
+  const contenedor = document.getElementById('modulos');
+  contenedor.innerHTML = '';
+  Object.keys(MODULOS).forEach(function (m) {
+    const modulo = document.createElement('div');
+    modulo.className = 'card';
+    modulo.id = 'modulo-' + m;
+    modulo.style.marginBottom = '20px';
+    let html = '<h3>Módulo ' + m + ' — ' + escapar(MODULOS[m]) + '</h3><table><tr><th>Sesión</th><th>Tema</th><th>Contenidos</th><th>Mi progreso</th></tr>';
+    for (let s = (m - 1) * 8 + 1; s <= m * 8; s++) {
+      const ses = SESIONES[String(s)];
+      const lista = porSesion[s] || [];
+      let celda;
+      if (lista.length === 0) {
+        celda = '<span class="etiqueta etiqueta-preparacion">En preparación</span>';
+      } else {
+        celda = lista.map(function (c) {
+          const enlace = c.tipo === 'material' && !SESIONES_RESTRINGIDAS.has(s) && /^[0-9a-f-]{36}$/i.test(c.id || '')
+            ? ' — <button type="button" class="btn btn-secundario" data-descarga="' + escapar(c.id) + '">Descargar material</button>' : '';
+          return '<div><span class="etiqueta etiqueta-publicado">' + escapar(NOMBRES_TIPO[c.tipo] || c.tipo) + '</span> ' + escapar(c.titulo) + enlace + '</div>';
+        }).join('');
+      }
+      const tieneCuestionario = lista.some(function (c) { return c.tipo === 'cuestionario'; });
+      const botonEval = SESIONES_RESTRINGIDAS.has(s) ? '<br><span class="notice">Evaluación en revisión</span>' : tieneCuestionario
+        ? '<br><button type="button" class="btn btn-secundario" style="padding:4px 10px;margin:4px 0 0;" data-evaluacion="' + s + '">Responder evaluación</button>'
+        : '';
+      html += '<tr><td>' + s + ' [' + escapar(ses.tipo) + ']</td><td>' + escapar(ses.titulo) + '</td><td>' + celda + botonEval + '</td><td>' + celdaProgreso(s) + '</td></tr>';
+    }
+    html += '</table>';
+    modulo.innerHTML = html;
+    contenedor.appendChild(modulo);
+  });
+  // Delegación de clics: iniciar sesión y abrir la evaluación.
+  contenedor.querySelectorAll('[data-descarga]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      b.disabled = true;
+      try {
+        const {data: sesion, error: e} = await clienteSupabase.auth.getSession();
+        if (e || !sesion.session) throw new Error('Sin sesión');
+        const {data: archivo, error} = await clienteSupabase.functions.invoke('descargar-contenido', {body:{id:b.dataset.descarga}, headers:{Authorization:'Bearer '+sesion.session.access_token}});
+        if (error || !(archivo instanceof Blob)) throw new Error('Descarga no disponible');
+        const url = URL.createObjectURL(archivo);
+        const a = document.createElement('a'); a.href=url; a.download='material-'+b.dataset.descarga+'.html';
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),30000);
+      } catch (_) { alert('Material no disponible. Verifica tu acceso o inténtalo más tarde.'); }
+      finally { b.disabled=false; }
+    });
+  });
+  contenedor.querySelectorAll('[data-iniciar]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      await marcarIniciada(parseInt(b.getAttribute('data-iniciar'), 10));
+      renderModulos(window._contenidosAula || {});
+    });
+  });
+  contenedor.querySelectorAll('[data-evaluacion]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      mostrarEvaluacion(parseInt(b.getAttribute('data-evaluacion'), 10));
+    });
+  });
+}
+
+document.getElementById('enviarEvaluacion').addEventListener('click', enviarEvaluacion);
+document.getElementById('cerrarEvaluacion').addEventListener('click', function () {
+  document.getElementById('panelEvaluacion').hidden = true;
+  sesionEvaluacionActual = null;
+});
+
+document.getElementById('salirAula').addEventListener('click', async function () {
+  await clienteSupabase.auth.signOut();
+  window.location.href = 'index.html';
+});
+
+cargarAula();
+</script>
+</body>
+</html>

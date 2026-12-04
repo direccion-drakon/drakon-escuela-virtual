@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Constancia de finalización — Escuela Virtual DRAKON</title>
+<style>
+* { box-sizing: border-box; scroll-behavior: smooth; }
+body { margin: 0; background: #0d0d0d; color: #ffffff; font-family: Arial, sans-serif; }
+header { background: #080808; padding: 30px 20px; text-align: center; border-bottom: 2px solid #c9a34e; }
+h1, h2, h3 { color: #d4af37; }
+header h1 { font-size: 32px; letter-spacing: 4px; margin: 10px 0; }
+nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 20px; padding: 18px; background: #181818; }
+nav a { color: #d4af37; text-decoration: none; font-size: 14px; }
+.btn { display: inline-block; padding: 15px 25px; margin: 10px; background: #d4af37; color: #000; border-radius: 6px; text-decoration: none; font-weight: bold; border: 0; cursor: pointer; }
+.btn-secundario { background: none; border: 1px solid #d4af37; color: #d4af37; }
+.btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+section { padding: 50px 20px; max-width: 1200px; margin: auto; }
+.section-title { text-align: center; margin-bottom: 35px; }
+.card { background: #191919; border: 1px solid #66552c; border-radius: 12px; padding: 28px; }
+.card h3 { margin-top: 0; }
+.notice { color: #bcbcbc; font-size: 13px; }
+.constancia { background: #fff; color: #111; border: 3px solid #c9a34e; border-radius: 12px; padding: 36px 28px; text-align: center; max-width: 700px; margin: 20px auto; }
+.constancia h3 { color: #8a6d1b; margin-top: 0; }
+.constancia .nombre { font-size: 24px; font-weight: bold; margin: 16px 0; }
+footer { background: #080808; border-top: 1px solid #d4af37; padding: 35px 20px; text-align: center; color: #cccccc; font-size: 14px; }
+</style>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+<header>
+  <div style="display:flex;justify-content:center;align-items:center;gap:20px;flex-wrap:wrap;padding:20px;background:white;border-radius:12px;max-width:850px;margin:auto;">
+    <img src="logo-icsd.png" alt="ICSD" style="width:20%;max-width:150px;height:auto;">
+    <img src="logo-drakon.png" alt="Grupo DRAKON SHOP BARBER" style="width:30%;max-width:230px;height:auto;">
+    <img src="logo-conocer.png" alt="Red CONOCER" style="width:30%;max-width:220px;height:auto;">
+  </div>
+  <h1>DRAKON</h1>
+  <p>Grupo DRAKON SHOP BARBER S.A.S.</p>
+  <p>Centro de Capacitación y Evaluación</p>
+</header>
+<nav>
+  <a href="index.html">Inicio</a>
+  <a href="aula.html">Aula virtual</a>
+  <a href="aula.html">Módulos</a>
+  <a href="index.html#registro">Pre-registro</a>
+  <a href="administracion.html">Administración</a>
+  <a href="contenidos.html">Contenidos</a>
+</nav>
+<main id="contenido">
+<section>
+  <h2 class="section-title">Constancia de finalización</h2>
+  <p id="mensajeConstancia" role="status" style="text-align:center;">Verificando tu acceso…</p>
+  <div id="panelConstancia" hidden>
+    <div class="constancia">
+      <h3>Grupo DRAKON SHOP BARBER S.A.S.</h3>
+      <p>Centro de Capacitación y Evaluación</p>
+      <p><strong>Constancia de finalización</strong></p>
+      <p>Se hace constar que</p>
+      <p class="nombre" id="nombreAlumno">—</p>
+      <p id="textoProgresoConstancia">—</p>
+      <p>Curso de Barbería Profesional · 64 sesiones · Estándar EC1136</p>
+      <p id="fechaConstancia">—</p>
+      <p>Registro SEP-CONOCER: CE0059-OC181-25</p>
+    </div>
+    <div class="card" style="max-width:700px;margin:auto;">
+      <p>Esta constancia es emitida por la escuela y <strong>NO es el certificado de competencia CONOCER</strong>; la certificación oficial la hace el Centro de Evaluación con su propio instrumento.</p>
+      <p class="notice">La emisión de constancias está bloqueada: requiere reglas académicas autorizadas por Dirección Técnica. Cuando se autoricen, podrás descargar tu constancia desde aquí.</p>
+      <p style="text-align:center;">
+        <button class="btn" id="emitirConstancia" type="button" disabled>Descargar constancia</button>
+      </p>
+      <p id="mensajeEmision" role="status" style="text-align:center;">La emisión requiere reglas académicas autorizadas; por ahora solo puedes consultar tu constancia.</p>
+      <p style="text-align:center;"><a class="btn btn-secundario" href="aula.html">Volver al aula virtual</a></p>
+    </div>
+  </div>
+</section>
+</main>
+<footer>
+  <p>Grupo DRAKON SHOP BARBER S.A.S.</p>
+  <p>Centro de Capacitación y Evaluación</p>
+  <p>Registro SEP-CONOCER: CE0059-OC181-25</p>
+  <p>© 2026 DRAKON | Todos los derechos reservados.</p>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<!-- FRENTE 3 (P-17): reserva local si el CDN falla. La copia local
+     (supabase-js.min.js, misma versión 2.119.2) se carga de forma
+     síncrona para que el cliente exista antes del siguiente script. -->
+<script>if(!window.supabase){document.write('<script src="supabase-js.min.js"><\/script>');}</script>
+<script>
+if (!window.supabase) {
+  document.addEventListener('DOMContentLoaded', function () {
+    var aviso = document.createElement('p');
+    aviso.setAttribute('role', 'alert');
+    aviso.style.cssText = 'background:#4d1d1d;color:#fff;padding:14px;text-align:center;margin:0;';
+    aviso.textContent = 'No se pudo cargar la plataforma, revisa tu conexión e inténtalo de nuevo.';
+    document.body.insertBefore(aviso, document.body.firstChild);
+  });
+}
+</script>
+<script>
+var clienteSupabase = window.supabase.createClient(
+  'https://dhfhkmkzceeclyfostde.supabase.co',
+  'sb_publishable_Hp8fx6O2olyG7Dn1qljXYQ_yeUynZMN'
+);
+
+// FRENTE 3 (P-04): pantalla de constancia SIN emisión. La pantalla
+// muestra los datos del alumno y su progreso; el botón de descarga
+// queda BLOQUEADO (disabled, sin flujo de emisión) hasta contar con
+// reglas académicas autorizadas. No se emite ni se descarga ninguna
+// constancia desde aquí.
+async function cargarConstancia() {
+  var mensaje = document.getElementById('mensajeConstancia');
+  var data, error;
+  try {
+    var r = await clienteSupabase.auth.getUser();
+    data = r.data; error = r.error;
+  } catch (e) {
+    mensaje.textContent = 'No fue posible verificar tu acceso.';
+    return;
+  }
+  if (error || !data.user) {
+    mensaje.textContent = 'Inicia sesión en la página principal para ver tu constancia.';
+    return;
+  }
+  var perfil = await clienteSupabase.from('perfiles')
+    .select('nombre_completo, rol, autorizado')
+    .eq('id', data.user.id).single();
+  if (perfil.error || !perfil.data || perfil.data.rol !== 'alumno' || !perfil.data.autorizado) {
+    mensaje.textContent = 'Tu cuenta no está autorizada como alumno para ver la constancia.';
+    return;
+  }
+  var prog = await clienteSupabase.rpc('mi_progreso');
+  var completadas = 0;
+  if (!prog.error && prog.data) completadas = prog.data.completadas || 0;
+  document.getElementById('nombreAlumno').textContent = perfil.data.nombre_completo || 'Alumno';
+  document.getElementById('textoProgresoConstancia').textContent =
+    completadas + ' de 64 sesiones completadas (' +
+    Math.round(completadas * 100 / 64) + '% del curso).';
+  document.getElementById('fechaConstancia').textContent =
+    'Fecha de consulta: ' + new Date().toLocaleDateString('es-MX');
+  mensaje.textContent = '';
+  document.getElementById('panelConstancia').hidden = false;
+}
+
+cargarConstancia();
+</script>
+</body>
+</html>

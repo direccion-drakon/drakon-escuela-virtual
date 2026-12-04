@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Administrador de contenidos — Escuela Virtual DRAKON</title>
+<style>
+* { box-sizing: border-box; scroll-behavior: smooth; }
+body { margin: 0; background: #0d0d0d; color: #ffffff; font-family: Arial, sans-serif; }
+header { background: #080808; padding: 30px 20px; text-align: center; border-bottom: 2px solid #c9a34e; }
+h1, h2, h3 { color: #d4af37; }
+header h1 { font-size: 32px; letter-spacing: 4px; margin: 10px 0; }
+nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 20px; padding: 18px; background: #181818; }
+nav a { color: #d4af37; text-decoration: none; font-size: 14px; }
+.btn { display: inline-block; padding: 15px 25px; margin: 10px; background: #d4af37; color: #000; border-radius: 6px; text-decoration: none; font-weight: bold; border: 0; cursor: pointer; }
+.btn-secundario { background: none; border: 1px solid #d4af37; color: #d4af37; }
+section { padding: 50px 20px; max-width: 1200px; margin: auto; }
+.section-title { text-align: center; margin-bottom: 35px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(250px,1fr)); gap: 20px; }
+.card { background: #191919; border: 1px solid #66552c; border-radius: 12px; padding: 28px; }
+.card h3 { margin-top: 0; }
+.notice { color: #bcbcbc; font-size: 13px; }
+.etiqueta { display: inline-block; font-weight: bold; border-radius: 20px; padding: 2px 12px; font-size: 13px; }
+.etiqueta-publicado { background: #1f7a33; color: #fff; }
+.etiqueta-preparacion { background: #555; color: #fff; }
+.etiqueta-borrador { background: #8a6d1b; color: #fff; }
+.etiqueta-revision { background: #1f5f8a; color: #fff; }
+.etiqueta-aprobado { background: #2e7a6b; color: #fff; }
+input, select, textarea { width: 100%; padding: 14px; margin: 10px 0; border-radius: 6px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px; border-bottom: 1px solid #333; vertical-align: top; }
+footer { background: #080808; border-top: 1px solid #d4af37; padding: 35px 20px; text-align: center; color: #cccccc; font-size: 14px; }
+/* FRENTE 2 (EV-06): desplazamiento horizontal para la tabla de
+   contenidos generada por JS. Solo presentación. */
+.tabla-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+#listaContenidos table { min-width: 520px; }
+@media (max-width: 600px) {
+  header h1 { font-size: 24px; }
+  section { padding: 30px 12px; }
+  .card { padding: 18px; }
+  table { font-size: 13px; }
+}
+</style>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+<header>
+  <div style="display:flex;justify-content:center;align-items:center;gap:20px;flex-wrap:wrap;padding:20px;background:white;border-radius:12px;max-width:850px;margin:auto;">
+    <img src="logo-icsd.png" alt="ICSD" style="width:20%;max-width:150px;height:auto;">
+    <img src="logo-drakon.png" alt="Grupo DRAKON SHOP BARBER" style="width:30%;max-width:230px;height:auto;">
+    <img src="logo-conocer.png" alt="Red CONOCER" style="width:30%;max-width:220px;height:auto;">
+  </div>
+  <h1>DRAKON</h1>
+  <p>Grupo DRAKON SHOP BARBER S.A.S.</p>
+  <p>Centro de Capacitación y Evaluación</p>
+</header>
+<nav>
+  <a href="index.html">Inicio</a>
+  <a href="aula.html">Aula virtual</a>
+  <a href="aula.html">Módulos</a>
+  <a href="index.html#registro">Pre-registro</a>
+  <a href="administracion.html">Administración</a>
+  <a href="contenidos.html">Contenidos</a>
+</nav>
+
+<main id="contenido">
+<section>
+  <h2 class="section-title">Administrador de contenidos</h2>
+  <p id="mensajeContenidos" role="status" style="text-align:center;">Verificando tu acceso…</p>
+  <div id="panelContenidos" hidden>
+    <p class="notice">Incorpora, organiza, actualiza y publica contenidos sin modificar el código. Estados: En preparación → Borrador → En revisión → Aprobado → Publicado. Solo el contenido Publicado lo ven los alumnos autorizados.</p>
+
+    <div class="card" style="margin-bottom:20px;">
+      <h3>Filtros</h3>
+      <div class="grid">
+        <div><label for="filtroModulo">Módulo</label>
+          <select id="filtroModulo"><option value="">Todos</option></select></div>
+        <div><label for="filtroTipo">Tipo</label>
+          <select id="filtroTipo"><option value="">Todos</option><option value="video">Video</option><option value="pdf">Manual PDF</option><option value="mapa">Mapa visual</option><option value="presentacion">Presentación</option><option value="cuestionario">Cuestionario</option><option value="actividad">Actividad</option><option value="evaluacion">Evaluación</option><option value="material">Material</option></select></div>
+        <div><label for="filtroEstado">Estado</label>
+          <select id="filtroEstado"><option value="">Todos</option><option value="en_preparacion">En preparación</option><option value="borrador">Borrador</option><option value="en_revision">En revisión</option><option value="aprobado">Aprobado</option><option value="publicado">Publicado</option></select></div>
+      </div>
+      <button class="btn" type="button" id="actualizarLista">Actualizar lista</button>
+    </div>
+
+    <div class="card" style="margin-bottom:20px;">
+      <h3>Contenidos</h3>
+      <div id="listaContenidos" class="tabla-scroll"></div>
+    </div>
+
+    <div class="card">
+      <h3>Nuevo contenido / editar</h3>
+      <form id="formContenido">
+        <input type="hidden" id="contenidoId">
+        <label for="tipoContenido">Tipo</label>
+        <select id="tipoContenido"><option value="video">Video</option><option value="pdf">Manual PDF</option><option value="mapa">Mapa visual</option><option value="presentacion">Presentación</option><option value="cuestionario">Cuestionario</option><option value="actividad">Actividad</option><option value="evaluacion">Evaluación</option><option value="material">Material</option></select>
+        <label for="tituloContenido">Título</label>
+        <input type="text" id="tituloContenido" maxlength="200" placeholder="Título del contenido">
+        <label for="descripcionContenido">Descripción</label>
+        <textarea id="descripcionContenido" rows="3" placeholder="Descripción breve"></textarea>
+        <div class="grid">
+          <div><label for="moduloContenido">Módulo (1–8)</label>
+            <input type="number" id="moduloContenido" min="1" max="8" value="1"></div>
+          <div><label for="sesionContenido">Sesión (1–64)</label>
+            <input type="number" id="sesionContenido" min="1" max="64" value="1"></div>
+          <div><label for="leccionContenido">Lección (1–12)</label>
+            <input type="number" id="leccionContenido" min="1" max="12" value="1"></div>
+        </div>
+        <label for="urlContenido">URL del recurso (video no listado u otro enlace)</label>
+        <input type="url" id="urlContenido" placeholder="https://ejemplo.com/manual.pdf">
+        <label for="archivoContenido">O subir archivo (PDF, imagen o presentación, máx. 10 MB)</label>
+        <input type="file" id="archivoContenido" accept=".pdf,.png,.jpg,.jpeg,.pptx">
+        <button class="btn" type="submit" id="guardarContenido">Guardar contenido</button>
+        <button class="btn btn-secundario" type="button" id="limpiarForm">Limpiar</button>
+      </form>
+      <p id="mensajeForm" role="status"></p>
+    </div>
+    <p style="text-align:center;"><a class="btn btn-secundario" href="administracion.html">Volver al panel administrativo</a></p>
+  </div>
+</section>
+</main>
+
+
+<footer>
+  <p>Grupo DRAKON SHOP BARBER S.A.S.</p>
+  <p>Centro de Capacitación y Evaluación</p>
+  <p>Registro SEP-CONOCER: CE0059-OC181-25</p>
+  <p>© 2026 DRAKON | Todos los derechos reservados.</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<!-- FRENTE 3 (P-17): reserva local si el CDN falla. La copia local
+     (supabase-js.min.js, misma versión 2.119.2) se carga de forma
+     síncrona para que el cliente exista antes del siguiente script. -->
+<script>if(!window.supabase){document.write('<script src="supabase-js.min.js"><\/script>');}</script>
+<script>
+if (!window.supabase) {
+  document.addEventListener('DOMContentLoaded', function () {
+    var aviso = document.createElement('p');
+    aviso.setAttribute('role', 'alert');
+    aviso.style.cssText = 'background:#4d1d1d;color:#fff;padding:14px;text-align:center;margin:0;';
+    aviso.textContent = 'No se pudo cargar la plataforma, revisa tu conexión e inténtalo de nuevo.';
+    document.body.insertBefore(aviso, document.body.firstChild);
+  });
+}
+</script>
+<script>
+const clienteSupabase = window.supabase.createClient(
+  'https://dhfhkmkzceeclyfostde.supabase.co',
+  'sb_publishable_Hp8fx6O2olyG7Dn1qljXYQ_yeUynZMN'
+);
+const ESTADOS = {en_preparacion: 'En preparación', borrador: 'Borrador', en_revision: 'En revisión', aprobado: 'Aprobado', publicado: 'Publicado'};
+const SIGUIENTE = {en_preparacion: 'borrador', borrador: 'en_revision', en_revision: 'aprobado', aprobado: 'publicado'};
+const ACCION_SIGUIENTE = {en_preparacion: 'Pasar a borrador', borrador: 'Enviar a revisión', en_revision: 'Aprobar', aprobado: 'Publicar'};
+const NOMBRES_TIPO = {video: 'Video', pdf: 'Manual PDF', mapa: 'Mapa visual', presentacion: 'Presentación', cuestionario: 'Cuestionario', actividad: 'Actividad', evaluacion: 'Evaluación', material: 'Material'};
+let usuarioActual = null;
+
+function escapar(texto) {
+  return String(texto == null ? '' : texto).replace(/[&<>"']/g, function (c) {
+    return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+  });
+}
+
+async function verificarAdministrador() {
+  const { data, error } = await clienteSupabase.auth.getUser();
+  if (error || !data.user) return false;
+  const { data: perfil, error: fallo } = await clienteSupabase
+    .from('perfiles').select('rol, autorizado').eq('id', data.user.id).single();
+  if (fallo || !perfil || perfil.rol !== 'administrador' || perfil.autorizado !== true) return false;
+  usuarioActual = data.user;
+  return true;
+}
+
+async function cargarLista() {
+  const lista = document.getElementById('listaContenidos');
+  lista.innerHTML = 'Cargando…';
+  let consulta = clienteSupabase.from('contenidos')
+    .select('id, modulo, sesion, leccion, tipo, titulo, descripcion, recurso_url, recurso_ruta, estado, creado_en')
+    .order('modulo').order('sesion').order('creado_en', { ascending: false });
+  const modulo = document.getElementById('filtroModulo').value;
+  const tipo = document.getElementById('filtroTipo').value;
+  const estado = document.getElementById('filtroEstado').value;
+  if (modulo) consulta = consulta.eq('modulo', Number(modulo));
+  if (tipo) consulta = consulta.eq('tipo', tipo);
+  if (estado) consulta = consulta.eq('estado', estado);
+  const { data, error } = await consulta;
+  if (error) {
+    lista.innerHTML = '<p>No fue posible cargar los contenidos: ' + escapar(error.message || 'error desconocido') + '</p>';
+    return;
+  }
+  if (!data || data.length === 0) {
+    lista.innerHTML = '<p>No hay contenidos con esos filtros.</p>';
+    return;
+  }
+  lista.innerHTML = '<table><tr><th>Módulo / Sesión</th><th>Contenido</th><th>Estado</th><th>Acciones</th></tr>' +
+    data.map(function (c) {
+      const clase = c.estado === 'publicado' ? 'etiqueta-publicado'
+        : c.estado === 'en_preparacion' ? 'etiqueta-preparacion'
+        : c.estado === 'borrador' ? 'etiqueta-borrador'
+        : c.estado === 'en_revision' ? 'etiqueta-revision' : 'etiqueta-aprobado';
+      let acciones = '<button type="button" data-editar="' + c.id + '">Editar</button> <button type="button" data-historial="' + c.id + '" data-titulo="' + escapar(c.titulo) + '">Historial</button>';
+      if (SIGUIENTE[c.estado]) {
+        acciones += ' <button type="button" data-avanzar="' + c.id + '" data-estado="' + c.estado + '">' + ACCION_SIGUIENTE[c.estado] + '</button>';
+      }
+      if (c.estado === 'en_revision') acciones += ' <button type="button" data-devolver="' + c.id + '">Devolver a borrador</button>';
+      if (c.estado === 'publicado') acciones += ' <button type="button" data-despublicar="' + c.id + '">Despublicar</button>';
+      const enlace = c.recurso_url ? ' — <a href="' + escapar(c.recurso_url) + '" target="_blank" rel="noopener" style="color:#d4af37;">Abrir</a>' : (c.recurso_ruta ? ' — archivo: ' + escapar(c.recurso_ruta) : '');
+      return '<tr><td>M' + c.modulo + ' · S' + c.sesion + (c.leccion ? ' · L' + c.leccion : '') + '</td><td><strong>' + escapar(NOMBRES_TIPO[c.tipo] || c.tipo) + '</strong>: ' + escapar(c.titulo) + enlace + '<br><span class="notice">' + escapar(c.descripcion || '') + '</span></td><td><span class="etiqueta ' + clase + '">' + escapar(ESTADOS[c.estado]) + '</span></td><td>' + acciones + '</td></tr>';
+    }).join('') + '</table>';
+  lista.querySelectorAll('[data-editar]').forEach(function (b) {
+    b.addEventListener('click', function () { cargarEnFormulario(b.getAttribute('data-editar')); });
+  });
+  lista.querySelectorAll('[data-historial]').forEach(function (b) {
+    b.addEventListener('click', function () { cargarHistorial(b.getAttribute('data-historial'), b.getAttribute('data-titulo')); });
+  });
+  lista.querySelectorAll('[data-avanzar]').forEach(function (b) {
+    b.addEventListener('click', function () { cambiarEstado(b.getAttribute('data-avanzar'), b.getAttribute('data-estado'), SIGUIENTE[b.getAttribute('data-estado')], ''); });
+  });
+  lista.querySelectorAll('[data-devolver]').forEach(function (b) {
+    b.addEventListener('click', function () { cambiarEstado(b.getAttribute('data-devolver'), 'en_revision', 'borrador', 'Devuelto a borrador por el revisor.'); });
+  });
+  lista.querySelectorAll('[data-despublicar]').forEach(function (b) {
+    b.addEventListener('click', function () { cambiarEstado(b.getAttribute('data-despublicar'), 'publicado', 'borrador', 'Despublicado por la administración.'); });
+  });
+}
+
+// EV-LANZAMIENTO-01.2.1 (migración 01.12): el estado SOLO cambia por la
+// RPC cambiar_estado_contenido(). El servidor aplica la máquina de estados
+// (sin saltos), registra el papel (autor/revisor/publicador) y escribe la
+// auditoría en la misma transacción. El cambio directo por API está
+// bloqueado por el trigger contenidos_estado_solo_rpc.
+async function cambiarEstado(id, anterior, nuevo, observaciones) {
+  const mensaje = document.getElementById('mensajeForm');
+  const { error } = await clienteSupabase.rpc('cambiar_estado_contenido', {
+    p_contenido_id: id, p_nuevo_estado: nuevo, p_motivo: observaciones || ''
+  });
+  if (error) {
+    mensaje.textContent = 'No fue posible cambiar el estado: ' + (error.message || 'error desconocido');
+    return;
+  }
+  mensaje.textContent = 'Estado actualizado a «' + ESTADOS[nuevo] + '».';
+  cargarLista();
+}
+
+// Historial de auditoría de un contenido (solo administradores).
+async function cargarHistorial(id, titulo) {
+  const mensaje = document.getElementById('mensajeForm');
+  const { data, error } = await clienteSupabase.from('revisiones')
+    .select('estado_anterior, estado_nuevo, rol_actor, revisor_id, observaciones, creado_en')
+    .eq('contenido_id', id).order('creado_en', { ascending: false });
+  let div = document.getElementById('historialContenido');
+  if (!div) {
+    div = document.createElement('div');
+    div.id = 'historialContenido';
+    document.getElementById('listaContenidos').after(div);
+  }
+  if (error) {
+    div.innerHTML = '<p>No fue posible cargar el historial: ' + escapar(error.message || 'error desconocido') + '</p>';
+    return;
+  }
+  if (!data || data.length === 0) {
+    div.innerHTML = '<p>Historial de «' + escapar(titulo) + '»: sin transiciones registradas.</p>';
+    return;
+  }
+  div.innerHTML = '<h3>Historial de «' + escapar(titulo) + '»</h3>' + data.map(function (r) {
+    const fecha = new Date(r.creado_en).toLocaleString('es-MX');
+    const quien = r.revisor_id ? String(r.revisor_id).slice(0, 8) : '—';
+    return '<p>' + fecha + ' · ' + escapar(r.estado_anterior || '—') + ' → ' + escapar(r.estado_nuevo) +
+      ' · papel: ' + escapar(r.rol_actor || 'sistema') + ' · por: ' + quien +
+      (r.observaciones ? ' · ' + escapar(r.observaciones) : '') + '</p>';
+  }).join('');
+  mensaje.textContent = 'Historial cargado.';
+}
+
+async function cargarEnFormulario(id) {
+  const { data, error } = await clienteSupabase.from('contenidos').select('*').eq('id', id).single();
+  if (error || !data) {
+    document.getElementById('mensajeForm').textContent = 'No fue posible cargar el contenido.';
+    return;
+  }
+  document.getElementById('contenidoId').value = data.id;
+  document.getElementById('tipoContenido').value = data.tipo;
+  document.getElementById('tituloContenido').value = data.titulo;
+  document.getElementById('descripcionContenido').value = data.descripcion || '';
+  document.getElementById('moduloContenido').value = data.modulo;
+  document.getElementById('sesionContenido').value = data.sesion;
+  document.getElementById('leccionContenido').value = data.leccion || 1;
+  document.getElementById('urlContenido').value = data.recurso_url || '';
+  if (data.estado === 'aprobado' || data.estado === 'publicado') {
+    document.getElementById('mensajeForm').textContent = '«' + data.titulo + '» está ' + data.estado + ': no se puede editar sin despublicarlo primero (el servidor también lo impide).';
+  } else {
+    document.getElementById('mensajeForm').textContent = 'Editando «' + data.titulo + '». Guarda para aplicar los cambios.';
+  }
+  window.scrollTo(0, document.getElementById('formContenido').offsetTop);
+}
+
+document.getElementById('formContenido').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  const mensaje = document.getElementById('mensajeForm');
+  const titulo = document.getElementById('tituloContenido').value.trim();
+  const modulo = Number(document.getElementById('moduloContenido').value);
+  const sesion = Number(document.getElementById('sesionContenido').value);
+  const leccion = Number(document.getElementById('leccionContenido').value);
+  if (titulo.length < 3) {
+    mensaje.textContent = 'El título es obligatorio (mínimo 3 caracteres). No se guardó nada.';
+    return;
+  }
+  if (!(modulo >= 1 && modulo <= 8)) {
+    mensaje.textContent = 'El módulo debe estar entre 1 y 8.';
+    return;
+  }
+  if (!(sesion >= 1 && sesion <= 64)) {
+    mensaje.textContent = 'La sesión debe estar entre 1 y 64.';
+    return;
+  }
+  if (!(leccion >= 1 && leccion <= 12)) {
+    mensaje.textContent = 'La lección debe estar entre 1 y 12.';
+    return;
+  }
+  const archivo = document.getElementById('archivoContenido').files[0];
+  let recursoRuta = null;
+  if (archivo) {
+    if (archivo.size > 10 * 1024 * 1024) {
+      mensaje.textContent = 'El archivo supera los 10 MB permitidos.';
+      return;
+    }
+    const ruta = document.getElementById('tipoContenido').value + '/' + Date.now() + '-' + archivo.name.replace(/[^A-Za-z0-9._-]/g, '_');
+    const subida = await clienteSupabase.storage.from('contenidos').upload(ruta, archivo, { upsert: false });
+    if (subida.error) {
+      mensaje.textContent = 'No fue posible subir el archivo: ' + (subida.error.message || 'error desconocido');
+      return;
+    }
+    recursoRuta = ruta;
+  }
+  const datos = {
+    tipo: document.getElementById('tipoContenido').value,
+    titulo: titulo,
+    descripcion: document.getElementById('descripcionContenido').value.trim(),
+    modulo: modulo, sesion: sesion, leccion: leccion,
+    recurso_url: document.getElementById('urlContenido').value.trim() || null
+  };
+  if (recursoRuta) datos.recurso_ruta = recursoRuta;
+  const id = document.getElementById('contenidoId').value;
+  let resultado;
+  if (id) {
+    resultado = await clienteSupabase.from('contenidos').update(datos).eq('id', id);
+  } else {
+    datos.estado = 'en_preparacion';
+    datos.autor_id = usuarioActual.id;
+    resultado = await clienteSupabase.from('contenidos').insert(datos);
+  }
+  if (resultado.error) {
+    mensaje.textContent = 'No fue posible guardar el contenido: ' + (resultado.error.message || 'error desconocido');
+    return;
+  }
+  mensaje.textContent = id ? 'Contenido actualizado.' : 'Contenido creado en «En preparación».';
+  document.getElementById('formContenido').reset();
+  document.getElementById('contenidoId').value = '';
+  document.getElementById('moduloContenido').value = 1;
+  document.getElementById('sesionContenido').value = 1;
+  document.getElementById('leccionContenido').value = 1;
+  cargarLista();
+});
+
+document.getElementById('limpiarForm').addEventListener('click', function () {
+  document.getElementById('formContenido').reset();
+  document.getElementById('contenidoId').value = '';
+  document.getElementById('moduloContenido').value = 1;
+  document.getElementById('sesionContenido').value = 1;
+  document.getElementById('leccionContenido').value = 1;
+  document.getElementById('mensajeForm').textContent = '';
+});
+
+document.getElementById('actualizarLista').addEventListener('click', cargarLista);
+['filtroModulo', 'filtroTipo', 'filtroEstado'].forEach(function (id) {
+  document.getElementById(id).addEventListener('change', cargarLista);
+});
+
+(function () {
+  const select = document.getElementById('filtroModulo');
+  for (let m = 1; m <= 8; m++) {
+    const opcion = document.createElement('option');
+    opcion.value = String(m);
+    opcion.textContent = 'Módulo ' + m;
+    select.appendChild(opcion);
+  }
+})();
+
+(async function () {
+  const mensaje = document.getElementById('mensajeContenidos');
+  if (!(await verificarAdministrador())) {
+    mensaje.textContent = 'Acceso denegado: esta página es solo para administradores.';
+    return;
+  }
+  mensaje.textContent = '';
+  document.getElementById('panelContenidos').hidden = false;
+  cargarLista();
+})();
+</script>
+</body>
+</html>
