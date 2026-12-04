@@ -92,8 +92,7 @@ footer { text-align: center; color: #999; font-size: 13px; padding: 20px; }
 // conecta a nada por defecto.
 // El token viaja en la URL como ?token=... (canónico: así lo emite
 // EF-02 preparar-qr-recibo en la carga útil del QR). Se acepta
-// ?t=... como respaldo (así lo genera verificar-recibo.mjs
-// enlaceVerificacion); si vienen los dos, manda ?token=.
+// ?t=... como respaldo histórico; si vienen los dos, manda ?token=.
 // El token tiene 43 caracteres base64url (32 bytes, igual que en
 // EF-02 y en verificar-recibo.mjs). Solo se muestran datos no
 // personales: estado, folio y emisor. Nunca titular, asociado,

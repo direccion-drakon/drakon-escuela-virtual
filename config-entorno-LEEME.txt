@@ -39,6 +39,11 @@ resto del portal (partners.html y el Frente B):
   window.DRAKON_SUPABASE_URL
   window.DRAKON_SUPABASE_ANON_KEY
 No se inventan otros nombres.
+administracion.html (Frente B, OT-DT-PARTNERS-07) consume los mismos
+globales con inicialización guardada (iniciarSupabaseAdmin): sin
+configuración válida no crea cliente y no conecta a nada. Antes fijaba
+por código el endpoint de producción (P-01 y P-02, resueltos por el
+Frente B).
 
 SALVAGUARDA (contra conexión accidental a producción)
 -----------------------------------------------------

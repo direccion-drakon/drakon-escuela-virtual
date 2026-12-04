@@ -216,7 +216,7 @@ th { color: #d4af37; }
 // "Ver recibo" pide el token a EF-02 (preparar-qr-recibo) y dibuja el
 // recibo con el QR generado LOCALMENTE (vendor/qrcode-generator-1.4.4.js
 // + recibo-imprimible.js). El QR codifica la URL pública de verificación
-// del Frente B (verificar-recibo.html, parámetro ?t=). El PDF
+// del Frente B (verificar-recibo.html, parámetro ?token=, canónico). El PDF
 // institucional de EF-03 (emitir-pdf-recibo) aún no lleva el QR: su
 // incorporación requiere modificar EF-03 y está pedida a DT como
 // coordinación COORD-02 (ver informe del Frente C); aquí NO se toca EF-03.
@@ -365,7 +365,7 @@ async function cargarPanel() {
 // inicialización guardada del Frente A). Pide el token a EF-02 y dibuja
 // el recibo con el QR generado localmente. Nunca inventa el token ni
 // la URL: ambos salen de la respuesta de EF-02 y del contrato del
-// Frente B (verificar-recibo.html, ?t=). Sin sesión o sin Supabase
+// Frente B (verificar-recibo.html, ?token=, canónico). Sin sesión o sin Supabase
 // configurado, muestra el error sin dibujar nada.
 async function verRecibo(recibo) {
   limpiarMensajes();

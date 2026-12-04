@@ -8,16 +8,17 @@
 // vendor/qrcode-generator-1.4.4.js (MIT, Kazuhiko Arase). El token lo
 // prepara EF-02 (preparar-qr-recibo) y llega en su qr_payload; aquí
 // solo se extrae el token y se construye la URL de la página pública
-// de verificación del Frente B (verificar-recibo.html, parámetro ?t=).
+// de verificación del Frente B (verificar-recibo.html, parámetro ?token=, canónico).
 //
-// DISCREPANCIA DOCUMENTADA (coordinación con DT, COORD-01): EF-02
-// emite qr_payload como URL_VERIFICACION_RECIBO + "?token=" + token
-// (por defecto https://drakon.com.mx/verificar-recibo), mientras el
-// contrato del Frente B y el modelo local verificar-recibo.mjs
-// (enlaceVerificacion) usan verificar-recibo.html con parámetro ?t=.
-// Este módulo acepta ambas formas al extraer el token y emite
-// siempre la forma del Frente B (?t=). Si DT alinea EF-02, nada cambia
-// aquí: extraerToken seguirá funcionando.
+// UNIFICACIÓN DEL PARÁMETRO (OT-DT-PARTNERS-07, Frente C; resuelve
+// COORD-01): el parámetro canónico es ?token= en
+// verificar-recibo.html. EF-02 emite qr_payload como
+// URL_VERIFICACION_RECIBO + "?token=" + token (por defecto
+// https://drakon.com.mx/verificar-recibo, sin .html); la página
+// pública verificar-recibo.html acepta ?token= (canónico) y ?t=
+// (respaldo); el modelo local verificar-recibo.mjs (enlaceVerificacion)
+// emite ?token=. Este módulo acepta ambas formas al extraer el token
+// y emite siempre la forma canónica (?token=).
 //
 // Valores institucionales acreditados (PARTNERS-03):
 // - Emisor: Grupo DRAKON SHOP BARBER S.A.S.
@@ -53,7 +54,7 @@
   }
 
   // Extrae el token de la carga útil de EF-02. Acepta ?token= (forma
-  // que emite EF-02) y ?t= (contrato del Frente B). Devuelve '' si no
+  // que emite EF-02) y ?t= (respaldo histórico). Devuelve '' si no
   // hay token válido.
   function extraerToken(qrPayload) {
     if (typeof qrPayload !== 'string' || !qrPayload) return '';
@@ -73,7 +74,7 @@
     var token = extraerToken(qrPayload);
     if (!token) throw new Error('Carga útil de EF-02 sin token de verificación válido');
     var b = typeof base === 'string' && base ? base : URL_VERIFICACION_BASE;
-    return b + '?t=' + encodeURIComponent(token);
+    return b + '?token=' + encodeURIComponent(token);
   }
 
   function obtenerGeneradorQR() {

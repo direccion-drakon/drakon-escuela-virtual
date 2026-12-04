@@ -11,5 +11,5 @@ export function crearVerificadorRecibo({buscarPorToken}){
 export function enlaceVerificacion(base,token){
  if(typeof token!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(token))throw Error('Token inválido');
  const u=new URL(base);if(u.protocol!=='https:'||u.username||u.password)throw Error('URL inválida');
- u.search='';u.hash='';u.searchParams.set('t',token);return u.href;
+ u.search='';u.hash='';u.searchParams.set('token',token);return u.href;
 }
