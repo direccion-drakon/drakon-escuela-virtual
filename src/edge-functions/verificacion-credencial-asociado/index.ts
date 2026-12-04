@@ -17,8 +17,11 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
 Deno.serve(async (req) => {
+  const cors = {"Access-Control-Allow-Origin":"*", "Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods":"POST, OPTIONS"};
+  if(req.method === "OPTIONS") return new Response(null,{status:204,headers:cors});
+  const responder = (body, status=200, headers={}) => new Response(JSON.stringify(body),{status,headers:{...cors,"content-type":"application/json",...headers}});
   if (req.method !== "POST") {
-    return new Response(JSON.stringify({ error: "método no permitido" }), { status: 405, headers: { "content-type": "application/json" } });
+    return responder({error:"método no permitido"},405);
   }
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "desconocida";
   let cuerpo = {};
@@ -30,15 +33,16 @@ Deno.serve(async (req) => {
     ip,
     token,
   });
+  if (limite.origen !== "sql") return responder({error:"Verificación temporalmente no disponible"},503);
   if (!limite.permitido) {
-    return respuestaLimite(limite);
+    const rechazo = respuestaLimite(limite); const h = new Headers(rechazo.headers); for(const [k,v] of Object.entries(cors)) h.set(k,v); return new Response(rechazo.body,{status:429,headers:h});
   }
   if (!token) {
-    return new Response(JSON.stringify({ vigente: false, institucion: "Grupo DRAKON", registro: "CE0059-OC181-25" }), { headers: cabecerasLimite(limite) });
+    return responder({vigente:false,institucion:"Grupo DRAKON",registro:"CE0059-OC181-25"},200,cabecerasLimite(limite));
   }
   const { data, error } = await supabase.rpc("verificar_credencial_asociado", { p_token: token });
   if (error) {
-    return new Response(JSON.stringify({ vigente: false, institucion: "Grupo DRAKON", registro: "CE0059-OC181-25" }), { headers: cabecerasLimite(limite) });
+    return responder({error:"Verificación temporalmente no disponible"},503);
   }
-  return new Response(JSON.stringify(data), { headers: cabecerasLimite(limite) });
+  return responder(data,200,cabecerasLimite(limite));
 });
