@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {crearServicioFinanciero} from './servicio-financiero.mjs';
-const base=()=>({obligaciones:[{id:'o',tipo:'inscripcion',exigible:40000,asociadoId:'a'}],pagos:[],comisiones:[],liquidaciones:[]});
+const base=()=>({alumnos:[{id:'x',nombre:'Prueba',sede:'Demo'}],obligaciones:[{id:'o',alumnoId:'x',tipo:'inscripcion',exigible:40000,asociadoId:'a'}],pagos:[],comisiones:[],liquidaciones:[]});
 const req={accion:'confirmar_pago',id:'p',obligacionId:'o',importe:40000,actor:{id:'falso',rol:'direccion_general'},fecha:0};
 function entorno(identidad){let estado=base();let llamadas=0;const ejecutar=crearServicioFinanciero({verificarSesion:async()=>identidad,transact:async fn=>{llamadas++;estado=fn(estado);return estado},reloj:()=>Date.parse('2026-12-01T06:00:00Z')});return {ejecutar,estado:()=>estado,llamadas:()=>llamadas};}
 test('sin sesión',async()=>{const e=entorno(null);await assert.rejects(e.ejecutar('',req));assert.equal(e.llamadas(),0)});

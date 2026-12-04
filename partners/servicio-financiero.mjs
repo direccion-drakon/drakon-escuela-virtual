@@ -1,3 +1,5 @@
+import {emitirRecibo} from './recibos.mjs';
+import {sincronizarCobranza} from './cobranza.mjs';
 import {confirmarPago} from './operaciones.mjs';
 import {prepararLiquidacion,cambiarLiquidacion} from './liquidaciones.mjs';
 // Exclusivamente servidor. Los adaptadores deben verificar sesión y consultar roles
@@ -13,7 +15,13 @@ export function crearServicioFinanciero({verificarSesion,transact,reloj=Date.now
   if(!Number.isFinite(fecha))throw Error('Fecha inválida');
   return transact(estado=>{
    switch(solicitud?.accion){
-    case 'confirmar_pago': return confirmarPago(estado,{id:solicitud.id,obligacionId:solicitud.obligacionId,importe:solicitud.importe,actor,fecha});
+    case 'confirmar_pago': {
+     const siguiente=confirmarPago(estado,{id:solicitud.id,obligacionId:solicitud.obligacionId,importe:solicitud.importe,actor,fecha});
+     const emitido=emitirRecibo(siguiente,solicitud.id);
+     const partes=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(fecha));
+     const hoy=['year','month','day'].map(k=>partes.find(p=>p.type===k).value).join('-');
+     return sincronizarCobranza(emitido,hoy);
+    }
     case 'preparar_liquidacion': {
      const siguiente=prepararLiquidacion(estado,{id:solicitud.id,asociadoId:solicitud.asociadoId,periodo:solicitud.periodo,partidas:solicitud.partidas});
      return {...siguiente,auditoria:[...(estado.auditoria??[]),{accion:solicitud.accion,id:solicitud.id,actorId:actor.id,fecha}]};
