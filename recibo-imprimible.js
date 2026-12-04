@@ -13,8 +13,7 @@
 // UNIFICACIÓN DEL PARÁMETRO (OT-DT-PARTNERS-07, Frente C; resuelve
 // COORD-01): el parámetro canónico es ?token= en
 // verificar-recibo.html. EF-02 emite qr_payload como
-// URL_VERIFICACION_RECIBO + "?token=" + token (por defecto
-// https://drakon.com.mx/verificar-recibo, sin .html); la página
+// URL del verificador en el mismo alojamiento + "?token=" + token; la página
 // pública verificar-recibo.html acepta ?token= (canónico) y ?t=
 // (respaldo); el modelo local verificar-recibo.mjs (enlaceVerificacion)
 // emite ?token=. Este módulo acepta ambas formas al extraer el token
@@ -44,7 +43,7 @@
   var EMISOR = 'Grupo DRAKON SHOP BARBER S.A.S.';
   var REGISTRO = 'CE0059-OC181-25';
   var LEYENDA_CFDI = 'Recibo administrativo. No sustituye al CFDI.';
-  var URL_VERIFICACION_BASE = 'https://drakon.com.mx/verificar-recibo.html';
+  var URL_VERIFICACION_BASE = new URL('verificar-recibo.html', window.location.href).href;
   var TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 
   function escapar(texto) {
