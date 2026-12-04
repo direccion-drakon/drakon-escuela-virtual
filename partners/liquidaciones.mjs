@@ -6,7 +6,7 @@ export function prepararLiquidacion(estado,{id,asociadoId,periodo,partidas}){
  let total=0;
  for(const p of partidas){
   if(vistos.has(p.obligacionId))throw Error('Partida duplicada');vistos.add(p.obligacionId);
-  const c=estado.comisiones.find(c=>c.obligacionId===p.obligacionId&&c.asociadoId===asociadoId&&c.estado==='generada');
+  const c=estado.comisiones.find(c=>c.obligacionId===p.obligacionId&&c.asociadoId===asociadoId&&c.estado==='generada'&&c.periodo===periodo);
   if(!c||!Number.isSafeInteger(p.monto)||p.monto<=0)throw Error('Partida inválida');
   const comprometido=estado.liquidaciones.filter(l=>l.estado!=='cancelada').flatMap(l=>l.partidas).filter(x=>x.obligacionId===p.obligacionId).reduce((s,x)=>s+x.monto,0);
   if(p.monto>c.monto-comprometido)throw Error('Excede comisión disponible');
