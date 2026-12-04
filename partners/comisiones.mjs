@@ -4,5 +4,5 @@ export function calcularComision({tipo, mensualidad, exigible, confirmado, becaT
   if (tipo==='mensualidad' && (!Number.isInteger(mensualidad)||mensualidad<1||mensualidad>8)) throw new Error('Mensualidad inválida');
   for (const n of [exigible,confirmado]) if (!Number.isSafeInteger(n)||n<0) throw new Error('Importe inválido');
   if (becaTotal || exigible===0 || confirmado<exigible) return 0;
-  return tipo==='inscripcion'?0:mensualidad===1?30000:10000;
+  return tipo==='inscripcion'?20000:10000;
 }
