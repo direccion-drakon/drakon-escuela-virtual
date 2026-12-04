@@ -244,7 +244,7 @@ footer {
 <footer>
   <p>Grupo DRAKON SHOP BARBER S.A.S.</p>
   <p>Centro de Capacitación y Evaluación</p>
-  <p>Registro SEP-CONOCER: CE0059-OC0181-25</p>
+  <p>Registro SEP-CONOCER: CE0059-OC181-25</p>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -300,7 +300,7 @@ async function verificarAdministrador() {
   const { data: perfil, error: fallo } =
     await cliente
       .from('perfiles')
-      .select('rol, autorizado')
+      .select('rol, autorizado, estado')
       .eq('id', data.user.id)
       .single();
 
@@ -308,7 +308,7 @@ async function verificarAdministrador() {
     fallo ||
     !perfil ||
     perfil.rol !== 'administrador' ||
-    perfil.autorizado !== true
+    (perfil.autorizado !== true || perfil.estado !== 'autorizado')
   ) {
     limpiarPanel();
     estado.textContent = 'Acceso administrativo denegado.';
