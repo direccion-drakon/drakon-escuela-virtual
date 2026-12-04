@@ -164,7 +164,7 @@ footer {
     <p>La barbería no solo se aprende… también se certifica.</p>
     <p>Servicios de alineación y evaluación de competencias laborales.</p>
     <p>Al finalizar el curso, podrás aplicar a una evaluación para certificación ante el CONOCER.</p>
-    <p>Registro SEP-CONOCER: CE0059-OC0181-25</p>
+    <p>Registro SEP-CONOCER: CE0059-OC181-25</p>
   </div>
 </section>
 
@@ -230,7 +230,7 @@ footer {
 <footer>
   <p>Grupo DRAKON SHOP BARBER S.A.S.</p>
   <p>Centro de Capacitación y Evaluación</p>
-  <p>Registro SEP-CONOCER: CE0059-OC0181-25</p>
+  <p>Registro SEP-CONOCER: CE0059-OC181-25</p>
   <p>© 2026 DRAKON | Todos los derechos reservados.</p>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -301,7 +301,7 @@ async function revisarSesion() {
   const { data: perfil, error: fallo } =
     await clienteSupabase
       .from('perfiles')
-      .select('rol, autorizado')
+      .select('rol, autorizado, estado')
       .eq('id', data.user.id)
       .single();
 
@@ -311,7 +311,7 @@ async function revisarSesion() {
     return;
   }
 
-  if (perfil.autorizado !== true) {
+  if ((perfil.autorizado !== true || perfil.estado !== 'autorizado')) {
     mensaje.textContent =
       'Tu cuenta está pendiente de autorización.';
     return;
