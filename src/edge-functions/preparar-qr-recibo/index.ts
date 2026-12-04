@@ -33,7 +33,7 @@ const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const RECIBO_AES_KEY = Deno.env.get("RECIBO_AES_KEY") ?? "";
 const RECIBO_AES_KEY_ID = Deno.env.get("RECIBO_AES_KEY_ID") ?? "";
-const URL_VERIFICACION = Deno.env.get("URL_VERIFICACION_RECIBO") ?? "https://drakon.com.mx/verificar-recibo";
+const URL_VERIFICACION = Deno.env.get("URL_VERIFICACION_RECIBO") ?? "";
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") {
@@ -65,6 +65,7 @@ Deno.serve(async (req) => {
     usuarioId: usuario.user.id,
     reciboId,
   });
+  if (limite.origen !== "sql") return new Response(JSON.stringify({error:"Servicio temporalmente no disponible"}), {status:503,headers:{"content-type":"application/json"}});
   if (!limite.permitido) {
     return respuestaLimite(limite);
   }
@@ -82,6 +83,9 @@ Deno.serve(async (req) => {
   const { data: esDg, error: errorDg } = await clienteUsuario.rpc("es_dg");
   if (errorDueno || errorDg || (!esDueno && !esDg)) {
     return new Response(JSON.stringify({ error: "sin permiso sobre este recibo" }), { status: 403, headers: { "content-type": "application/json" } });
+  }
+  if (!URL_VERIFICACION || !URL_VERIFICACION.startsWith("https://") || !RECIBO_AES_KEY || !RECIBO_AES_KEY_ID) {
+    return new Response(JSON.stringify({ error: "configuración de recibos incompleta" }), { status: 503, headers: { "content-type": "application/json" } });
   }
   const { data: existente } = await servicio.from("credenciales_recibo").select("id,token_hash,cifrado,key_id").eq("recibo_id", reciboId).single();
   if (existente) {
