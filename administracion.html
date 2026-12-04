@@ -445,18 +445,20 @@ async function cambiarAutorizacion(alumno) {
 
     if (!(await verificarAdministrador())) return;
 
-    const { data, error } = await cliente
-      .from('perfiles')
-      .update({ autorizado: nuevoEstado })
-      .eq('id', alumno.id)
-      .eq('rol', 'alumno')
-      .select('id, autorizado')
-      .single();
+    const motivo = prompt('Motivo del cambio de estado:');
+    if (!motivo || !motivo.trim()) return;
+    const estadoCanonico = nuevoEstado ? 'autorizado' : 'suspendido';
+    const { data, error } = await cliente.rpc('admin_cambiar_estado_alumno', {
+      p_alumno_id: alumno.id,
+      p_nuevo_estado: estadoCanonico,
+      p_motivo: motivo.trim()
+    });
 
     if (
       error ||
       !data ||
-      data.autorizado !== nuevoEstado
+      data.autorizado !== nuevoEstado ||
+      data.estado !== estadoCanonico
     ) {
       throw new Error('Actualización no confirmada');
     }
