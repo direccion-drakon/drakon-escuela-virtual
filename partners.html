@@ -25,6 +25,19 @@ th { color: #d4af37; }
 .mensaje { padding: 12px; border-radius: 8px; margin: 10px 0; }
 .error { background: #3d0d0d; border: 1px solid #a33; }
 .ok { background: #0d3d1a; border: 1px solid #3a3; }
+.recibo { background: #fff; color: #111; padding: 24px; border-radius: 8px; }
+.recibo h1 { color: #66552c; }
+.recibo .folio { font-size: 20px; font-weight: bold; }
+.recibo .leyenda { margin-top: 30px; font-size: 12px; color: #555; }
+.recibo-qr { margin-top: 20px; text-align: center; }
+.recibo-qr canvas { border: 1px solid #999; }
+.url-verificacion { overflow-wrap: anywhere; font-size: 13px; }
+@media print {
+  body * { visibility: hidden; }
+  #reciboImprimible, #reciboImprimible * { visibility: visible; }
+  #reciboImprimible { position: absolute; left: 0; top: 0; width: 100%; border: none; }
+  #reciboImprimible button { display: none; }
+}
 </style>
 <link rel="stylesheet" href="estilos.css">
 </head>
@@ -42,6 +55,7 @@ th { color: #d4af37; }
 <main id="contenido">
 
   <p id="estado" role="status">Verificando sesión...</p>
+  <p class="mensaje error" id="errorConfig" role="alert" hidden></p>
 
   <nav>
     <a href="index.html">Inicio</a>
@@ -128,8 +142,16 @@ th { color: #d4af37; }
 
     <div class="card">
       <h2>Mis recibos</h2>
-      <table><thead><tr><th>Folio</th><th>Concepto</th><th>Importe (centavos)</th><th>Fecha</th></tr></thead>
+      <table><thead><tr><th>Folio</th><th>Concepto</th><th>Importe (centavos)</th><th>Fecha</th><th>Acciones</th></tr></thead>
       <tbody id="tablaRecibos"></tbody></table>
+    </div>
+
+    <div id="reciboImprimible" class="card" hidden>
+      <h2>Recibo imprimible</h2>
+      <div id="contenidoRecibo"></div>
+      <p><button id="btnImprimirRecibo">Imprimir / guardar PDF</button>
+      <button id="btnCerrarRecibo">Cerrar</button></p>
+      <p class="mensaje error" id="errorRecibo" hidden></p>
     </div>
 
     <div class="card">
@@ -173,23 +195,81 @@ th { color: #d4af37; }
   </div>
 </main>
 
+<!-- OT-DT-PARTNERS-06 Frente A: la configuración de Supabase por entorno
+     (config-entorno.js) se carga ANTES de supabase-js y fija los globales
+     window.DRAKON_SUPABASE_URL / window.DRAKON_SUPABASE_ANON_KEY. -->
+<script src="config-entorno.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script>if(!window.supabase){document.write('<script src="supabase-js.min.js"><\/script>');}</script>
+<script src="vendor/qrcode-generator-1.4.4.js"></script>
+<script src="recibo-imprimible.js"></script>
 <script>
 // Portal de asociados DRAKON PARTNERS (candidato integrado, sin fusionar).
 // REGLAS: solo llama a las RPC del esquema partners y a las Edge Functions
 // EF-01 y EF-02. Nunca importa los módulos .mjs locales ni decide roles,
 // importes o estados en el navegador. No hay simulación de confirmación
 // de pagos: confirmar un pago es solo una RPC de DG en administracion.html.
-// La URL y la clave anónima de Supabase se configuran en el despliegue;
-// este archivo no lleva secretos.
-const SUPABASE_URL = window.DRAKON_SUPABASE_URL || '';
-const SUPABASE_ANON_KEY = window.DRAKON_SUPABASE_ANON_KEY || '';
-const cliente = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// La URL y la clave anónima de Supabase las fija config-entorno.js
+// (por entorno, con selección explícita y salvaguarda anti-producción).
+// Este archivo no lleva secretos.
+// RECIBO IMPRIMIBLE CON QR (OT-DT-PARTNERS-06, Frente C): el botón
+// "Ver recibo" pide el token a EF-02 (preparar-qr-recibo) y dibuja el
+// recibo con el QR generado LOCALMENTE (vendor/qrcode-generator-1.4.4.js
+// + recibo-imprimible.js). El QR codifica la URL pública de verificación
+// del Frente B (verificar-recibo.html, parámetro ?t=). El PDF
+// institucional de EF-03 (emitir-pdf-recibo) aún no lleva el QR: su
+// incorporación requiere modificar EF-03 y está pedida a DT como
+// coordinación COORD-02 (ver informe del Frente C); aquí NO se toca EF-03.
+// FUSIÓN CIERRE (Frente E): verRecibo() adaptado a la inicialización
+// guardada del Frente A: lee window.DRAKON_SUPABASE_URL /
+// window.DRAKON_SUPABASE_ANON_KEY y exige cliente creado por iniciarPortal().
+// OT-DT-PARTNERS-06 Frente A: la inicialización es GUARDADA. Antes, un
+// createClient('', '') sin configuración lanzaba "supabaseUrl is required."
+// en el nivel superior y la página quedaba para siempre en
+// "Verificando sesión...". Ahora, sin configuración válida, sin la librería
+// o con error del loader, se muestra un error visible y NO se conecta a nada.
+let cliente = null;
+let esquemaPartners = null;
+
+function mostrarErrorFatal(mensaje) {
+  estado.textContent = mensaje;
+  const errorConfig = $('errorConfig');
+  errorConfig.textContent = mensaje;
+  errorConfig.hidden = false;
+  $('acceso').hidden = true;
+  $('panel').hidden = true;
+  $('salir').hidden = true;
+}
+
+function iniciarPortal() {
+  if (window.DRAKON_SUPABASE_CONFIG_ERROR) {
+    mostrarErrorFatal('No se pudo configurar el portal: ' + window.DRAKON_SUPABASE_CONFIG_ERROR);
+    return false;
+  }
+  if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+    mostrarErrorFatal('No se pudo cargar la plataforma, revisa tu conexión e inténtalo de nuevo.');
+    return false;
+  }
+  const url = window.DRAKON_SUPABASE_URL || '';
+  const clave = window.DRAKON_SUPABASE_ANON_KEY || '';
+  if (!url || !clave) {
+    mostrarErrorFatal('Falta la configuración de Supabase para este entorno. Avisa a Dirección Técnica.');
+    return false;
+  }
+  try {
+    cliente = window.supabase.createClient(url, clave);
+  } catch (err) {
+    console.error(err);
+    mostrarErrorFatal('No se pudo iniciar el portal. Inténtalo de nuevo.');
+    return false;
+  }
+  esquemaPartners = cliente.schema('partners');
+  return true;
+}
 // Las RPC y las tablas viven en el esquema partners: el cliente de
 // Supabase debe apuntar a ese esquema (PostgREST lo expone cuando DG o
-// DT lo configuran en el proyecto; ver INSTALACION).
-const esquemaPartners = cliente.schema('partners');
+// DT lo configuran en el proyecto; ver INSTALACION). esquemaPartners se
+// fija en iniciarPortal(), tras crear el cliente.
 const $ = (id) => document.getElementById(id);
 const estado = $('estado');
 
@@ -198,7 +278,7 @@ function mostrarError(elemento, mensaje) {
   elemento.hidden = false;
 }
 function limpiarMensajes() {
-  for (const id of ['errorAcceso','okPreinscripcion','errorPreinscripcion','errorPublicidad','okCredencial','errorCredencial']) {
+  for (const id of ['errorAcceso','okPreinscripcion','errorPreinscripcion','errorPublicidad','okCredencial','errorCredencial','errorRecibo']) {
     $(id).hidden = true;
   }
 }
@@ -224,7 +304,7 @@ async function rpc(nombre, parametros) {
 
 async function cargarPanel() {
   const indicadores = await rpc('indicadores_propios');
-  if (indicadores && indicadores.error) throw new Error(indicadores.error);
+  if (!indicadores || indicadores.error) throw new Error(indicadores && indicadores.error ? indicadores.error : 'sin indicadores');
   $('indReferencias').textContent = indicadores.referencias;
   $('indAceptados').textContent = indicadores.aceptados;
   $('indComisiones').textContent = indicadores.comisiones_generadas;
@@ -248,12 +328,30 @@ async function cargarPanel() {
   const recibos = await rpc('mis_recibos', { p_limite: 50, p_desplazamiento: 0 });
   const cuerpoRec = $('tablaRecibos');
   cuerpoRec.textContent = '';
-  for (const r of recibos || []) cuerpoRec.appendChild(fila([r.folio, r.concepto, r.importe, formatearFecha(r.fecha)]));
+  for (const r of recibos || []) {
+    const tr = fila([r.folio, r.concepto, r.importe, formatearFecha(r.fecha)]);
+    const tdAccion = document.createElement('td');
+    const boton = document.createElement('button');
+    boton.textContent = 'Ver recibo';
+    boton.addEventListener('click', () => verRecibo(r));
+    tdAccion.appendChild(boton);
+    tr.appendChild(tdAccion);
+    cuerpoRec.appendChild(tr);
+  }
 
   const campanas = await esquemaPartners.from('campanas').select('id,titulo').eq('estado', 'autorizada');
   if (campanas.error) throw new Error(campanas.error.message);
   const select = $('campana');
   select.textContent = '';
+  // OT-DT-PARTNERS-06 Frente A: sin campañas autorizadas el select quedaba
+  // vacío y el envío se bloqueaba por validación sin ningún mensaje.
+  if (!campanas.data || campanas.data.length === 0) {
+    const vacio = document.createElement('option');
+    vacio.value = '';
+    vacio.textContent = 'No hay campañas autorizadas por ahora';
+    select.appendChild(vacio);
+    return;
+  }
   for (const c of campanas.data || []) {
     const opcion = document.createElement('option');
     opcion.value = c.id;
@@ -262,9 +360,78 @@ async function cargarPanel() {
   }
 }
 
+
+// Recibo imprimible con QR (Frente C, adaptado por el cierre a la
+// inicialización guardada del Frente A). Pide el token a EF-02 y dibuja
+// el recibo con el QR generado localmente. Nunca inventa el token ni
+// la URL: ambos salen de la respuesta de EF-02 y del contrato del
+// Frente B (verificar-recibo.html, ?t=). Sin sesión o sin Supabase
+// configurado, muestra el error sin dibujar nada.
+async function verRecibo(recibo) {
+  limpiarMensajes();
+  $('reciboImprimible').hidden = true;
+  $('contenidoRecibo').textContent = '';
+  try {
+    const urlSupabase = window.DRAKON_SUPABASE_URL || '';
+    const claveSupabase = window.DRAKON_SUPABASE_ANON_KEY || '';
+    if (!cliente || !urlSupabase) throw new Error('Supabase no configurado en este despliegue');
+    const { data } = await cliente.auth.getSession();
+    const sesion = data && data.session;
+    if (!sesion) throw new Error('Sesión no activa');
+    const respuesta = await fetch(urlSupabase + '/functions/v1/preparar-qr-recibo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + sesion.access_token, 'apikey': claveSupabase },
+      body: JSON.stringify({ recibo_id: recibo.id })
+    });
+    if (!respuesta.ok) throw new Error('EF-02 respondió ' + respuesta.status);
+    const datos = await respuesta.json();
+    if (datos.error) throw new Error(datos.error);
+    const urlVerificacion = DrakonRecibo.construirUrlVerificacion(datos.qr_payload);
+    $('contenidoRecibo').innerHTML = DrakonRecibo.htmlRecibo({
+      folio: recibo.folio,
+      concepto: recibo.concepto,
+      mensualidad: recibo.mensualidad,
+      importe: recibo.importe,
+      fecha: formatearFecha(recibo.fecha),
+      estado: recibo.estado,
+      urlVerificacion: urlVerificacion
+    });
+    DrakonRecibo.dibujarQR($('canvasQrRecibo'), urlVerificacion, 6);
+    $('reciboImprimible').hidden = false;
+    $('reciboImprimible').scrollIntoView();
+  } catch (err) {
+    console.error(err);
+    mostrarError($('errorRecibo'), 'No se pudo mostrar el recibo. Inténtalo de nuevo.');
+    $('reciboImprimible').hidden = false;
+  }
+}
+
+$('btnImprimirRecibo').addEventListener('click', () => window.print());
+$('btnCerrarRecibo').addEventListener('click', () => { $('reciboImprimible').hidden = true; $('contenidoRecibo').textContent = ''; });
+
 async function actualizarSesion() {
   limpiarMensajes();
-  const { data } = await cliente.auth.getSession();
+  // OT-DT-PARTNERS-06 Frente A: antes se ignoraba el error de getSession,
+  // así que una sesión expirada con refresh fallido se trataba igual que
+  // "sin sesión" y no se explicaba nada. Ahora se distingue y se pide
+  // entrar de nuevo.
+  let data = null;
+  let errorSesion = null;
+  try {
+    const respuesta = await cliente.auth.getSession();
+    data = respuesta.data;
+    errorSesion = respuesta.error;
+  } catch (err) {
+    errorSesion = err;
+  }
+  if (errorSesion) {
+    console.error(errorSesion);
+    $('acceso').hidden = false;
+    $('panel').hidden = true;
+    $('salir').hidden = true;
+    estado.textContent = 'Tu sesión caducó. Inicia sesión de nuevo.';
+    return;
+  }
   const sesion = data && data.session;
   $('acceso').hidden = !!sesion;
   $('panel').hidden = !sesion;
@@ -277,7 +444,9 @@ async function actualizarSesion() {
   try {
     await cargarPanel();
   } catch (err) {
-    estado.textContent = 'No se pudo cargar tu portal: ' + err.message;
+    // Mensaje genérico al usuario; el detalle queda en la consola.
+    console.error(err);
+    estado.textContent = 'No se pudo cargar tu portal. Inténtalo de nuevo.';
   }
 }
 
@@ -285,7 +454,7 @@ $('formAcceso').addEventListener('submit', async (evento) => {
   evento.preventDefault();
   limpiarMensajes();
   const { error } = await cliente.auth.signInWithPassword({ email: $('correo').value, password: $('clave').value });
-  if (error) { mostrarError($('errorAcceso'), 'No se pudo iniciar sesión: ' + error.message); return; }
+  if (error) { console.error(error); mostrarError($('errorAcceso'), 'No se pudo iniciar sesión. Revisa tu correo y contraseña.'); return; }
   await actualizarSesion();
 });
 
@@ -314,7 +483,8 @@ $('formPreinscripcion').addEventListener('submit', async (evento) => {
     $('formPreinscripcion').reset();
     await cargarPanel();
   } catch (err) {
-    mostrarError($('errorPreinscripcion'), 'No se pudo registrar el referido: ' + err.message);
+    console.error(err);
+    mostrarError($('errorPreinscripcion'), 'No se pudo registrar el referido. Inténtalo de nuevo.');
   }
 });
 
@@ -323,6 +493,7 @@ $('formPublicidad').addEventListener('submit', async (evento) => {
   limpiarMensajes();
   try {
     const pub = await rpc('preparar_publicidad', { p_campana_id: $('campana').value, p_formato: $('formato').value });
+    if (!pub) throw new Error('sin publicidad');
     $('pubTitulo').textContent = pub.titulo;
     $('pubTexto').textContent = pub.texto;
     $('pubTelefono').textContent = pub.telefono;
@@ -333,7 +504,8 @@ $('formPublicidad').addEventListener('submit', async (evento) => {
     $('pubRegistro').textContent = pub.registro;
     $('resultadoPublicidad').hidden = false;
   } catch (err) {
-    mostrarError($('errorPublicidad'), 'No se pudo preparar la publicidad: ' + err.message);
+    console.error(err);
+    mostrarError($('errorPublicidad'), 'No se pudo preparar la publicidad. Inténtalo de nuevo.');
   }
 });
 
@@ -342,18 +514,30 @@ $('formVerificarCredencial').addEventListener('submit', async (evento) => {
   limpiarMensajes();
   try {
     const resultado = await rpc('verificar_credencial_asociado', { p_token: $('tokenCredencial').value });
-    if (resultado.vigente) {
+    if (resultado && resultado.vigente) {
       $('okCredencial').textContent = 'Credencial vigente. Institución: ' + resultado.institucion + '. Registro: ' + resultado.registro + '.';
       $('okCredencial').hidden = false;
     } else {
       mostrarError($('errorCredencial'), 'Credencial no vigente o revocada.');
     }
   } catch (err) {
-    mostrarError($('errorCredencial'), 'No se pudo verificar la credencial: ' + err.message);
+    console.error(err);
+    mostrarError($('errorCredencial'), 'No se pudo verificar la credencial. Inténtalo de nuevo.');
   }
 });
 
-actualizarSesion();
+// OT-DT-PARTNERS-06 Frente A: el portal solo arranca si la configuración
+// por entorno es válida. Sin ella, iniciarPortal() ya mostró el error
+// visible y no se llama a actualizarSesion() (antes el fallo era silencioso
+// y la página quedaba en "Verificando sesión...").
+// Si la sesión expira o se cierra mientras se usa el portal, se vuelve a
+// la pantalla de acceso en lugar de dejar el panel visible con RPC fallidas.
+if (iniciarPortal()) {
+  cliente.auth.onAuthStateChange((evento) => {
+    if (evento === 'SIGNED_OUT') actualizarSesion();
+  });
+  actualizarSesion();
+}
 </script>
 </body>
 </html>

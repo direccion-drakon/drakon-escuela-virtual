@@ -1427,7 +1427,24 @@ async function cambiarEstadoInscripcion(id, nuevoEstado) {
 // administracion.html (misma URL y clave anónima) apuntando al esquema
 // partners. Las funciones rpc usan esquemaPartners.rpc como en partners.html.
 (function () {
-  if (typeof esquemaPartners === 'undefined') return;
+  // OT-DT-PARTNERS-06 Frente A: antes, si esquemaPartners no estaba
+  // definido, este bloque terminaba en silencio y los formularios de DG
+  // quedaban sin manejador: al enviarlos el navegador hacía un envío
+  // nativo (recarga de página, sin acción). Ahora se muestra un aviso
+  // visible y se desactivan los controles del panel de asociados.
+  if (typeof esquemaPartners === 'undefined') {
+    var seccion = document.getElementById('panelPartners');
+    if (seccion) {
+      var aviso = document.createElement('p');
+      aviso.className = 'mensaje error';
+      aviso.setAttribute('role', 'alert');
+      aviso.textContent = 'El panel de asociados no está disponible: falta la conexión con el esquema partners. Avisa a Dirección Técnica.';
+      seccion.insertBefore(aviso, seccion.firstChild);
+      var controles = seccion.querySelectorAll('input, select, textarea, button');
+      for (var i = 0; i < controles.length; i++) controles[i].disabled = true;
+    }
+    return;
+  }
   function rpc(nombre, parametros) {
     return esquemaPartners.rpc(nombre, parametros || {}).then(function (respuesta) {
       if (respuesta.error) throw new Error(respuesta.error.message);
@@ -1439,8 +1456,11 @@ async function cambiarEstadoInscripcion(id, nuevoEstado) {
     if (!form) return;
     form.addEventListener('submit', async function (evento) {
       evento.preventDefault();
+      // OT-DT-PARTNERS-06 Frente A: el error ya no se muestra en crudo
+      // (alert con err.message exponía detalles internos de PostgREST/JWT).
+      // Mensaje genérico al usuario; el detalle queda en la consola.
       try { await accion(new FormData(form)); alert('Hecho.'); }
-      catch (err) { alert('Error: ' + err.message); }
+      catch (err) { console.error(err); alert('No se pudo completar la acción. Revisa tu sesión e inténtalo de nuevo.'); }
     });
   }
   conectar('formRegistrarAsociado', function (d) {
@@ -1483,7 +1503,7 @@ async function cambiarEstadoInscripcion(id, nuevoEstado) {
     try {
       var datos = await rpc('indicadores_direccion');
       document.getElementById('dgIndicadoresSalida').textContent = JSON.stringify(datos, null, 2);
-    } catch (err) { alert('Error: ' + err.message); }
+    } catch (err) { console.error(err); alert('No se pudieron cargar los indicadores. Revisa tu sesión e inténtalo de nuevo.'); }
   });
 })();
 </script>
