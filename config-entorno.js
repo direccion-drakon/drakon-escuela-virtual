@@ -48,8 +48,8 @@
   var ENTORNOS = {
     pruebas: {
       // Proyecto aislado / de pruebas (lo define DT al desplegar).
-      url: '<URL-PROYECTO-PRUEBAS>',
-      anonKey: '<CLAVE-PUBLICABLE-PRUEBAS>'
+      url: 'https://kilusxphcybewodujsgh.supabase.co',
+      anonKey: "sb_publishable_V145S3Rr45TROswVsrZx4Q_MHzOeN42"
     },
     produccion: {
       url: 'https://dhfhkmkzceeclyfostde.supabase.co',
