@@ -1,0 +1,73 @@
+config-entorno.js — VALORES POR ENTORNO Y MECANISMO DE SELECCIÓN
+DRAKON PARTNERS / Escuela Virtual — rama integracion/partners-04
+OT-DT-PARTNERS-06, Frente A (2026-12-04)
+================================================================================
+
+ESTE ARCHIVO NO CONTIENE SECRETOS. Las claves se escriben como MARCADORES
+y las sustituye DT al desplegar. NUNCA se escribe aquí una clave real, un
+JWT ni una clave service_role.
+
+VALORES POR ENTORNO (archivo config-entorno.js)
+-----------------------------------------------
+Entorno "pruebas" (aislado / de pruebas; ENTORNO_PREDETERMINADO):
+  URL:      <URL-PROYECTO-PRUEBAS>
+  anonKey:  <CLAVE-PUBLICABLE-PRUEBAS>
+  Estado:   PENDIENTE DE DT. La URL del proyecto aislado y su clave
+            publicable NO existen en el candidato PARTNERS-05 (en todo el
+            árbol solo aparece el host de producción). DT debe rellenar
+            ambos valores al desplegar el entorno de pruebas.
+
+Entorno "produccion":
+  URL:      https://dhfhkmkzceeclyfostde.supabase.co
+  anonKey:  <CLAVE-PUBLICABLE-PRODUCCION>
+  Estado:   URL fijada (es el endpoint de producción ya conocido del
+            proyecto). La clave publicable la sustituye DT al desplegar;
+            mientras siga el MARCADOR, producción NO conecta.
+
+MECANISMO DE SELECCIÓN
+----------------------
+1. Parámetro en la URL de la página: ?entorno=pruebas | ?entorno=produccion
+   Ejemplos:
+     drakon.com.mx/partners.html            -> pruebas (predeterminado)
+     drakon.com.mx/partners.html?entorno=pruebas
+     drakon.com.mx/partners.html?entorno=produccion
+2. Sin parámetro: campo ENTORNO_PREDETERMINADO de config-entorno.js.
+   Valor actual: 'pruebas'. NUNCA es 'produccion'.
+
+El loader fija exactamente estos dos globales, que son los que consume el
+resto del portal (partners.html y el Frente B):
+  window.DRAKON_SUPABASE_URL
+  window.DRAKON_SUPABASE_ANON_KEY
+No se inventan otros nombres.
+administracion.html (Frente B, OT-DT-PARTNERS-07) consume los mismos
+globales con inicialización guardada (iniciarSupabaseAdmin): sin
+configuración válida no crea cliente y no conecta a nada. Antes fijaba
+por código el endpoint de producción (P-01 y P-02, resueltos por el
+Frente B).
+
+SALVAGUARDA (contra conexión accidental a producción)
+-----------------------------------------------------
+- Producción NUNCA es el valor por defecto y SOLO se alcanza con
+  ?entorno=produccion explícito en la URL.
+- Si el entorno pedido es desconocido, o la configuración del entorno
+  elegido está incompleta (URL o clave ausente, o todavía un MARCADOR),
+  el loader NO fija los globales y deja el motivo en
+  window.DRAKON_SUPABASE_CONFIG_ERROR. El portal muestra ese motivo como
+  error visible y NO conecta a nada (nunca el viejo "Verificando sesión..."
+  infinito).
+- Defensa adicional: si la URL resuelta apuntara al host de producción
+  (dhfhkmkzceeclyfostde.supabase.co) sin que el entorno elegido sea
+  'produccion', la conexión se rechaza como error.
+- Mientras los MARCADORES sigan sin sustituir, NINGÚN entorno conecta:
+  el portal muestra el error de configuración incompleta. Eso es el
+  comportamiento seguro por defecto hasta que DT complete el despliegue.
+
+QUÉ DEBE HACER DT AL DESPLEGAR
+------------------------------
+1. Rellenar <URL-PROYECTO-PRUEBAS> y <CLAVE-PUBLICABLE-PRUEBAS> con el
+   proyecto aislado (solo su clave publicable/anon, nunca service_role).
+2. Rellenar <CLAVE-PUBLICABLE-PRODUCCION> con la clave publicable del
+   proyecto de producción (solo si el portal debe poder usarse contra
+   producción con ?entorno=produccion).
+3. Verificar con las pruebas de frente-a-portal/pruebas-frente-a.mjs que
+   el entorno por defecto sigue sin ser producción.

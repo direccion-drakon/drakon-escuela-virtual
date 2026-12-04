@@ -115,6 +115,7 @@ footer { background: #080808; border-top: 1px solid #d4af37; padding: 35px 20px;
   <p>© 2026 DRAKON | Todos los derechos reservados.</p>
 </footer>
 
+<script src="config-entorno.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <!-- FRENTE 3 (P-17): reserva local si el CDN falla. La copia local
      (supabase-js.min.js, misma versión 2.119.2) se carga de forma
@@ -132,10 +133,53 @@ if (!window.supabase) {
 }
 </script>
 <script>
-const clienteSupabase = window.supabase.createClient(
-  'https://dhfhkmkzceeclyfostde.supabase.co',
-  'sb_publishable_Hp8fx6O2olyG7Dn1qljXYQ_yeUynZMN'
-);
+// OT-DT-PARTNERS-08-LU, fusión 2026-12-04 (análogo P-01/P-02 de
+// administracion.html y partners.html, OT-DT-PARTNERS-07 Frente B):
+// la URL y la clave publicable de Supabase las fija config-entorno.js
+// por entorno (ver config-entorno-LEEME.txt). Este archivo NUNCA
+// hardcodea el endpoint de producción ni ninguna clave: sin
+// configuración válida NO se crea cliente y NO se conecta a nada.
+// Producción solo con ?entorno=produccion explícito; los valores de
+// cada entorno siguen como MARCADORES hasta que DT los defina.
+// Sin configuración, la página muestra el aviso y sus funciones
+// quedan inactivas (cada punto de entrada comprueba el cliente).
+var clienteSupabase = null;
+var errorConfigEscolar = '';
+var supabaseListo = false;
+function iniciarSupabaseEscolar() {
+  if (window.DRAKON_SUPABASE_CONFIG_ERROR) {
+    errorConfigEscolar = String(window.DRAKON_SUPABASE_CONFIG_ERROR);
+    return false;
+  }
+  if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+    errorConfigEscolar = 'No se pudo cargar la plataforma, revisa tu conexión e inténtalo de nuevo.';
+    return false;
+  }
+  var url = window.DRAKON_SUPABASE_URL ? window.DRAKON_SUPABASE_URL : '';
+  var clave = window.DRAKON_SUPABASE_ANON_KEY ? window.DRAKON_SUPABASE_ANON_KEY : '';
+  if (!url || !clave) {
+    errorConfigEscolar = 'Falta la configuración de Supabase para este entorno. Avisa a Dirección Técnica.';
+    return false;
+  }
+  try {
+    clienteSupabase = window.supabase.createClient(url, clave);
+  } catch (err) {
+    console.error(err);
+    errorConfigEscolar = 'No se pudo iniciar la plataforma. Inténtalo de nuevo.';
+    return false;
+  }
+  return true;
+}
+supabaseListo = iniciarSupabaseEscolar();
+if (!supabaseListo) {
+  document.addEventListener('DOMContentLoaded', function () {
+    var aviso = document.createElement('p');
+    aviso.setAttribute('role', 'alert');
+    aviso.style.cssText = 'background:#4d1d1d;color:#fff;padding:14px;text-align:center;margin:0;';
+    aviso.textContent = errorConfigEscolar || 'Falta la configuración de Supabase para este entorno. Avisa a Dirección Técnica.';
+    document.body.insertBefore(aviso, document.body.firstChild);
+  });
+}
 const SESIONES = {"1": {"n": 1, "tipo": "S1", "titulo": "Presentación del curso, higiene de manos y bioseguridad básica"}, "2": {"n": 2, "tipo": "P", "titulo": "Herramientas de barbería: identificación y cuidado"}, "3": {"n": 3, "tipo": "P", "titulo": "La estación de trabajo: mesa auxiliar y lavacabezas"}, "4": {"n": 4, "tipo": "P", "titulo": "Seguridad eléctrica"}, "5": {"n": 5, "tipo": "P", "titulo": "Mantenimiento preventivo"}, "6": {"n": 6, "tipo": "P", "titulo": "Sanitización de herramientas y mobiliario"}, "7": {"n": 7, "tipo": "P", "titulo": "Desinfección"}, "8": {"n": 8, "tipo": "I", "titulo": "Práctica integradora M1: preparar la estación completa"}, "9": {"n": 9, "tipo": "P", "titulo": "Recepción del cliente"}, "10": {"n": 10, "tipo": "P", "titulo": "Diagnóstico capilar I"}, "11": {"n": 11, "tipo": "P", "titulo": "Diagnóstico capilar II"}, "12": {"n": 12, "tipo": "P", "titulo": "Causas para posponer o negar el servicio y emergencias"}, "13": {"n": 13, "tipo": "P", "titulo": "Preparación de la cabellera I: lavado"}, "14": {"n": 14, "tipo": "P", "titulo": "Preparación de la cabellera II: acondicionador y desenredado"}, "15": {"n": 15, "tipo": "P", "titulo": "Recomendación del modelo de corte"}, "16": {"n": 16, "tipo": "I", "titulo": "Práctica integradora M2: recepción, diagnóstico y preparación"}, "17": {"n": 17, "tipo": "P", "titulo": "Secciones y particiones"}, "18": {"n": 18, "tipo": "P", "titulo": "La tijera: agarre y técnica básica (MANIQUÍ)"}, "19": {"n": 19, "tipo": "P", "titulo": "La máquina eléctrica: aumentos y longitudes (MANIQUÍ)"}, "20": {"n": 20, "tipo": "P", "titulo": "Primer corte en modelo real: nuca hacia arriba, de menor a mayor"}, "21": {"n": 21, "tipo": "P", "titulo": "Conexión de secciones"}, "22": {"n": 22, "tipo": "P", "titulo": "Simetría y largos finales"}, "23": {"n": 23, "tipo": "SN", "titulo": "Navaja segura: simulación y comprobación de competencia (SIN PERSONA)"}, "24": {"n": 24, "tipo": "I", "titulo": "Práctica integradora M3: corte completo básico (1 corte)"}, "25": {"n": 25, "tipo": "P", "titulo": "Corte clásico con tijera I: estructura"}, "26": {"n": 26, "tipo": "P", "titulo": "Corte clásico con tijera II: práctica (1 corte)"}, "27": {"n": 27, "tipo": "P", "titulo": "Casquete clásico: estructura y ejecución (1 corte)"}, "28": {"n": 28, "tipo": "2C", "titulo": "Casquete en práctica (DOS CORTES)"}, "29": {"n": 29, "tipo": "P", "titulo": "Capas: misma longitud, de mayor a menor y viceversa"}, "30": {"n": 30, "tipo": "P", "titulo": "Control de remolinos e imperfecciones"}, "31": {"n": 31, "tipo": "P", "titulo": "Afeitado de nuca baja y acabado final"}, "32": {"n": 32, "tipo": "I-2C", "titulo": "Práctica integradora M4: corte clásico completo (DOS CORTES)"}, "33": {"n": 33, "tipo": "P", "titulo": "El fade: tipos y niveles"}, "34": {"n": 34, "tipo": "2C", "titulo": "Fade bajo (DOS CORTES)"}, "35": {"n": 35, "tipo": "2C", "titulo": "Fade medio (DOS CORTES)"}, "36": {"n": 36, "tipo": "2C", "titulo": "Fade alto (DOS CORTES)"}, "37": {"n": 37, "tipo": "P", "titulo": "Degradado con navaja y desvanecido fino (PRIMER USO DE NAVAJA EN PERSONA, SUPERVISADO)"}, "38": {"n": 38, "tipo": "2C", "titulo": "Fade en cabellos difíciles (DOS CORTES)"}, "39": {"n": 39, "tipo": "P", "titulo": "Corrección de saltos y desniveles en el fade"}, "40": {"n": 40, "tipo": "I-2C", "titulo": "Práctica integradora M5: fade completo (DOS CORTES)"}, "41": {"n": 41, "tipo": "P", "titulo": "La navaja: tipos, hoja nueva y seguridad (MANIQUÍ)"}, "42": {"n": 42, "tipo": "P", "titulo": "Preparación de la piel para el afeitado"}, "43": {"n": 43, "tipo": "P", "titulo": "Diagnóstico de piel y vello facial y pre-shave"}, "44": {"n": 44, "tipo": "P", "titulo": "Toalla caliente"}, "45": {"n": 45, "tipo": "P", "titulo": "Espuma de afeitar y rasurado (PRIMER RASURADO EN PERSONA, SUPERVISADO)"}, "46": {"n": 46, "tipo": "P", "titulo": "Arreglo de barba y bigote"}, "47": {"n": 47, "tipo": "P", "titulo": "Toalla fría, hidratación y aftershave"}, "48": {"n": 48, "tipo": "I", "titulo": "Práctica integradora M6: afeitado completo y estilizado"}, "49": {"n": 49, "tipo": "P", "titulo": "Cortes actuales I: tendencias y análisis"}, "50": {"n": 50, "tipo": "P", "titulo": "Texturizado con tijera de texturizar"}, "51": {"n": 51, "tipo": "2C", "titulo": "Cortes actuales II: práctica (DOS CORTES)"}, "52": {"n": 52, "tipo": "P", "titulo": "Estilizado del cabello"}, "53": {"n": 53, "tipo": "P", "titulo": "Productos de estilizado"}, "54": {"n": 54, "tipo": "P", "titulo": "Diseño personalizado"}, "55": {"n": 55, "tipo": "I-2C", "titulo": "Práctica integradora M7: corte actual y estilizado (DOS CORTES)"}, "56": {"n": 56, "tipo": "I", "titulo": "Evaluación sumativa M7: servicio completo DE CORTE (UN SOLO SERVICIO, sin D6)"}, "57": {"n": 57, "tipo": "P", "titulo": "Atención al cliente"}, "58": {"n": 58, "tipo": "P", "titulo": "Reacondicionamiento de la estación"}, "59": {"n": 59, "tipo": "P", "titulo": "Seguridad y emergencias: repaso"}, "60": {"n": 60, "tipo": "E", "titulo": "Emprendimiento I: tu barbería"}, "61": {"n": 61, "tipo": "E", "titulo": "Emprendimiento II: agenda y clientes"}, "62": {"n": 62, "tipo": "P", "titulo": "Repaso EC1136 + evaluación integral de corte y barba"}, "63": {"n": 63, "tipo": "S", "titulo": "Simulacro de evaluación EC1136"}, "64": {"n": 64, "tipo": "I-2C", "titulo": "Práctica integradora final y cierre (DOS SERVICIOS; D6 SOLO SI EL CLIENTE SOLICITA BARBA)"}};
 const MODULOS = {"1": "Bases, herramientas e higiene", "2": "Recepción, diagnóstico y preparación", "3": "Fundamentos del corte", "4": "Cortes clásicos", "5": "Degradados / fades", "6": "Navaja, afeitado y barba", "7": "Cortes actuales, texturizado y estilo", "8": "Práctica integradora, cliente y emprendimiento + EC1136"};
 const NOMBRES_TIPO = {video: 'Video', pdf: 'Manual PDF', mapa: 'Mapa visual', presentacion: 'Presentación', cuestionario: 'Cuestionario', actividad: 'Actividad', evaluacion: 'Evaluación', material: 'Material'};
@@ -312,6 +356,10 @@ async function enviarEvaluacion() {
 
 async function cargarAula() {
   const mensaje = document.getElementById('mensajeAula');
+  if (!clienteSupabase) {
+    mensaje.textContent = 'Verificación no disponible: falta la configuración del portal. Avisa a Dirección General.';
+    return;
+  }
   const { data, error } = await clienteSupabase.auth.getUser();
   if (error || !data.user) {
     mensaje.textContent = 'Inicia sesión en la página principal para entrar al aula virtual.';

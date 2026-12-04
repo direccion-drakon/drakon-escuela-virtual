@@ -136,6 +136,7 @@ footer {
   <a href="#registro">Pre-registro</a>
   <a href="#accesos">Accesos</a>
   <a href="administracion.html">Administración</a>
+  <a href="partners.html">Programa de Asociados</a>
 </nav>
 
 <main id="contenido">
@@ -246,6 +247,11 @@ footer {
       <p>Gestión de usuarios, inscripciones, contenidos y control escolar.</p>
       <p><a class="btn" href="administracion.html">Entrar al panel administrativo</a></p>
     </div>
+    <div class="card">
+      <h3>Programa de Asociados</h3>
+      <p>Portal para asociados: preinscripciones, pagos, liquidaciones y recibos.</p>
+      <p><a class="btn" href="partners.html">Entrar al Portal de Asociados</a></p>
+    </div>
   </div>
 </section>
 
@@ -279,6 +285,7 @@ footer {
 </section>
 
 
+<script src="config-entorno.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <!-- FRENTE 3 (P-17): reserva local si el CDN falla. La copia local
      (supabase-js.min.js, misma versión 2.119.2) se carga de forma
@@ -296,11 +303,56 @@ if (!window.supabase) {
 }
 </script>
 
+
 <script>
-const clienteSupabase = window.supabase.createClient(
-  'https://dhfhkmkzceeclyfostde.supabase.co',
-  'sb_publishable_Hp8fx6O2olyG7Dn1qljXYQ_yeUynZMN'
-);
+
+// OT-DT-PARTNERS-08-LU, fusión 2026-12-04 (análogo P-01/P-02 de
+// administracion.html y partners.html, OT-DT-PARTNERS-07 Frente B):
+// la URL y la clave publicable de Supabase las fija config-entorno.js
+// por entorno (ver config-entorno-LEEME.txt). Este archivo NUNCA
+// hardcodea el endpoint de producción ni ninguna clave: sin
+// configuración válida NO se crea cliente y NO se conecta a nada.
+// Producción solo con ?entorno=produccion explícito; los valores de
+// cada entorno siguen como MARCADORES hasta que DT los defina.
+// Sin configuración, la página muestra el aviso y sus funciones
+// quedan inactivas (cada punto de entrada comprueba el cliente).
+var clienteSupabase = null;
+var errorConfigEscolar = '';
+var supabaseListo = false;
+function iniciarSupabaseEscolar() {
+  if (window.DRAKON_SUPABASE_CONFIG_ERROR) {
+    errorConfigEscolar = String(window.DRAKON_SUPABASE_CONFIG_ERROR);
+    return false;
+  }
+  if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+    errorConfigEscolar = 'No se pudo cargar la plataforma, revisa tu conexión e inténtalo de nuevo.';
+    return false;
+  }
+  var url = window.DRAKON_SUPABASE_URL ? window.DRAKON_SUPABASE_URL : '';
+  var clave = window.DRAKON_SUPABASE_ANON_KEY ? window.DRAKON_SUPABASE_ANON_KEY : '';
+  if (!url || !clave) {
+    errorConfigEscolar = 'Falta la configuración de Supabase para este entorno. Avisa a Dirección Técnica.';
+    return false;
+  }
+  try {
+    clienteSupabase = window.supabase.createClient(url, clave);
+  } catch (err) {
+    console.error(err);
+    errorConfigEscolar = 'No se pudo iniciar la plataforma. Inténtalo de nuevo.';
+    return false;
+  }
+  return true;
+}
+supabaseListo = iniciarSupabaseEscolar();
+if (!supabaseListo) {
+  document.addEventListener('DOMContentLoaded', function () {
+    var aviso = document.createElement('p');
+    aviso.setAttribute('role', 'alert');
+    aviso.style.cssText = 'background:#4d1d1d;color:#fff;padding:14px;text-align:center;margin:0;';
+    aviso.textContent = errorConfigEscolar || 'Falta la configuración de Supabase para este entorno. Avisa a Dirección Técnica.';
+    document.body.insertBefore(aviso, document.body.firstChild);
+  });
+}
 </script>
   
 <section id="login">
@@ -438,16 +490,20 @@ const mensaje = document.getElementById('mensajeLogin');
 const salir = document.getElementById('cerrarSesion');
 
 // TAREA 01.8, punto 3: descarga privada por Edge Function.
-// La URL se deriva del cliente Supabase: en producción es
-// https://dhfhkmkzceeclyfostde.supabase.co/functions/v1/descargar-trabajo
-// y en un entorno local, la misma ruta bajo la URL del gateway local (el
-// gateway local la encamina a la función). Nunca se construye una URL
+// La URL se deriva del cliente Supabase (la URL base la fija
+// config-entorno.js por entorno, OT-DT-PARTNERS-08-LU): la misma ruta
+// bajo la URL del entorno elegido. Nunca se construye una URL
 // firmada en el cliente.
-const URL_DESCARGAR_TRABAJO =
-  clienteSupabase.supabaseUrl + '/functions/v1/descargar-trabajo';
+const URL_DESCARGAR_TRABAJO = clienteSupabase
+  ? clienteSupabase.supabaseUrl + '/functions/v1/descargar-trabajo'
+  : '';
 let idUsuarioActual = null;
 
 async function revisarSesion() {
+  if (!clienteSupabase) {
+    document.getElementById('mensajeLogin').textContent = 'Verificación no disponible: falta la configuración del portal. Avisa a Dirección General.';
+    return;
+  }
   document.getElementById('accesoAdmin').hidden = true;
   document.getElementById('accesoAdmin').style.display = 'none';
   document.getElementById('accesoContenidos').hidden = true;
@@ -603,6 +659,10 @@ document.getElementById('formPreregistro').addEventListener('submit', async (e) 
     return;
   }
   mensaje.textContent = 'Enviando pre-registro...';
+  if (!clienteSupabase) {
+    mensaje.textContent = 'Verificación no disponible: falta la configuración del portal. Avisa a Dirección General.';
+    return;
+  }
   const { error } = await clienteSupabase.rpc('pre_registrar', {
     p_nombre: nombre, p_correo: correo, p_telefono: telefono || null
   });
