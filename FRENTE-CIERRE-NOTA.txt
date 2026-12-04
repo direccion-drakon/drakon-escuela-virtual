@@ -1,0 +1,95 @@
+NOTA DE CIERRE Y FUSIÓN FINAL - OT-DT-PARTNERS-04, FRENTE C
+===========================================================
+Fecha de verificación: 2026-12-04 ~01:05 a 01:20 CST.
+Base: candidato corregido de Frente R, ZIP SHA-256
+05097cd9fc06787a860529f0ab190ab04f43ae3273e79b54a5c6fe8ae34c42e9
+(118993 B, 80 entradas), verificado antes de usarlo.
+Fusión: código del limitador de Frente L (carpeta codigo).
+
+CONFLICTOS: NINGUNO
+-------------------
+La fusión no reveló ningún conflicto real. Los archivos de Frente L
+caen en tres grupos, todos limpios:
+- Nuevo: sql/05-limite-frecuencia.sql (no existía en el candidato R).
+- Reemplazo directo: src/edge-functions/_shared/limite.ts (v1 de 32
+  líneas por v2 de 285 líneas) y los index.ts de EF-01, EF-04, EF-02
+  y EF-03. El candidato R no había tocado esos archivos salvo por
+  R-INC-19 en sql/03-rpc.sql, que no se solapa con el limitador.
+- Sin cambio: crypto-recibo.ts y tarea-diaria-avisos/index.ts son
+  byte a byte iguales en ambos frentes.
+No hizo falta entregar el código de L como anexo separado: el
+candidato final lleva R y L fusionados en un solo paquete.
+
+ARCHIVOS AÑADIDOS EN ESTE CIERRE
+--------------------------------
+- sql/05-limite-frecuencia.sql (migración del limitador).
+- DESPLIEGUE-LIMITE.txt (pasos de despliegue del limitador para DT).
+- pruebas/pruebas-limite.sql, pruebas/pruebas-limite.mjs,
+  pruebas/prueba-concurrencia.sh (pruebas del limitador, Frente L).
+- pruebas/check-ef.mjs (carga de las 4 Edge Functions actualizadas).
+- pruebas/resultados-limite-sql.log, resultados-limite-ts.log,
+  resultados-limite-concurrencia.log, resultados-check-ef.log
+  (salidas de la verificación del cierre).
+- logs/aplicar-*.log (salidas de la instalación limpia, incluida
+  aplicar-05-limite-frecuencia.log).
+- FRENTE-CIERRE-NOTA.txt (esta nota).
+
+ADAPTACIONES MENORES DEL CIERRE (SOLO RUTAS, SIN CAMBIOS DE LÓGICA)
+--------------------------------------------------------------------
+- pruebas/pruebas-limite.mjs: la importación pasó de
+  ../codigo/src/edge-functions/_shared/limite.ts a
+  ../src/edge-functions/_shared/limite.ts (ruta dentro del paquete).
+- pruebas/check-ef.mjs: misma adaptación de ruta de base, salida a
+  ./check-ef-salida/ y creación del directorio de salida con
+  mkdirSync (el script original de Frente L fallaba si el directorio
+  no existía; era un defecto del script de prueba, no del producto).
+- pruebas/ejecutar-pruebas.sh: la reconstrucción --rebuild ahora
+  aplica sql/05-limite-frecuencia.sql tras 04-calendario.sql y crea
+  logs/ con mkdir -p (la instalación limpia desde el ZIP fallaba
+  antes porque logs/ no existía en el paquete).
+- REVERSION.txt: el paso 4 de la reversión en Supabase decía revertir
+  a main 1a9a5334; se corrigió a main 57315d1d (HEAD actual) y se
+  añadió la reversión solo del limitador.
+- INSTALACION.txt y LEEME.txt: actualizados con la migración 05, los
+  conteos finales (21 tablas, 43 funciones, 67 políticas RLS) y los
+  resultados de la verificación del cierre. LEEME.txt ya no dice que
+  el limitador es por aislado: eso quedó resuelto por Frente L.
+
+VERIFICACIÓN DEL CIERRE (INSTALACIÓN LIMPIA DESDE EL ÁRBOL FINAL)
+------------------------------------------------------------------
+Base nueva partners_cierre en el clúster aislado PG 17.12
+(127.0.0.1:5433). La única diferencia entre lo ejecutado y el paquete
+es el nombre de la base (partners_cierre en la verificación,
+partners_aislado en el paquete), igual que hizo Frente R.
+- Suite SQL completa con --rebuild: 106 PASA, 0 FALLO, 4 BLOQUEADO,
+  110 casos. Idéntica a la línea base de PARTNERS-03.
+- Diferenciales R19: 18 PASA, 0 FALLO.
+- Modelo local Node: 57 casos, 57 en verde, 0 fallos.
+- Limitador SQL: 11 PASA (L-SQL-00 a L-SQL-10) más concurrencia
+  L-SQL-11 PASA (15 en paralelo: 10 permitidos, 5 denegados, 10 filas).
+- Limitador TS: 20 PASA (L-TS-00 a L-TS-19).
+- Carga de las 4 Edge Functions actualizadas: 4 PASA.
+- Total ejecutado por el cierre: 217 PASA, 0 FALLO, 4 BLOQUEADO.
+- Conteos finales en la base: 21 tablas, 43 funciones, 67 políticas
+  RLS, 50 recibos con suma de importes 6020000 centavos, 0 filas de
+  límite tras limpiar.
+- La base partners_aislado de Frente B no se tocó: la verificación
+  usó la base gemela partners_cierre.
+
+LO QUE SIGUE BLOQUEADO (SIN CAMBIO)
+-----------------------------------
+- PAPI-02-VIVO: ráfaga en vivo contra las Edge Functions desplegadas.
+  Lo ejecuta DT tras el despliegue (ver DESPLIEGUE-LIMITE.txt).
+- PNAV-01, PNAV-02, PNAV-03: navegador real contra el portal
+  desplegado. Los ejecutan DT o DG.
+- INC-01, INC-12, INC-22: pendientes de decisión de DG o DT (ver la
+  matriz de incompatibilidades del cierre).
+- D-01 a D-10: ninguna resuelta (ver la propuesta del cierre).
+- Hallazgo para dictamen de DT, verificado por lectura propia del
+  cierre en el código final: EF-03 emitir-pdf-recibo no selecciona
+  inscripcion_id en su consulta de recibo (select de la línea 60:
+  id, folio, concepto, mensualidad, importe, fecha, estado) y aun
+  así lo pasa a es_mi_inscripcion en la línea 64, así que la
+  comprobación de titular no puede funcionar como está escrita.
+  EF-02 sí lo selecciona. No se corrigió por estar fuera del encargo
+  del límite.

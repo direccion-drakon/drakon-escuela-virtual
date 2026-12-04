@@ -1,0 +1,19 @@
+R19-01 [diferencial] PASA - DG cierra 2026-12 y devuelve el periodo siguiente. Esperado: 2027-01. Obtenido: 2027-01
+R19-01b [diferencial] PASA - 2026-12 en conciliacion, corte 2026-12-31, limite 2027-01-07. Esperado: en_conciliacion/2026-12-31/2027-01-07. Obtenido: en_conciliacion/2026-12-31/2027-01-07
+R19-01c [diferencial] PASA - 2027-01 sigue abierto tras el corte. Esperado: abierto. Obtenido: abierto
+R19-02 [diferencial] PASA - Segundo cierre de 2026-12 rechazado. Error esperado con: periodo_no_abierto
+R19-03 [diferencial] PASA - Cerrar periodo inexistente rechazado. Error esperado con: periodo_no_existe
+R19-04 [diferencial] PASA - Asociado no cierra periodo. Error esperado con: solo_direccion_general_o_tarea
+R19-05-pendiente_de_autorizacion [diferencial] PASA - Transicion de 2026-12 a pendiente_de_autorizacion. Esperado: pendiente_de_autorizacion. Obtenido: pendiente_de_autorizacion
+R19-05-autorizado [diferencial] PASA - Transicion de 2026-12 a autorizado. Esperado: autorizado. Obtenido: autorizado
+R19-05-parcialmente_liquidado [diferencial] PASA - Transicion de 2026-12 a parcialmente_liquidado. Esperado: parcialmente_liquidado. Obtenido: parcialmente_liquidado
+R19-05-liquidado [diferencial] PASA - Transicion de 2026-12 a liquidado. Esperado: liquidado. Obtenido: liquidado
+R19-05-cerrado [diferencial] PASA - Transicion de 2026-12 a cerrado. Esperado: cerrado. Obtenido: cerrado
+R19-06 [diferencial] PASA - Abierto a cerrado directo rechazado. Error esperado con: transicion_periodo_no_permitida
+R19-06b [diferencial] PASA - Cerrado sin salida rechazado. Error esperado con: transicion_periodo_no_permitida
+R19-07 [diferencial] PASA - Asociado no avanza estado de periodo. Error esperado con: solo_direccion_general
+R19-08 [diferencial] PASA - Tarea programada cierra 2027-01 y devuelve 2027-02. Esperado: 2027-02. Obtenido: 2027-02
+R19-08b [diferencial] PASA - 2027-01 en conciliacion, corte 2027-01-31, limite nulo sin calendario feb 2027. Esperado: en_conciliacion/2027-01-31/nulo. Obtenido: en_conciliacion/2027-01-31/nulo
+R19-08c [diferencial] PASA - Periodo 2027-02 creado abierto por el corte. Esperado: abierto. Obtenido: abierto
+R19-09 [diferencial] PASA - Auditoria registra los cierres de periodo. Esperado: 2. Obtenido: 2
+RESUMEN PASA=18 FALLO=0 BLOQUEADO=0 TOTAL=18

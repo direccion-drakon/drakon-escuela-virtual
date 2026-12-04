@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portal de asociados | DRAKON</title>
+<style>
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: #0d0d0d; color: white; font-family: Arial, sans-serif; }
+header { text-align: center; padding: 25px; background: #080808; border-bottom: 2px solid #d4af37; }
+header img { width: 120px; background: white; border-radius: 12px; }
+h1, h2, h3 { color: #d4af37; }
+main { max-width: 1100px; margin: auto; padding: 20px; }
+.card { background: #191919; border: 1px solid #66552c; border-radius: 12px; padding: 20px; margin-bottom: 15px; overflow-wrap: anywhere; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(100px,1fr)); gap: 10px; text-align: center; }
+.numero { color: #d4af37; font-size: 32px; font-weight: bold; }
+button, .btn { display: inline-block; background: #d4af37; color: #000; border: none; border-radius: 8px; padding: 12px 18px; font-weight: bold; cursor: pointer; margin: 4px 0; }
+button:disabled { opacity: .5; cursor: wait; }
+input, select, textarea { width: 100%; padding: 10px; margin: 6px 0 12px; border-radius: 8px; border: 1px solid #66552c; background: #0d0d0d; color: white; }
+label { font-weight: bold; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { border: 1px solid #66552c; padding: 8px; text-align: left; }
+th { color: #d4af37; }
+.mensaje { padding: 12px; border-radius: 8px; margin: 10px 0; }
+.error { background: #3d0d0d; border: 1px solid #a33; }
+.ok { background: #0d3d1a; border: 1px solid #3a3; }
+</style>
+<link rel="stylesheet" href="estilos.css">
+</head>
+
+<body>
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+<header>
+  <img src="logo-drakon.png" alt="DRAKON">
+  <h1>DRAKON</h1>
+  <p>Portal de asociados - Grupo DRAKON SHOP BARBER S.A.S.</p>
+  <p>Registro SEP-CONOCER CE0059-OC181-25</p>
+</header>
+
+<main id="contenido">
+
+  <p id="estado" role="status">Verificando sesión...</p>
+
+  <nav>
+    <a href="index.html">Inicio</a>
+    <a href="aula.html">Aula virtual</a>
+    <a href="administracion.html">Administración</a>
+  </nav>
+
+  <button id="salir" hidden>Cerrar sesión</button>
+
+  <div id="acceso" class="card" hidden>
+    <h2>Acceso de asociado</h2>
+    <p>Ingresa con el correo y la contraseña de tu cuenta de asociado.</p>
+    <form id="formAcceso">
+      <label for="correo">Correo</label>
+      <input id="correo" type="email" required autocomplete="email">
+      <label for="clave">Contraseña</label>
+      <input id="clave" type="password" required autocomplete="current-password">
+      <button type="submit">Entrar</button>
+    </form>
+    <p class="mensaje error" id="errorAcceso" hidden></p>
+  </div>
+
+  <div id="panel" hidden>
+
+    <h2>Mis números</h2>
+    <div class="grid">
+      <div class="card"><div class="numero" id="indReferencias">0</div>Referencias</div>
+      <div class="card"><div class="numero" id="indAceptados">0</div>Aceptados</div>
+      <div class="card"><div class="numero" id="indComisiones">0</div>Comisiones generadas (centavos)</div>
+      <div class="card"><div class="numero" id="indLiquidado">0</div>Liquidado (centavos)</div>
+    </div>
+
+    <div class="card">
+      <h2>Registrar un referido (preinscripción)</h2>
+      <p>La CURP se envía al servidor solo para calcular su hash; nunca se guarda en claro.</p>
+      <form id="formPreinscripcion">
+        <label for="curp">CURP del prospecto (18 caracteres)</label>
+        <input id="curp" maxlength="18" required pattern="[A-Za-z0-9]{18}" autocomplete="off">
+        <label for="nombre">Nombre completo</label>
+        <input id="nombre" required>
+        <label for="telefono">Teléfono (10 dígitos)</label>
+        <input id="telefono" required pattern="[0-9]{10}" inputmode="numeric">
+        <label for="correoRef">Correo</label>
+        <input id="correoRef" type="email" required>
+        <label for="sede">Sede de interés</label>
+        <select id="sede" required>
+          <option value="Apatzingan">Apatzingán</option>
+          <option value="Buenavista">Buenavista</option>
+          <option value="Tepalcatepec">Tepalcatepec</option>
+        </select>
+        <label for="canal">Canal</label>
+        <select id="canal" required>
+          <option value="manual">Manual</option>
+          <option value="enlace">Enlace personalizado</option>
+          <option value="qr">QR</option>
+          <option value="referido">Referido</option>
+          <option value="otro">Otro</option>
+        </select>
+        <label for="municipio">Municipio</label>
+        <input id="municipio">
+        <button type="submit">Registrar referido</button>
+      </form>
+      <p class="mensaje ok" id="okPreinscripcion" hidden></p>
+      <p class="mensaje error" id="errorPreinscripcion" hidden></p>
+    </div>
+
+    <div class="card">
+      <h2>Mis referidos</h2>
+      <table><thead><tr><th>Folio</th><th>Nombre</th><th>Sede</th><th>Estado</th><th>Vence</th></tr></thead>
+      <tbody id="tablaReferidos"></tbody></table>
+    </div>
+
+    <div class="card">
+      <h2>Mis comisiones</h2>
+      <table><thead><tr><th>Periodo</th><th>Concepto</th><th>Monto (centavos)</th><th>Estado</th></tr></thead>
+      <tbody id="tablaComisiones"></tbody></table>
+    </div>
+
+    <div class="card">
+      <h2>Mis liquidaciones</h2>
+      <table><thead><tr><th>Folio</th><th>Periodo</th><th>Total (centavos)</th><th>Estado</th></tr></thead>
+      <tbody id="tablaLiquidaciones"></tbody></table>
+    </div>
+
+    <div class="card">
+      <h2>Mis recibos</h2>
+      <table><thead><tr><th>Folio</th><th>Concepto</th><th>Importe (centavos)</th><th>Fecha</th></tr></thead>
+      <tbody id="tablaRecibos"></tbody></table>
+    </div>
+
+    <div class="card">
+      <h2>Mi publicidad</h2>
+      <p>Prepara material autorizado con tu código, tu teléfono validado y tu enlace de captación.</p>
+      <form id="formPublicidad">
+        <label for="campana">Campaña autorizada</label>
+        <select id="campana" required></select>
+        <label for="formato">Formato</label>
+        <select id="formato" required>
+          <option value="cuadrado">Cuadrado</option>
+          <option value="historia">Historia</option>
+          <option value="vertical">Vertical</option>
+        </select>
+        <button type="submit">Preparar publicidad</button>
+      </form>
+      <div id="resultadoPublicidad" hidden>
+        <h3 id="pubTitulo"></h3>
+        <p id="pubTexto"></p>
+        <p>Teléfono: <span id="pubTelefono"></span></p>
+        <p>Referencia: <span id="pubReferencia"></span></p>
+        <p>Enlace: <a id="pubEnlace" href="#" target="_blank" rel="noopener"></a></p>
+        <p>Logos: <span id="pubLogos"></span></p>
+        <p>Registro: <span id="pubRegistro"></span></p>
+      </div>
+      <p class="mensaje error" id="errorPublicidad" hidden></p>
+    </div>
+
+    <div class="card">
+      <h2>Mi credencial</h2>
+      <p>Tu credencial de asociado se emite una sola vez por Dirección General. Para verificarla, usa el verificador público con el token que recibiste.</p>
+      <form id="formVerificarCredencial">
+        <label for="tokenCredencial">Token de credencial</label>
+        <input id="tokenCredencial" required autocomplete="off">
+        <button type="submit">Verificar vigencia</button>
+      </form>
+      <p class="mensaje ok" id="okCredencial" hidden></p>
+      <p class="mensaje error" id="errorCredencial" hidden></p>
+    </div>
+
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script>if(!window.supabase){document.write('<script src="supabase-js.min.js"><\/script>');}</script>
+<script>
+// Portal de asociados DRAKON PARTNERS (candidato integrado, sin fusionar).
+// REGLAS: solo llama a las RPC del esquema partners y a las Edge Functions
+// EF-01 y EF-02. Nunca importa los módulos .mjs locales ni decide roles,
+// importes o estados en el navegador. No hay simulación de confirmación
+// de pagos: confirmar un pago es solo una RPC de DG en administracion.html.
+// La URL y la clave anónima de Supabase se configuran en el despliegue;
+// este archivo no lleva secretos.
+const SUPABASE_URL = window.DRAKON_SUPABASE_URL || '';
+const SUPABASE_ANON_KEY = window.DRAKON_SUPABASE_ANON_KEY || '';
+const cliente = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// Las RPC y las tablas viven en el esquema partners: el cliente de
+// Supabase debe apuntar a ese esquema (PostgREST lo expone cuando DG o
+// DT lo configuran en el proyecto; ver INSTALACION).
+const esquemaPartners = cliente.schema('partners');
+const $ = (id) => document.getElementById(id);
+const estado = $('estado');
+
+function mostrarError(elemento, mensaje) {
+  elemento.textContent = mensaje;
+  elemento.hidden = false;
+}
+function limpiarMensajes() {
+  for (const id of ['errorAcceso','okPreinscripcion','errorPreinscripcion','errorPublicidad','okCredencial','errorCredencial']) {
+    $(id).hidden = true;
+  }
+}
+function fila(celdas) {
+  const tr = document.createElement('tr');
+  for (const valor of celdas) {
+    const td = document.createElement('td');
+    td.textContent = valor === null || valor === undefined ? '' : String(valor);
+    tr.appendChild(td);
+  }
+  return tr;
+}
+function formatearFecha(valor) {
+  if (!valor) return '';
+  return new Date(valor).toLocaleDateString('es-MX');
+}
+
+async function rpc(nombre, parametros) {
+  const { data, error } = await esquemaPartners.rpc(nombre, parametros || {});
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+async function cargarPanel() {
+  const indicadores = await rpc('indicadores_propios');
+  if (indicadores && indicadores.error) throw new Error(indicadores.error);
+  $('indReferencias').textContent = indicadores.referencias;
+  $('indAceptados').textContent = indicadores.aceptados;
+  $('indComisiones').textContent = indicadores.comisiones_generadas;
+  $('indLiquidado').textContent = indicadores.liquidado;
+
+  const referidos = await rpc('mis_referidos', { p_limite: 50, p_desplazamiento: 0 });
+  const cuerpoRef = $('tablaReferidos');
+  cuerpoRef.textContent = '';
+  for (const r of referidos || []) cuerpoRef.appendChild(fila([r.folio, r.nombre, r.sede, r.estado, formatearFecha(r.vence)]));
+
+  const comisiones = await rpc('mis_comisiones', { p_limite: 50, p_desplazamiento: 0 });
+  const cuerpoCom = $('tablaComisiones');
+  cuerpoCom.textContent = '';
+  for (const c of comisiones || []) cuerpoCom.appendChild(fila([c.periodo, c.obligacion_id, c.monto, c.estado]));
+
+  const liquidaciones = await rpc('mis_liquidaciones', { p_limite: 50, p_desplazamiento: 0 });
+  const cuerpoLiq = $('tablaLiquidaciones');
+  cuerpoLiq.textContent = '';
+  for (const l of liquidaciones || []) cuerpoLiq.appendChild(fila([l.folio, l.periodo, l.total, l.estado]));
+
+  const recibos = await rpc('mis_recibos', { p_limite: 50, p_desplazamiento: 0 });
+  const cuerpoRec = $('tablaRecibos');
+  cuerpoRec.textContent = '';
+  for (const r of recibos || []) cuerpoRec.appendChild(fila([r.folio, r.concepto, r.importe, formatearFecha(r.fecha)]));
+
+  const campanas = await esquemaPartners.from('campanas').select('id,titulo').eq('estado', 'autorizada');
+  if (campanas.error) throw new Error(campanas.error.message);
+  const select = $('campana');
+  select.textContent = '';
+  for (const c of campanas.data || []) {
+    const opcion = document.createElement('option');
+    opcion.value = c.id;
+    opcion.textContent = c.titulo;
+    select.appendChild(opcion);
+  }
+}
+
+async function actualizarSesion() {
+  limpiarMensajes();
+  const { data } = await cliente.auth.getSession();
+  const sesion = data && data.session;
+  $('acceso').hidden = !!sesion;
+  $('panel').hidden = !sesion;
+  $('salir').hidden = !sesion;
+  if (!sesion) {
+    estado.textContent = 'Inicia sesión para entrar a tu portal.';
+    return;
+  }
+  estado.textContent = 'Sesión activa.';
+  try {
+    await cargarPanel();
+  } catch (err) {
+    estado.textContent = 'No se pudo cargar tu portal: ' + err.message;
+  }
+}
+
+$('formAcceso').addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+  limpiarMensajes();
+  const { error } = await cliente.auth.signInWithPassword({ email: $('correo').value, password: $('clave').value });
+  if (error) { mostrarError($('errorAcceso'), 'No se pudo iniciar sesión: ' + error.message); return; }
+  await actualizarSesion();
+});
+
+$('salir').addEventListener('click', async () => {
+  await cliente.auth.signOut();
+  await actualizarSesion();
+});
+
+$('formPreinscripcion').addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+  limpiarMensajes();
+  try {
+    const folio = await rpc('preinscribir', {
+      p_curp: $('curp').value,
+      p_nombre: $('nombre').value,
+      p_telefono: $('telefono').value,
+      p_correo: $('correoRef').value,
+      p_sede: $('sede').value,
+      p_curso: 'barberia',
+      p_horario: null,
+      p_canal: $('canal').value,
+      p_municipio: $('municipio').value || null
+    });
+    $('okPreinscripcion').textContent = 'Referido registrado con folio ' + folio + '. Vigencia: 90 días.';
+    $('okPreinscripcion').hidden = false;
+    $('formPreinscripcion').reset();
+    await cargarPanel();
+  } catch (err) {
+    mostrarError($('errorPreinscripcion'), 'No se pudo registrar el referido: ' + err.message);
+  }
+});
+
+$('formPublicidad').addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+  limpiarMensajes();
+  try {
+    const pub = await rpc('preparar_publicidad', { p_campana_id: $('campana').value, p_formato: $('formato').value });
+    $('pubTitulo').textContent = pub.titulo;
+    $('pubTexto').textContent = pub.texto;
+    $('pubTelefono').textContent = pub.telefono;
+    $('pubReferencia').textContent = pub.referencia;
+    $('pubEnlace').textContent = pub.enlace;
+    $('pubEnlace').href = pub.enlace;
+    $('pubLogos').textContent = (pub.logos || []).join(', ');
+    $('pubRegistro').textContent = pub.registro;
+    $('resultadoPublicidad').hidden = false;
+  } catch (err) {
+    mostrarError($('errorPublicidad'), 'No se pudo preparar la publicidad: ' + err.message);
+  }
+});
+
+$('formVerificarCredencial').addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+  limpiarMensajes();
+  try {
+    const resultado = await rpc('verificar_credencial_asociado', { p_token: $('tokenCredencial').value });
+    if (resultado.vigente) {
+      $('okCredencial').textContent = 'Credencial vigente. Institución: ' + resultado.institucion + '. Registro: ' + resultado.registro + '.';
+      $('okCredencial').hidden = false;
+    } else {
+      mostrarError($('errorCredencial'), 'Credencial no vigente o revocada.');
+    }
+  } catch (err) {
+    mostrarError($('errorCredencial'), 'No se pudo verificar la credencial: ' + err.message);
+  }
+});
+
+actualizarSesion();
+</script>
+</body>
+</html>

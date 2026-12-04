@@ -1,0 +1,24 @@
+PRUEBAS EF-02 EF-03 TITULARIDAD - arbol: original
+Fecha de ejecucion: 2026-12-04T16:18:41.562Z
+PASA carga - handlers EF-02 y EF-03 cargados desde original
+FALLO EF03-TITULAR - titular ve su recibo, status=403, folio presente=false
+FALLO EF03-SELECT-INSCRIPCION - el select de recibos incluye inscripcion_id=false
+FALLO EF03-RPC-USUARIO - es_mi_inscripcion y es_dg se invocaron con el cliente de usuario (token del llamante)
+PASA EF03-TERCERO - tercero denegado, status=403, sin folio en la respuesta=true
+FALLO EF03-DG - DG ve el recibo, status=403, folio presente=false
+PASA EF03-INEXISTENTE - recibo inexistente deniega con 404, status=404
+PASA EF03-ERROR-CONSULTA - error de consulta del recibo deniega con 404, status=404
+PASA EF03-SIN-SESION - sin sesion deniega con 401, status=401
+PASA EF03-SESION-INVALIDA - sesion invalida deniega con 401, status=401
+PASA EF03-ERROR-RPC - error de RPC de titularidad deniega con 403 sin PDF, status=403
+FALLO EF02-TITULAR - titular recibe qr_payload, status=403, qr_payload presente=false
+PASA EF02-SELECT-INSCRIPCION - el select de recibos incluye inscripcion_id=true
+FALLO EF02-RPC-USUARIO - es_mi_inscripcion y es_dg se invocaron con el cliente de usuario (token del llamante)
+PASA EF02-TERCERO - tercero denegado, status=403, sin qr_payload=true
+FALLO EF02-DG - DG recibe qr_payload, status=403
+PASA EF02-INEXISTENTE - recibo inexistente deniega con 404, status=404
+PASA EF02-ERROR-CONSULTA - error de consulta del recibo deniega con 404, status=404
+PASA EF02-SIN-SESION - sin sesion deniega con 401, status=401
+PASA EF02-SESION-INVALIDA - sesion invalida deniega con 401, status=401
+PASA EF02-ERROR-RPC - error de RPC de titularidad deniega con 403 sin QR, status=403
+PRUEBAS EF-02 EF-03 TERMINADO - original: 13 PASA, 7 FALLO

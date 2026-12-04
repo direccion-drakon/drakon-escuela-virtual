@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {planificarRecordatorios as plan} from './recordatorios.mjs';
+const base={hoy:'2026-12-01',obligaciones:[{id:'o',alumnoId:'a',tipo:'mensualidad',exigible:140000,vence:'2026-12-06'}],pagos:[],alumnos:[{id:'a',correo:'a@example.com',avisosCorreo:true}]};
+test('aviso preventivo',()=>assert.equal(plan(base).length,2));
+test('pago completo detiene avisos',()=>assert.equal(plan({...base,pagos:[{obligacionId:'o',importe:140000}]}).length,0));
+test('saldo parcial',()=>assert.equal(plan({...base,pagos:[{obligacionId:'o',importe:40000}]})[0].saldo,100000));
+test('sin duplicados',()=>assert.equal(plan({...base,historial:plan(base)}).length,0));
+test('correo sin consentimiento',()=>assert.equal(plan({...base,alumnos:[{id:'a',correo:'a@example.com'}]}).length,1));
+test('alerta administrativa',()=>assert.equal(plan({...base,hoy:'2026-12-13'}).length,3));
+test('fecha inválida',()=>assert.throws(()=>plan({...base,hoy:'2026-02-30'})));

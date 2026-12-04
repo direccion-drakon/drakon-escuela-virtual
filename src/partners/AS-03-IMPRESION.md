@@ -1,0 +1,2 @@
+# AS-03 — Consulta e impresión
+Prototipo imprimible negro y dorado, con datos ficticios y opción de guardar PDF mediante navegador. Consulta privada por identidad de servidor simulada. No es emisión real de PDF ni verificación QR. Pendientes: conectar autenticación y almacenamiento, logo institucional, endpoint de verificación con token opaco y datos mínimos, QR real, interfaz de historial, pruebas de navegador y producción.

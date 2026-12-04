@@ -1,0 +1,57 @@
+NOTA DE CORRECCION FRENTE R - OT-DT-PARTNERS-04
+===============================================
+Base: candidato integrado PARTNERS-03, ZIP SHA-256
+8121eaaa56341e5fe502fce7046a631df7d77755046cf3c1565566261ba602bd
+(107744 B, 65 entradas). Este paquete es ese candidato mas la
+correccion R-INC-19 y las pruebas diferenciales R19. Nada mas cambio.
+
+CORRECCION R-INC-19 (INC-19, corte mensual de periodo)
+------------------------------------------------------
+El candidato tenia los 7 estados de periodo_liquidacion y la ventana
+de 5 dias habiles, pero ninguna funcion creaba el periodo siguiente
+ni movia el estado: el corte mensual solo existia en los fixtures
+sembrados a mano. Se agregaron dos RPC en sql/03-rpc.sql, seccion 5.18:
+- cerrar_periodo(p_periodo): DG o tarea programada. Pasa el periodo
+  de abierto a en_conciliacion, fija fecha_corte al ultimo dia del
+  mes y fecha_limite_liquidacion al 5o dia habil del mes siguiente
+  cuando el calendario esta sembrado, y abre el periodo siguiente
+  en estado abierto. Audita el corte.
+- avanzar_estado_periodo(p_periodo, p_destino): solo DG. Transiciones
+  del anexo AS-01.4: en_conciliacion a pendiente_de_autorizacion,
+  pendiente_de_autorizacion a autorizado, autorizado a
+  parcialmente_liquidado o liquidado, parcialmente_liquidado a
+  liquidado, liquidado a cerrado. Cualquier otra, rechazada.
+Total de funciones en el esquema partners: 20 tablas, 41 funciones
+(29 RPC y 8 de apoyo, mas auditar, tocar_updated_at y 2 de proteccion
+de estado). La programacion mensual del corte (pg_cron o llamada a la
+tarea) es despliegue y queda para DT.
+
+PRUEBAS DIFERENCIALES NUEVAS
+----------------------------
+pruebas/ejecutar-pruebas-r19.sh: 18 casos R19-01 a R19-09, todos PASA
+en la ejecucion de Frente R (2026-12-04). Log en
+pruebas/resultados-pruebas-r19.log.
+Regresion en la misma ejecucion: suite completa 106 PASA, 0 FALLO,
+4 BLOQUEADO (PAPI-02, PNAV-01, PNAV-02, PNAV-03, sin cambio).
+Modelo local Node: 57 en verde, 0 fallos.
+
+NOTA SOBRE LAS BASES DE PRUEBA
+------------------------------
+Los corredores de este paquete usan la base aislada partners_aislado
+(igual que Frente B). Las ejecuciones de Frente R corrieron contra
+una base gemela llamada partners_frente_r para no destruir la base
+de Frente B; el unico cambio entre lo ejecutado y lo empaquetado es
+el nombre de la base en los dos corredores.
+
+LO QUE SIGUE PENDIENTE (no es codigo de este paquete)
+-----------------------------------------------------
+- INC-01 rebase a main 1a9a5334 e INC-22 bloqueo de INTEGRACION.md:
+  los quitan DG o DT (D-04).
+- INC-12 CECAEML: lo aclara DT (D-02); las campanas de certificacion
+  siguen sin devolver ese logotipo.
+- PAPI-02 limite de frecuencia y PNAV-01 a PNAV-03 navegador: se
+  ejecutan al desplegar, con navegador en vivo (DT o DG).
+- D-03 aviso de privacidad y retencion de curp_hash: revision
+  juridica antes del piloto.
+Ver 01-matriz-24-incompatibilidades.txt, 02-informe-correcciones.txt
+y 03-informe-frente-r.txt en la carpeta de entregas de Frente R.

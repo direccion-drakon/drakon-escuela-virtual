@@ -1,0 +1,136 @@
+INSTALACIÓN DEL CANDIDATO INTEGRADO - DRAKON PARTNERS
+OT-DT-PARTNERS-03 Frente B. No genera gastos. No toca producción sin
+autorización expresa de DG y dictamen favorable de DT.
+
+A. INSTALACIÓN EN ENTORNO AISLADO (PostgreSQL 17 local, probada)
+-----------------------------------------------------------------
+Requisitos: PostgreSQL 17.12 con binarios en
+~/workspace/ev-react-07/item-2/pg17/pgsql/bin, clúster en
+127.0.0.1:5433, superusuario postgres, psql, Node 18 o superior.
+
+1. Recuperar el clúster si está caído (usuario pg17 uid 1001):
+     groupadd -g 1001 pg17
+     useradd -u 1001 -g 1001 -M -s /usr/sbin/nologin pg17
+     rm -f pg17/data/postmaster.pid pg17/data/.s.PGSQL.5433 pg17/data/.s.PGSQL.5433.lock
+     chown -R pg17:pg17 pg17
+     chmod o+x /home/hatch
+     runuser -u pg17 -- pg17/pgsql/bin/pg_ctl -D pg17/data -l pg17/logs/postgresql.log start
+   No usar la opción -k /tmp de pg_ctl.
+2. Crear la base aislada nueva:
+     psql -h 127.0.0.1 -p 5433 -U postgres -d postgres -c "CREATE DATABASE partners_aislado;"
+3. Aplicar las migraciones en orden, como superusuario postgres:
+     psql -d partners_aislado -f sql/00-base-supabase-stubs.sql
+     psql -d partners_aislado -f sql/00b-esquema-real-adaptacion.sql
+     psql -d partners_aislado -f sql/01-esquema.sql
+     psql -d partners_aislado -f sql/02-funciones-rls.sql
+     psql -d partners_aislado -f sql/02b-proteger-estado.sql
+     psql -d partners_aislado -f sql/03-rpc.sql
+     psql -d partners_aislado -f sql/04-calendario.sql
+     psql -d partners_aislado -f sql/05-limite-frecuencia.sql
+   Cada archivo termina con un aviso NOTICE de verificación; si alguno
+   falla, no seguir. La migración 05 crea la tabla
+   partners.limite_intentos y las funciones partners.consumir_limites
+   y partners.consumir_limite (límite de frecuencia PAPI-02, Frente L).
+   Tras las 6 migraciones el esquema partners tiene 21 tablas y
+   43 funciones, con 67 políticas RLS.
+4. Sembrar fixtures ficticios (solo para pruebas):
+     psql -d partners_aislado -f pruebas/setup-fixtures.sql
+5. Ejecutar las pruebas (reconstruye la base desde cero):
+     bash pruebas/ejecutar-pruebas.sh --rebuild
+   Resultado esperado: 106 PASA, 0 FALLO, 4 BLOQUEADO (PNAV-01, PNAV-02,
+   PNAV-03 y PAPI-02, que exigen navegador y Edge Functions desplegadas).
+   Después, en la misma base reconstruida:
+     bash pruebas/ejecutar-pruebas-r19.sh
+   Resultado esperado: 18 PASA, 0 FALLO (diferenciales del corte de
+   periodo R-INC-19).
+     psql -d partners_aislado -v ON_ERROR_STOP=1 -f pruebas/pruebas-limite.sql
+     node pruebas/pruebas-limite.mjs
+     bash pruebas/prueba-concurrencia.sh
+   Resultado esperado: 32 PASA, 0 FALLO (12 SQL con concurrencia y
+   20 TS del limitador). Y la carga de las 4 Edge Functions
+   actualizadas:
+     node pruebas/check-ef.mjs
+   Resultado esperado: 4 PASA.
+6. Pruebas locales del modelo .mjs:
+     cd src/partners && node --test *.test.mjs
+   Resultado esperado: 57 casos, 57 en verde, 0 fallos.
+7. Restaurar el respaldo (PSEG-20) está incluido en el corredor.
+
+B. INSTALACIÓN EN UN PROYECTO SUPABASE (NO EJECUTADA, SOLO PROCEDIMIENTO)
+----------------------------------------------------------------------------
+La instalación en un proyecto Supabase real NO se ejecutó en este
+trabajo y exige autorización expresa de DG y dictamen favorable de DT.
+Pasos para DT cuando autorice:
+1. Crear una rama o un proyecto de pruebas (nunca producción directa).
+2. Aplicar con el editor SQL o con supabase CLI, en orden:
+   01-esquema.sql, 02-funciones-rls.sql, 02b-proteger-estado.sql,
+   03-rpc.sql, 04-calendario.sql, 05-limite-frecuencia.sql. NO aplicar
+   00-base-supabase-stubs.sql ni
+   00b-esquema-real-adaptacion.sql: en Supabase real ya existen auth,
+   storage, perfiles e inscripciones. Verificar antes que
+   perfiles.rol = administrador con autorizado true es la fuente de
+   rol de DG (D-09) y que inscripciones tiene los estados pre-registro,
+   inscrito, validado y rechazado (PR-01).
+3. Exponer el esquema partners en PostgREST (configuración
+   db-schemas del proyecto) para que el portal pueda llamar a las RPC
+   con cliente.schema('partners'). Sin esto el portal no conecta.
+4. Sembrar el calendario de días hábiles del año en curso en
+   calendario_dias_habiles (D-01) y crear los periodos de liquidación
+   en periodos_liquidacion.
+5. Desplegar las 5 Edge Functions de src/edge-functions con supabase
+   functions deploy, y configurar los secretos (nunca en código):
+   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY,
+   RECIBO_AES_KEY (base64, 32 bytes, generada fuera del repositorio),
+   RECIBO_AES_KEY_ID, URL_VERIFICACION_RECIBO y CRON_SECRETO.
+   La custodia de la clave AES es D-10.
+6. Programar la tarea diaria de avisos (EF-05) con el programador de
+   Supabase o pg_cron.
+7. Publicar src/portal/partners.html en el dominio institucional
+   (ruta pendiente de confirmación) e integrar
+   src/portal/panel-dg-fragmento.html en administracion.html de main.
+   No publicar los prototipos HTML de la rama.
+8. Crear las cuentas de asociado en Supabase Auth y vincular
+   asociados.user_id con el alta de acceso. DG gestiona los estados
+   por RPC; la activación exige contrato vigente.
+9. Ejecutar las pruebas del corredor contra el proyecto de pruebas
+   (adaptar la conexión en pruebas/ejecutar-pruebas.sh) y las pruebas
+   de navegador PNAV-01, PNAV-02 y PNAV-03 con un navegador real.
+10. Verificar el respaldo y la restauración (PSEG-20) en ese proyecto
+    antes de cualquier piloto.
+
+C. ADAPTACIONES RESPECTO AL DISEÑO (documentadas en el informe)
+----------------------------------------------------------------
+- A-DG: es_dg usa rol administrador con autorizado true, no
+  direccion_general (ese rol no existe en el esquema real).
+- A-INS: inscripcion activa es estado inscrito o validado.
+- A-FOLIO: secuencias_folio con clave (tipo, clave) para secuencia de
+  liquidación por periodo.
+- A-BECA: exigible admite 0; no existe RPC de beca.
+- A-VENCE: vencimientos mayores o iguales a hoy (no vencidos).
+- A-CONTRATO: RPC crear_contrato_asociado añadida (el diseño exige
+  contrato antes de activar pero no define cómo crearlo).
+- A-LIQ-PARC: confirmar_liquidacion marca pagada solo la comisión
+  totalmente saldada.
+- A-VENTANA: sin calendario sembrado no se bloquea; se audita.
+- A-AJUSTE: sin ajuste sobre comisión pagada o cancelada.
+- A-RLS-INS: el INSERT directo de preinscripción exige asociado activo.
+- A-QR y A-CECAEML: la publicidad devuelve la carga útil del QR (no
+  la imagen) y nunca el logo CECAEML.
+- A-RECIBO: registrar_credencial_recibo y verificar_recibo_publico
+  añadidas como contrapartes de EF-02 y EF-01.
+- A-AVISO: sincronizar_avisos admite identidad de tarea programada.
+- A-TRIG y A-PER: sin triggers de producción copiados; personas mínima.
+- E3: triggers 02b (protección de estado) por el agujero de PSEG-10.
+- A-LIMITE (OT-DT-PARTNERS-04, Frente L): el límite de frecuencia ya
+  no es por aislado: el conteo vive en Postgres con
+  partners.consumir_limites (sql/05-limite-frecuencia.sql) y
+  limite.ts v2. Umbrales: públicos 20 por IP y 10 por token cada
+  10 minutos más tope global 600 por minuto; con sesión 30 por
+  usuario, 60 por IP y 10 por recibo cada 10 minutos más tope global
+  600 por minuto. El 429 lleva Retry-After y cabeceras X-RateLimit.
+  La prueba en vivo contra las Edge Functions desplegadas
+  (PAPI-02-VIVO) sigue pendiente de DT.
+- A-PERIODO (OT-DT-PARTNERS-04, Frente R): sql/03-rpc.sql sección
+  5.18 añade cerrar_periodo y avanzar_estado_periodo. La programación
+  mensual del corte (pg_cron o llamada a la tarea) es despliegue y
+  queda para DT.

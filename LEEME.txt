@@ -1,0 +1,167 @@
+CANDIDATO INTEGRADO - DRAKON PARTNERS - OT-DT-PARTNERS-03 FRENTE B
+Escuela Virtual DRAKON - Grupo DRAKON SHOP BARBER S.A.S.
+Registro SEP-CONOCER CE0059-OC181-25
+Implementación 2026-12-04. Autorización: Dirección General, Jesus en chat 2026-12-03 23:40 CST. Supervisión: Dirección Técnica.
+
+QUE ES ESTE CANDIDATO
+---------------------
+La capa de servidor completa de DRAKON PARTNERS según el Anexo AS-01 v1.0
+y el diseño del Frente B (diseno-capa-servidor.txt): esquema SQL con 21
+tablas, políticas RLS por propietario, 29 RPC transaccionales en
+sql/03-rpc.sql más 2 funciones de límite en sql/05-limite-frecuencia.sql
+(43 funciones en total), 5 Edge Functions, portal de asociado y
+fragmento del panel de DG. Corrige las 24 incompatibilidades de la
+matriz del Frente B (INC-01 a INC-24) en lo que depende de código; lo
+que depende de decisiones de DG o DT queda documentado como pendiente
+(ver DECISIONES PENDIENTES). Este paquete es el candidato corregido
+final de OT-DT-PARTNERS-04 (Frente C, cierre): al candidato corregido
+de Frente R (R-INC-19) se le fusionó el limitador de frecuencia de
+Frente L sin conflictos (ver FRENTE-CIERRE-NOTA.txt).
+
+QUE NO ES
+---------
+- No es una fusión en main ni un despliegue. No se fusionó nada en la
+  rama desarrollo/as-01-partners ni en main 57315d1d. No se hizo push.
+  No se tocó producción, ningún proyecto Supabase real ni GitHub Pages.
+- No es una autorización de piloto ni de producción. El piloto exige
+  dictamen favorable de DT y autorización expresa de DG, que no existen
+  todavía para este candidato.
+- No mueve dinero ni ejecuta transferencias: la liquidación la ejecuta
+  administración con evidencia bancaria.
+- El recibo es administrativo y no sustituye al CFDI.
+
+CONTENIDO
+---------
+sql/
+  00-base-supabase-stubs.sql - Capa base para PostgreSQL vainilla
+    (roles anon, authenticated y service_role; esquema auth con
+    auth.users mínima y auth.uid por variable de sesión; esquema
+    storage mínimo; public.perfiles mínima). Fuente: EV-REACT-07
+    ítem 2, entorno aislado. Solo se usa en el entorno aislado; en
+    un proyecto Supabase real estos objetos ya existen.
+  00b-esquema-real-adaptacion.sql - Perfiles e inscripciones con la
+    forma real verificada en el entorno aislado (PR-01) y la función
+    es_administrador copiada de drakon17.
+  01-esquema.sql - Esquema partners: 20 tablas, secuencias, índices,
+    constraints y RLS activado. Incluye pgcrypto para los tokens.
+  02-funciones-rls.sql - Funciones de apoyo y 67 políticas RLS.
+  02b-proteger-estado.sql - Triggers que impiden que un asociado cambie
+    su propio estado por UPDATE directo (defecto encontrado por PSEG-10).
+  03-rpc.sql - 29 RPC (24 del diseño más 3 añadidas y documentadas:
+    crear_contrato_asociado, registrar_credencial_recibo y
+    verificar_recibo_publico, más cerrar_periodo y
+    avanzar_estado_periodo de la corrección R-INC-19, sección 5.18)
+    y 8 funciones de apoyo.
+  04-calendario.sql - Siembra de días hábiles nov 2026 a ene 2027
+    SOLO para las pruebas. El calendario oficial lo siembra DG (D-01).
+  05-limite-frecuencia.sql - Límite de frecuencia compartido (PAPI-02,
+    Frente L): tabla partners.limite_intentos y funciones
+    partners.consumir_limites y partners.consumir_limite. El conteo
+    vive en Postgres, no en la memoria del aislado. Sin secretos nuevos.
+  99-reversion.sql - Reversión en aislado (DROP SCHEMA partners CASCADE).
+pruebas/
+  ejecutar-pruebas.sh - Corredor de las pruebas PF, PFIN, PSEG y PAPI-01.
+  ejecutar-pruebas-r19.sh - Diferenciales R19 del corte de periodo.
+  pruebas-limite.sql, pruebas-limite.mjs, prueba-concurrencia.sh -
+    Pruebas del limitador (Frente L): 12 SQL con concurrencia y 20 TS.
+  check-ef.mjs - Carga de las 4 Edge Functions actualizadas.
+  setup-fixtures.sql - Fixtures ficticios (DG, asociados A y B,
+    pendiente, suspendido, baja, 12 alumnos, periodos).
+  ef-crypto-test.mjs - Pruebas Node de AES-256-GCM, rotación de clave y
+    verificación por hash (PSEG-19).
+  resultados-pruebas.log - Salida de la ejecución en el entorno aislado.
+  resultados-tests-locales.log - Salida de node --test (57 casos).
+  resultados-pruebas-r19.log - Salida de los diferenciales R19 (18 PASA).
+  resultados-limite-sql.log, resultados-limite-ts.log,
+    resultados-limite-concurrencia.log, resultados-check-ef.log -
+    Salidas de las pruebas del limitador y de la carga de EF.
+DESPLIEGUE-LIMITE.txt - Pasos de despliegue del limitador para DT
+  (Frente L), incluida la prueba de humo en vivo PAPI-02-VIVO.
+FRENTE-R-NOTA.txt - Nota de la corrección R-INC-19 (Frente R).
+FRENTE-CIERRE-NOTA.txt - Nota de la fusión final R más L (Frente C).
+src/partners/
+  Modelo local .mjs de la rama con duración 6 a 8 meses y vencimientos
+  explícitos, sus 10 archivos de pruebas y los 8 documentos .md de la
+  rama. Solo referencia y pruebas: el portal NO importa estos módulos.
+  Ver src/partners/README.md. Los 6 prototipos HTML NO se incluyen:
+  no se publican tal cual (H9, H11); el portal los sustituye.
+src/portal/
+  partners.html - Portal de asociado (estilos de main 57315d1d, solo RPC).
+  panel-dg-fragmento.html - Sección DG para integrar en administracion.html.
+src/edge-functions/
+  verificar-recibo-publico (EF-01), preparar-qr-recibo (EF-02),
+  emitir-pdf-recibo (EF-03), verificacion-credencial-asociado (EF-04),
+  tarea-diaria-avisos (EF-05) y _shared (límite y cripto).
+INSTALACION.txt - Instalación en aislado y en proyecto Supabase.
+REVERSION.txt - Procedimiento de reversión.
+MANIFIESTO.txt - SHA-256 por archivo (el SHA del ZIP está en el
+  manifiesto entregado fuera del ZIP).
+
+RESULTADOS DE LAS PRUEBAS (entorno aislado, 2026-12-04, cierre OT-DT-PARTNERS-04)
+--------------------------------------------------------------------------------
+Instalación limpia desde este ZIP en base nueva partners_cierre y
+re-ejecución completa por el Frente C:
+Pruebas SQL (ejecutar-pruebas.sh --rebuild):
+  Funcionales: 44 PASA, 0 FALLO.
+  Financieras: 29 PASA, 0 FALLO.
+  Seguridad: 28 PASA, 0 FALLO.
+  API: 5 PASA, 0 FALLO, 1 BLOQUEADO (PAPI-02, límite de frecuencia en
+    vivo; el límite en aislado está probado aparte, ver abajo).
+  Navegador: 0 ejecutadas, 3 BLOQUEADO (PNAV-01, PNAV-02, PNAV-03).
+  Total: 106 PASA, 0 FALLO, 4 BLOQUEADO, 110 casos.
+Diferenciales R19 (ejecutar-pruebas-r19.sh, corrección del corte de
+  periodo): 18 PASA, 0 FALLO.
+Pruebas del limitador (Frente L, re-ejecutadas por el cierre):
+  SQL 12 PASA (L-SQL-00 a L-SQL-11 con concurrencia), TS 20 PASA
+  (L-TS-00 a L-TS-19), carga de las 4 Edge Functions actualizadas
+  4 PASA. Total limitador: 36 PASA, 0 FALLO.
+Pruebas locales Node (node --test): 57 casos, 57 en verde, 0 fallos.
+Total ejecutado por el cierre: 217 PASA, 0 FALLO, 4 BLOQUEADO.
+Conteos finales verificados en la base: 21 tablas, 43 funciones,
+67 políticas RLS, 50 recibos con suma de importes 6020000 centavos,
+0 filas de límite tras limpiar.
+Errores corregidos durante la implementación (ver informe):
+  E1. crear_contrato_asociado y crear_campana fallaban por timestamp
+      sin zona horaria donde se esperaba date (pruebas).
+  E2. emitir_credencial_asociado fallaba: faltaba la extensión pgcrypto.
+  E3. PSEG-10 encontró un agujero real: un asociado activo podía cambiar
+      su propio estado por UPDATE directo; se cerró con triggers (02b).
+  E4. Varios errores del corredor de pruebas (GROUP BY con agregado,
+      insc_de con dos filas, obligación equivocada en PSEG-15).
+
+DECISIONES PENDIENTES DE DG O DT (no las toma este candidato)
+-------------------------------------------------------------
+D-01 Calendario de días hábiles y regla de vencimientos. Propuesta en
+    proponer_vencimientos: inscripción más 7 días; mensualidad el mismo
+    día calendario del mes siguiente. Sin confirmación, la RPC exige
+    fechas explícitas.
+D-02 Qué es CECAEML y si el logotipo está autorizado. Hasta entonces
+    las campañas de certificación no usan ese logotipo.
+D-03 Aviso de privacidad, retención de curp_hash y revisión jurídica.
+D-04 Levantar el bloqueo de INTEGRACION.md para rebase y fusión.
+D-05 Lectura histórica de asociados suspendidos o en baja: este
+    candidato los bloquea por completo (RLS sin políticas).
+D-06 Proveedor de correo para avisos y notificaciones, con
+    consentimientos. Sin proveedor, solo notificación en portal.
+D-07 Ventana de liquidación de 5 días hábiles: estricta o con
+    excepción auditada. Este candidato aplica excepción auditada.
+D-08 Criterios operativos del piloto (cuántos asociados, sedes,
+    duración, qué mide el éxito).
+D-09 Fuente de rol de DG: resuelto en aislado como
+    perfiles.rol = administrador con autorizado true (igual que
+    es_administrador en producción). Falta confirmación de DT de que
+    esa es la fuente correcta.
+D-10 Custodia de la clave AES-GCM y su rotación, y dónde se guarda
+    fuera del repositorio.
+Además: la generación de PDF binario en EF-03 requiere una librería
+compatible con Deno (decisión de DT); el limitador de frecuencia ya
+está implementado y probado en aislado (sql/05-limite-frecuencia.sql
+y limite.ts v2) y solo falta la prueba en vivo PAPI-02-VIVO tras el
+despliegue; la ruta del portal (drakon.com.mx/partners) está pendiente
+de confirmación; no existe RPC de beca (la beca se documenta como
+acto administrativo fuera de las RPC); hallazgo para dictamen de DT:
+EF-03 emitir-pdf-recibo no selecciona inscripcion_id en su consulta
+de recibo y aun así lo pasa a es_mi_inscripcion, así que la
+comprobación de titular no puede funcionar como está escrita
+(EF-02 sí lo selecciona); no se corrigió por estar fuera del
+encargo del límite.

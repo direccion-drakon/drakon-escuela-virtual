@@ -1,0 +1,1 @@
+psql:sql/03-rpc.sql:1257: NOTICE:  RPC partners: 39 funciones: 29 RPC (diseno 24 + crear_contrato_asociado + registrar_credencial_recibo + verificar_recibo_publico + cerrar_periodo + avanzar_estado_periodo) y 8 de apoyo.

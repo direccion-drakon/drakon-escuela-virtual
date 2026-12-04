@@ -1,0 +1,21 @@
+PASA L-TS-00 precondiciones: 50 recibos, suma 6020000 centavos, leido=50|6020000
+PASA L-TS-01 token SQL: 10 permitidos restantes 9 a 0, 11 denegado reintentar=600
+PASA L-TS-02 IP SQL: 20 permitidos, 21 denegado, reintentar=600
+PASA L-TS-03 aislamiento SQL: A denegado, B permitido restantes 9 origen sql
+PASA L-TS-04 endpoints separados SQL: EF-01 lleno, EF-04 permitido restantes 9
+PASA L-TS-05 recuperacion SQL: a los 11 min permitido restantes 9 origen sql
+PASA L-TS-06 recuperacion real memoria: 3 permitidos, 4 denegado, tras 6 s permitido restantes 2
+PASA L-TS-07 429: status 429 Retry-After=599 codigo LIMITE_FRECUENCIA, sin jerga ni token en el cuerpo
+PASA L-TS-08 cabeceras exito: Limit 10 Remaining 9 Reset 1796368200
+PASA L-TS-09 por asociado: usuario A 30 permitidos 31 denegado, recibo R 10 permitidos 11 denegado, usuario B permitido
+PASA L-TS-10 respaldo: con RPC rota, 10 permitidos 11 denegado origen memoria
+PASA L-TS-11 sin token en claro: 0 claves con el token, 1 clave con su hash de 64 hex
+PASA L-TS-12 tope de memoria: tras 10050 claves distintas, el mapa tiene 10000
+PASA L-TS-13 global memoria: 600 permitidos, 601 denegado limite 600
+PASA L-TS-14 uso normal: 3 verificaciones permitidas restantes 9, 8, 7
+PASA L-TS-15 hash: SHA-256 de abc coincide con el valor conocido, determinista y distinto para abd
+PASA L-TS-16 token vacio: 11 permitidos, 0 claves de token creadas
+PASA L-TS-17 sin evasion: mismo token desde 6 IP, 10 permitidos 11 denegado; misma IP con 5 tokens, 20 permitidos 21 denegado
+PASA L-TS-18 flujo EF-01: token vacio 200 con Remaining 19 origen sql, 10 con token 200, 11 es 429 con Retry-After, GET es 405
+PASA L-TS-19 postcondiciones: 50 recibos suma 6020000 centavos, 0 filas de limite tras limpiar
+RESUMEN TS PASA=20 FALLO=0 TOTAL=20

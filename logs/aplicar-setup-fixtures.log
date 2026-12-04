@@ -1,0 +1,1 @@
+psql:pruebas/setup-fixtures.sql:84: NOTICE:  Fixtures base OK: 12 inscripciones pre-registro, 3 periodos.

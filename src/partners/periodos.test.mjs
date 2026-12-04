@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {periodoComision} from './periodos.mjs';
+import {prepararLiquidacion} from './liquidaciones.mjs';
+import {confirmarPago} from './operaciones.mjs';
+const actor={id:'dg',rol:'direccion_general'};
+const fecha=Date.parse('2026-12-01T06:00:00Z');
+const base=()=>({obligaciones:[{id:'o',tipo:'inscripcion',exigible:40000,asociadoId:'a'}],pagos:[],comisiones:[],liquidaciones:[]});
+const pago=(s,id,importe,f=fecha)=>confirmarPago(s,{actor,fecha:f,id,obligacionId:'o',importe});
+const preparar=(s,periodo,id='l',monto=20000)=>prepararLiquidacion(s,{id,asociadoId:'a',periodo,partidas:[{obligacionId:'o',monto}]});
+test('límite de mes local',()=>{assert.equal(periodoComision(fecha-1),'2026-11');assert.equal(periodoComision(fecha),'2026-12');});
+test('abonos cruzados generan comisión en mes de liquidación',()=>{const s=pago(base(),'p1',10000,fecha-1);assert.equal(s.comisiones.length,0);const t=pago(s,'p2',30000);assert.equal(t.comisiones[0].periodo,'2026-12');assert.equal(t.comisiones[0].monto,20000);});
+test('rechaza periodo ajeno',()=>assert.throws(()=>preparar(pago(base(),'p',40000),'2026-11')));
+test('acepta periodo correcto y bloquea doble liquidación',()=>{const s=preparar(pago(base(),'p',40000),'2026-12');assert.equal(s.liquidaciones[0].total,20000);assert.throws(()=>preparar(s,'2026-12','l2'));});
+test('reintento no cambia periodo',()=>{const s=pago(base(),'p',40000);assert.equal(pago(s,'p',40000,fecha+86400000*31),s);});
+test('rechaza fecha inválida',()=>assert.throws(()=>periodoComision(NaN)));

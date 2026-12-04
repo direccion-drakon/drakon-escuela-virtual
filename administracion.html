@@ -336,6 +336,124 @@ footer {
     <div id="listaProgreso" class="tabla-scroll"></div>
     <div id="detalleProgreso" class="tabla-scroll"></div>
 
+<!-- ============================================================================
+  DRAKON PARTNERS - Fragmento del panel de DG para administracion.html
+  (main 57315d1d, rama integracion/partners-04, OT-DT-PARTNERS-05). NO es una página completa: es una sección para
+  integrar dentro del panel de administracion.html, con sus mismos
+  estilos (estilos.css, fondo #0d0d0d, dorado #d4af37) y el mismo
+  cliente Supabase ya cargado por esa página.
+  Solo llama a las RPC de DG del esquema partners y a EF-03 para el PDF.
+  La confirmación de pagos SOLO existe aquí (RPC confirmar_pago con
+  sesión DG verificada). El prototipo finanzas-prototipo.html con el
+  botón "Simular confirmación" NO se publica: se retira.
+  El actor DG cableado de asociados-prototipo.html NO se reutiliza.
+  Integracion OT-DT-PARTNERS-05 (Frente B, 2026-12-04): la seccion vive dentro
+  de #panel en administracion.html y el script va tras el script principal,
+  porque usa la variable global esquemaPartners definida tras createClient.
+  ============================================================================ -->
+<section class="card" id="panelPartners">
+  <h2>DRAKON PARTNERS - Dirección General</h2>
+  <p>Gestión de asociados, preinscripciones, pagos, liquidaciones y campañas. Toda acción queda en auditoría.</p>
+
+  <h3>Registrar asociado</h3>
+  <form id="formRegistrarAsociado">
+    <label for="dgTipo">Tipo</label>
+    <select id="dgTipo"><option value="persona">Persona</option><option value="negocio">Negocio</option></select>
+    <label for="dgNombre">Nombre</label>
+    <input id="dgNombre" required>
+    <label for="dgRepresentante">Representante (obligatorio si es negocio)</label>
+    <input id="dgRepresentante">
+    <label for="dgTelefono">Teléfono (10 dígitos)</label>
+    <input id="dgTelefono" required pattern="[0-9]{10}" inputmode="numeric">
+    <label for="dgCorreo">Correo</label>
+    <input id="dgCorreo" type="email" required>
+    <label for="dgDomicilio">Domicilio</label>
+    <input id="dgDomicilio">
+    <label for="dgSede">Sede de referencia</label>
+    <select id="dgSede"><option value="Apatzingan">Apatzingán</option><option value="Buenavista">Buenavista</option><option value="Tepalcatepec">Tepalcatepec</option></select>
+    <button type="submit">Registrar asociado</button>
+  </form>
+  <p class="mensaje ok" id="dgOkAsociado" hidden></p>
+  <p class="mensaje error" id="dgErrorAsociado" hidden></p>
+
+  <h3>Cambiar estado de asociado</h3>
+  <form id="formEstadoAsociado">
+    <label for="dgAsociadoId">ID del asociado</label>
+    <input id="dgAsociadoId" required>
+    <label for="dgDestino">Destino</label>
+    <select id="dgDestino">
+      <option value="en_revision">En revisión</option>
+      <option value="contrato_pendiente">Contrato pendiente</option>
+      <option value="activo">Activo (exige contrato vigente)</option>
+      <option value="suspendido">Suspendido</option>
+      <option value="baja_voluntaria">Baja voluntaria</option>
+      <option value="baja_administrativa">Baja administrativa</option>
+    </select>
+    <label for="dgMotivo">Motivo (obligatorio, queda en auditoría)</label>
+    <input id="dgMotivo" required>
+    <button type="submit">Cambiar estado</button>
+  </form>
+
+  <h3>Crear contrato de asociado</h3>
+  <form id="formContrato">
+    <label for="dgContratoAsociado">ID del asociado</label>
+    <input id="dgContratoAsociado" required>
+    <label for="dgFechaFirma">Fecha de firma</label>
+    <input id="dgFechaFirma" type="date" required>
+    <label for="dgVigencia">Vigencia hasta</label>
+    <input id="dgVigencia" type="date">
+    <label for="dgDocumento">Ruta privada del documento en Storage (opcional)</label>
+    <input id="dgDocumento" placeholder="contratos/CTR-2026-000001.pdf">
+    <button type="submit">Crear contrato</button>
+  </form>
+
+  <h3>Aceptar preinscripción</h3>
+  <p>La aceptación crea las obligaciones con duración 6, 7 u 8 meses y vencimientos explícitos. La propuesta de vencimientos (inscripción +7 días; mensualidad el mismo día del mes siguiente) está pendiente de confirmación de DG o DT (D-01).</p>
+  <form id="formAceptar">
+    <label for="dgFolio">Folio de la preinscripción</label>
+    <input id="dgFolio" required>
+    <label for="dgInscripcion">ID de la inscripción (UUID existente)</label>
+    <input id="dgInscripcion" required>
+    <label for="dgDuracion">Duración (meses)</label>
+    <select id="dgDuracion"><option value="6">6</option><option value="7">7</option><option value="8">8</option></select>
+    <label for="dgVenceInscripcion">Vencimiento de la inscripción</label>
+    <input id="dgVenceInscripcion" type="date" required>
+    <label for="dgVenceMensualidades">Vencimientos de mensualidades (uno por línea, formato AAAA-MM-DD)</label>
+    <textarea id="dgVenceMensualidades" rows="8" required></textarea>
+    <button type="submit">Aceptar y crear obligaciones</button>
+  </form>
+
+  <h3>Confirmar pago (solo DG)</h3>
+  <p>La confirmación es un evento de DG con sesión verificada. Genera la comisión, el recibo y cancela los avisos pendientes en la misma transacción. No hay simulación.</p>
+  <form id="formConfirmarPago">
+    <label for="dgClavePago">Clave de idempotencia (única por operación)</label>
+    <input id="dgClavePago" required>
+    <label for="dgObligacion">ID de la obligación</label>
+    <input id="dgObligacion" required>
+    <label for="dgImporte">Importe (centavos MXN, entero)</label>
+    <input id="dgImporte" type="number" min="1" step="1" required>
+    <label for="dgReferencia">Referencia externa (folio bancario o comprobante)</label>
+    <input id="dgReferencia">
+    <button type="submit">Confirmar pago</button>
+  </form>
+
+  <h3>Liquidaciones</h3>
+  <p>Preparar, autorizar y confirmar (con evidencia) usan las RPC preparar_liquidacion, autorizar_liquidacion y confirmar_liquidacion. La ventana es los primeros 5 días hábiles del mes siguiente al periodo; fuera de ventana se exige motivo de excepción auditado.</p>
+  <form id="formLiquidacion">
+    <label for="dgLiqAsociado">ID del asociado</label>
+    <input id="dgLiqAsociado" required>
+    <label for="dgLiqPeriodo">Periodo (AAAA-MM)</label>
+    <input id="dgLiqPeriodo" required pattern="[0-9]{4}-[0-9]{2}">
+    <label for="dgLiqComisiones">IDs de comisiones (uno por línea)</label>
+    <textarea id="dgLiqComisiones" rows="4" required></textarea>
+    <button type="submit">Preparar liquidación</button>
+  </form>
+
+  <h3>Indicadores de Dirección</h3>
+  <button id="dgIndicadores" type="button">Cargar indicadores</button>
+  <pre id="dgIndicadoresSalida"></pre>
+</section>
+
   </div>
 
 </main>
@@ -369,6 +487,10 @@ const cliente = window.supabase.createClient(
   'https://dhfhkmkzceeclyfostde.supabase.co',
   'sb_publishable_Hp8fx6O2olyG7Dn1qljXYQ_yeUynZMN'
 );
+
+// OT-DT-PARTNERS-05 Frente B (2026-12-04, rama integracion/partners-04):
+// cliente del esquema partners para el fragmento DG (panelPartners).
+const esquemaPartners = cliente.schema('partners');
 
 // TAREA 01.8, punto 3: descarga privada por Edge Function. La URL se
 // deriva del cliente Supabase; nunca se construye una URL firmada.
@@ -1298,6 +1420,72 @@ async function cambiarEstadoInscripcion(id, nuevoEstado) {
   cargarInscripciones();
 }
 
+</script>
+
+<script>
+// Lógica del fragmento DG. Reutiliza el cliente Supabase de
+// administracion.html (misma URL y clave anónima) apuntando al esquema
+// partners. Las funciones rpc usan esquemaPartners.rpc como en partners.html.
+(function () {
+  if (typeof esquemaPartners === 'undefined') return;
+  function rpc(nombre, parametros) {
+    return esquemaPartners.rpc(nombre, parametros || {}).then(function (respuesta) {
+      if (respuesta.error) throw new Error(respuesta.error.message);
+      return respuesta.data;
+    });
+  }
+  function conectar(idFormulario, accion) {
+    var form = document.getElementById(idFormulario);
+    if (!form) return;
+    form.addEventListener('submit', async function (evento) {
+      evento.preventDefault();
+      try { await accion(new FormData(form)); alert('Hecho.'); }
+      catch (err) { alert('Error: ' + err.message); }
+    });
+  }
+  conectar('formRegistrarAsociado', function (d) {
+    return rpc('registrar_asociado', {
+      p_tipo: d.get('dgTipo'), p_nombre: d.get('dgNombre'), p_representante: d.get('dgRepresentante') || null,
+      p_telefono: d.get('dgTelefono'), p_correo: d.get('dgCorreo'), p_domicilio: d.get('dgDomicilio') || null,
+      p_sede_referencia: d.get('dgSede'), p_datos_liquidacion: {}
+    });
+  });
+  conectar('formEstadoAsociado', function (d) {
+    return rpc('cambiar_estado_asociado', { p_asociado_id: d.get('dgAsociadoId'), p_destino: d.get('dgDestino'), p_motivo: d.get('dgMotivo') });
+  });
+  conectar('formContrato', function (d) {
+    return rpc('crear_contrato_asociado', {
+      p_asociado_id: d.get('dgContratoAsociado'), p_fecha_firma: d.get('dgFechaFirma'),
+      p_fecha_vigencia_hasta: d.get('dgVigencia') || null, p_documento_url: d.get('dgDocumento') || null
+    });
+  });
+  conectar('formAceptar', function (d) {
+    var mensualidades = String(d.get('dgVenceMensualidades') || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+    return rpc('aceptar_preinscripcion', {
+      p_folio: d.get('dgFolio'), p_inscripcion_id: d.get('dgInscripcion'),
+      p_duracion_meses: parseInt(d.get('dgDuracion'), 10),
+      p_vence_inscripcion: d.get('dgVenceInscripcion'), p_vence_mensualidades: mensualidades
+    });
+  });
+  conectar('formConfirmarPago', function (d) {
+    return rpc('confirmar_pago', {
+      p_idempotencia_key: d.get('dgClavePago'), p_obligacion_id: d.get('dgObligacion'),
+      p_importe_centavos: parseInt(d.get('dgImporte'), 10), p_canal: 'institucional',
+      p_referencia_externa: d.get('dgReferencia') || null
+    });
+  });
+  conectar('formLiquidacion', function (d) {
+    var comisiones = String(d.get('dgLiqComisiones') || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+    return rpc('preparar_liquidacion', { p_asociado_id: d.get('dgLiqAsociado'), p_periodo: d.get('dgLiqPeriodo'), p_comision_ids: comisiones });
+  });
+  var boton = document.getElementById('dgIndicadores');
+  if (boton) boton.addEventListener('click', async function () {
+    try {
+      var datos = await rpc('indicadores_direccion');
+      document.getElementById('dgIndicadoresSalida').textContent = JSON.stringify(datos, null, 2);
+    } catch (err) { alert('Error: ' + err.message); }
+  });
+})();
 </script>
 
 </body>

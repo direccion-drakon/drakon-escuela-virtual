@@ -1,0 +1,1 @@
+psql:sql/00b-esquema-real-adaptacion.sql:127: NOTICE:  Adaptacion 00b OK: perfiles/inscripciones con forma real, es_administrador() copiado de drakon17.

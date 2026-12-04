@@ -1,0 +1,16 @@
+psql:sql/01-esquema.sql:433: NOTICE:  trigger "recibos_upd_trg" for relation "partners.recibos" does not exist, skipping
+psql:sql/01-esquema.sql:433: NOTICE:  trigger "credenciales_recibo_upd_trg" for relation "partners.credenciales_recibo" does not exist, skipping
+psql:sql/01-esquema.sql:433: NOTICE:  trigger "credenciales_asociado_upd_trg" for relation "partners.credenciales_asociado" does not exist, skipping
+psql:sql/01-esquema.sql:433: NOTICE:  trigger "campanas_upd_trg" for relation "partners.campanas" does not exist, skipping
+psql:sql/01-esquema.sql:433: NOTICE:  trigger "asociados_upd_trg" for relation "partners.asociados" does not exist, skipping
+psql:sql/01-esquema.sql:433: NOTICE:  trigger "contratos_asociado_upd_trg" for relation "partners.contratos_asociado" does not exist, skipping
+psql:sql/01-esquema.sql:433: NOTICE:  trigger "obligaciones_upd_trg" for relation "partners.obligaciones" does not exist, skipping
+psql:sql/01-esquema.sql:433: NOTICE:  trigger "preinscripciones_upd_trg" for relation "partners.preinscripciones" does not exist, skipping
+psql:sql/01-esquema.sql:433: NOTICE:  trigger "pagos_upd_trg" for relation "partners.pagos" does not exist, skipping
+psql:sql/01-esquema.sql:433: NOTICE:  trigger "comisiones_upd_trg" for relation "partners.comisiones" does not exist, skipping
+psql:sql/01-esquema.sql:433: NOTICE:  trigger "ajustes_comision_upd_trg" for relation "partners.ajustes_comision" does not exist, skipping
+psql:sql/01-esquema.sql:433: NOTICE:  trigger "liquidaciones_upd_trg" for relation "partners.liquidaciones" does not exist, skipping
+psql:sql/01-esquema.sql:433: NOTICE:  trigger "periodos_liquidacion_upd_trg" for relation "partners.periodos_liquidacion" does not exist, skipping
+psql:sql/01-esquema.sql:433: NOTICE:  trigger "avisos_cobranza_upd_trg" for relation "partners.avisos_cobranza" does not exist, skipping
+psql:sql/01-esquema.sql:433: NOTICE:  trigger "notificaciones_upd_trg" for relation "partners.notificaciones" does not exist, skipping
+psql:sql/01-esquema.sql:455: NOTICE:  Esquema partners OK: 20 tablas, RLS activado, triggers updated_at.

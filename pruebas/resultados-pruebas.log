@@ -1,0 +1,111 @@
+PF-01 [funcional] PASA - Asociado P sigue pendiente y codigo A con prefijo DRK. Esperado: pendiente|DRK-. Obtenido: pendiente|DRK-
+PF-01b [funcional] PASA - Activacion sin contrato rechazada. Error esperado con: activacion_sin_contrato
+PF-02 [funcional] PASA - Ciclo pendiente-en_revision-contrato_pendiente-activo con 3 auditorias. Esperado: activo|3. Obtenido: activo|3
+PF-03 [funcional] PASA - Activacion sin contrato rechazada. Error esperado con: activacion_sin_contrato
+PF-03b [funcional] PASA - Estado D sigue pendiente tras el rechazo. Esperado: pendiente. Obtenido: pendiente
+PF-04 [funcional] PASA - Baja voluntaria sin salida. Error esperado con: transicion_no_permitida
+PF-04b [funcional] PASA - Baja administrativa sin salida. Error esperado con: transicion_no_permitida
+PF-05 [funcional] PASA - Folio de servidor, etapa pre_registro, pendiente, hash SHA-256, vence fecha mas 90 dias. Esperado: pre_registro/pendiente/true/true. Obtenido: pre_registro/pendiente/true/true
+PF-05b [funcional] PASA - Sin columna curp en claro en preinscripciones. Esperado: 0. Obtenido: 0
+PF-06 [funcional] PASA - Segunda preinscripcion con misma CURP rechazada. Error esperado con: curp_duplicada
+PF-07 [funcional] PASA - Asociado pendiente no puede preinscribir. Error esperado con: asociado_no_activo
+PF-07b [funcional] PASA - Cero preinscripciones del asociado pendiente. Esperado: 0. Obtenido: 0
+PF-08 [funcional] PASA - Nuevo pre-registro aceptado tras vencer el anterior. Contiene: PRE-
+PF-09 [funcional] PASA - Duracion 6 crea 7 obligaciones por 880000 centavos, todas con vence y duracion 6. Esperado: 7|7/880000/7/1. Obtenido: 7|7/880000/7/1
+PF-10 [funcional] PASA - Duracion 7 crea 8 obligaciones por 1020000 centavos. Esperado: 8|8/1020000. Obtenido: 8|8/1020000
+PF-11 [funcional] PASA - Duracion 8 crea 9 obligaciones por 1160000 centavos. Esperado: 9|9/1160000. Obtenido: 9|9/1160000
+PF-12 [funcional] PASA - Aceptacion por asociado rechazada. Error esperado con: solo_direccion_general
+PF-12b [funcional] PASA - Cero obligaciones tras intento de asociado. Esperado: 0. Obtenido: 0
+PF-13 [funcional] PASA - Duracion 5 rechazada. Error esperado con: duracion_invalida
+PF-13b [funcional] PASA - Duracion 9 rechazada. Error esperado con: duracion_invalida
+PF-14 [funcional] PASA - Aceptacion con 5 vence para duracion 6 rechazada. Error esperado con: vence_mensualidades_incompleto
+PF-14b [funcional] PASA - Cero obligaciones tras PF-14. Esperado: 0. Obtenido: 0
+PF-15 [funcional] PASA - Segunda aceptacion del mismo folio rechazada. Error esperado con: preinscripcion_no_pendiente
+PF-15b [funcional] PASA - Siguen 7 obligaciones, no 14. Esperado: 7. Obtenido: 7
+PF-16 [funcional] PASA - Aceptacion con inscripcion duplicada rechazada con revision administrativa. Error esperado con: inscripcion_duplicada
+PF-16b [funcional] PASA - Cero obligaciones nuevas en la inscripcion duplicada. Esperado: 0. Obtenido: 0
+PF-17 [funcional] PASA - Sincronizacion crea 5 avisos. Esperado: 5. Obtenido: 5
+PF-17b [funcional] PASA - Aviso preventivo en vence mas 5 dias. Contiene: preventivo:interno:1
+PF-17c [funcional] PASA - Aviso proximo en vence mas 1 dia. Contiene: proximo:interno:1
+PF-17d [funcional] PASA - Aviso vence el dia del vencimiento. Contiene: vence:interno:1
+PF-17e [funcional] PASA - Aviso vencido a los 3 dias. Contiene: vencido:interno:1
+PF-17f [funcional] PASA - Aviso alerta con canal administracion a los 7 dias. Contiene: alerta:administracion:1
+PF-18 [funcional] PASA - Insercion de aviso sin vence falla por NOT NULL. Error esperado con: null value
+PF-19 [funcional] PASA - Tras pagar la mensualidad 1 quedan 0 avisos pendientes. Esperado: 0. Obtenido: 0
+PF-20 [funcional] PASA - Publicidad con campana en borrador rechazada. Error esperado con: campana_no_autorizada
+PF-21 [funcional] PASA - Publicidad devuelve telefono validado. Contiene: 4531111111
+PF-21b [funcional] PASA - Publicidad devuelve logos ICSD DRAKON CONOCER. Contiene: ICSD
+PF-21c [funcional] PASA - Publicidad devuelve registro CE0059-OC181-25. Contiene: CE0059-OC181-25
+PF-21d [funcional] PASA - Publicidad devuelve referencia codigo publico de A. Contiene: DRK-6152FD52
+PF-22 [funcional] PASA - Primera credencial revocada y segunda vigente. Esperado: 1/1. Obtenido: 1/1
+PF-22b [funcional] PASA - Verificacion por hash responde vigente true. Contiene: vigente": true
+PF-23 [funcional] PASA - Dos primeros recibos DRK-2026-000001 y DRK-2026-000002. Esperado: DRK-2026-000001,DRK-2026-000002. Obtenido: DRK-2026-000001,DRK-2026-000002
+PF-24 [funcional] PASA - Token valido devuelve valido true con folio. Contiene: valido": true
+PF-24b [funcional] PASA - Token inventado devuelve valido false. Contiene: valido": false
+PFIN-01 [financiera] PASA - Inscripcion liquidada genera comision 20000 generada periodo 2026-12. Esperado: 20000/generada/2026-12. Obtenido: 20000/generada/2026-12
+PFIN-02 [financiera] PASA - Mensualidad 1 liquidada genera comision 10000. Esperado: 10000/generada/2026-12. Obtenido: 10000/generada/2026-12
+PFIN-03 [financiera] PASA - 7 mensualidades liquidadas dan 7 comisiones de 10000, total 70000. Esperado: 7/70000. Obtenido: 7/70000
+PFIN-04 [financiera] PASA - Curso 8 meses: comisiones 100000 centavos e ingresos 1160000 centavos. Esperado: 100000/1160000. Obtenido: 100000/1160000
+PFIN-05 [financiera] PASA - Curso 6 meses: comisiones 80000 centavos e ingresos 880000 centavos. Esperado: 80000/880000. Obtenido: 80000/880000
+PFIN-06 [financiera] PASA - Curso 7 meses: comisiones 90000 centavos e ingresos 1020000 centavos. Esperado: 90000/1020000. Obtenido: 90000/1020000
+PFIN-07 [financiera] PASA - Abono 10000 de 40000: parcial, saldo 30000, comision 0. Esperado: parcial/30000/0. Obtenido: parcial/30000/0
+PFIN-08 [financiera] PASA - Segundo abono 30000 liquida y genera comision 20000. Esperado: liquidada/20000. Obtenido: liquidada/20000
+PFIN-09 [financiera] PASA - Pago 40001 sobre exigible 40000 rechazado. Error esperado con: exceso_pago
+PFIN-09b [financiera] PASA - Cero pagos tras el exceso. Esperado: 0. Obtenido: 0
+PFIN-10 [financiera] PASA - Beca en inscripcion genera comision 0 y mensualidad 1 conserva 10000. Esperado: 0/10000. Obtenido: 0/10000
+PFIN-10b [financiera] PASA - Pagar una obligacion beca (exigible 0) se rechaza. Error esperado con: obligacion_beca_sin_pago
+PFIN-11 [financiera] PASA - Mensualidad con descuento liquidada genera comision ordinaria 10000. Esperado: 10000/generada/2026-12. Obtenido: 10000/generada/2026-12
+PFIN-12 [financiera] PASA - Tres anticipos generan 3 comisiones por 30000 centavos. Esperado: 3/30000. Obtenido: 3/30000
+PFIN-13 [financiera] PASA - Idempotencia: 1 pago, 1 comision, 1 recibo tras dos llamadas. Esperado: 1/1/1. Obtenido: 1/1/1
+PFIN-13b [financiera] PASA - La segunda llamada devuelve el mismo pago. Esperado: b37c85ee-df03-4b15-96d9-c5e0bca44705. Obtenido: b37c85ee-df03-4b15-96d9-c5e0bca44705
+PFIN-14 [financiera] PASA - Misma clave con importe distinto rechazada. Error esperado con: conflicto_idempotencia
+PFIN-15 [financiera] PASA - Segunda comision para la misma obligacion rechazada por unique. Error esperado con: duplicate key
+PFIN-16 [financiera] PASA - Liquidacion en revision, total 30000, 2 partidas, folio LIQ-2026-12-0001. Esperado: revision/30000/2/LIQ-2026-12-0001. Obtenido: revision/30000/2/LIQ-2026-12-0001
+PFIN-17 [financiera] PASA - Comision ya comprometida por el total no se puede comprometer de nuevo. Error esperado con: comision_sin_saldo
+PFIN-18 [financiera] PASA - Parcial 12000 deja saldo 8000 y segunda liquidacion por 8000 aceptada. Esperado: 12000/8000. Obtenido: 12000/8000
+PFIN-19 [financiera] PASA - Confirmar liquidacion sin evidencia rechazado. Error esperado con: evidencia_obligatoria
+PFIN-19b [financiera] PASA - Liquidacion pagada y sus comisiones a pagada. Esperado: pagada/pagada. Obtenido: pagada/pagada
+PFIN-20 [financiera] PASA - Devolucion autorizada: comision ajustada, resultante 0. Esperado: ajustada/0. Obtenido: ajustada/0
+PFIN-21 [financiera] PASA - Devolucion 30000 sobre comision 10000 rechazada. Error esperado con: ajuste_mayor_que_comision
+PFIN-22 [financiera] PASA - 10 emisiones en paralelo: 10 recibos nuevos sin duplicados ni huecos. Esperado: 49/0/true. Obtenido: 49/0/true
+PFIN-23 [financiera] PASA - 23:30 del 30 nov es periodo 2026-11 y 00:30 del 1 dic es 2026-12. Esperado: 2026-11/2026-12. Obtenido: 2026-11/2026-12
+PFIN-24 [financiera] PASA - indicadores_direccion devuelve ingresos iguales a la suma real de pagos confirmados. Esperado: 5980000. Obtenido: 5980000
+PFIN-24b [financiera] PASA - indicadores_propios de A devuelve solo sus referencias. Esperado: 15. Obtenido: 15
+PSEG-01 [seguridad] PASA - Anonimo SELECT en partners.asociados denegado. Error esperado con: permission denied
+PSEG-01b [seguridad] PASA - Anonimo SELECT en partners.comisiones denegado. Error esperado con: permission denied
+PSEG-02 [seguridad] PASA - B no lee referidos de A por SELECT directo ni por mis_referidos. Esperado: 0|0. Obtenido: 0|0
+PSEG-03 [seguridad] PASA - B no lee comisiones de A. Esperado: 0. Obtenido: 0
+PSEG-04 [seguridad] PASA - B no lee liquidaciones de A. Esperado: 0. Obtenido: 0
+PSEG-05 [seguridad] PASA - Asociado no puede confirmar pagos. Error esperado con: solo_direccion_general
+PSEG-06 [seguridad] PASA - Asociado no puede preparar liquidaciones. Error esperado con: solo_direccion_general
+PSEG-07 [seguridad] PASA - Asociado pendiente no preinscribe. Error esperado con: asociado_no_activo
+PSEG-08 [seguridad] PASA - Asociado suspendido no preinscribe. Error esperado con: asociado_no_activo
+PSEG-08b [seguridad] PASA - Asociado suspendido no lee ni su propia fila ni comisiones. Esperado: 0|0. Obtenido: 0|0
+PSEG-09 [seguridad] PASA - Asociado en baja no lee nada. Esperado: 0|0. Obtenido: 0|0
+PSEG-10 [seguridad] PASA - UPDATE directo de estado propio rechazado por el trigger de proteccion. Error esperado con: cambio_no_permitido_asociado
+PSEG-10b [seguridad] PASA - El estado de A sigue activo. Esperado: activo. Obtenido: activo
+PSEG-11 [seguridad] PASA - Alumno lee sus recibos (7) y 0 recibos de otro alumno
+PSEG-12 [seguridad] PASA - Alumno ve 0 comisiones y 0 liquidaciones. Esperado: 0|0. Obtenido: 0|0
+PSEG-13 [seguridad] PASA - Token inventado devuelve valido false sin nombre, sede ni importe. Respuesta: {"folio": null, "emisor": "Grupo DRAKON", "valido": false}
+PSEG-14 [seguridad] PASA - Token en claro: 0 apariciones en auditoria y 0 guardado como hash. Esperado: 0|0. Obtenido: 0|0
+PSEG-15 [seguridad] PASA - Clave con comillas y punto y coma se guarda como texto y la tabla pagos sigue existiendo. Esperado: 1|1. Obtenido: 1|1
+PSEG-16 [seguridad] PASA - Sin sesion no se confirma pago. Error esperado con: solo_direccion_general
+PSEG-16b [seguridad] PASA - Cero pagos nuevos tras el intento sin sesion. Esperado: 50. Obtenido: 50
+PSEG-17 [seguridad] PASA - Asociado no puede registrar asociados aunque invoque la RPC de DG. Error esperado con: solo_direccion_general
+PSEG-18 [seguridad] PASA - Anonimo ve 0 objetos de Storage y B ve 0 liquidaciones de A con su evidencia. Esperado: 0|0. Obtenido: 0|0
+PSEG-19 [seguridad] PASA - Credencial cifrada con key_id test-k1 se descifra y su hash coincide. Hash: 28b75b4be7e862e2...
+PSEG-19b [seguridad] PASA - Tras rotar a test-k2, la credencial con key_id test-k1 se sigue descifrando y la nueva con test-k2 tambien.
+PSEG-19c [seguridad] PASA - Descifrar con un folio distinto como AAD falla (autenticacion GCM).
+PSEG-19d [seguridad] PASA - Verificacion por hash: valido true con folio DRK-2026-000001 y emisor Grupo DRAKON; token inventado valido false; sin nombre, sede ni importe.
+PSEG-19e [seguridad] PASA - El token en claro tiene 0 apariciones en la auditoria simulada; solo el hash.
+PSEG-20 [seguridad] PASA - Restauracion con conteos identicos (asociados, obligaciones, pagos, comisiones, recibos). Esperado: 7/87/50/49/50. Obtenido: 7/87/50/49/50
+PAPI-01a [api] PASA - registrar_asociado sin sesion rechazado. Error esperado con: solo_direccion_general
+PAPI-01b [api] PASA - registrar_asociado con rol alumno rechazado. Error esperado con: solo_direccion_general
+PAPI-01c [api] PASA - preinscribir sin sesion rechazado. Error esperado con: asociado_no_activo
+PAPI-01d [api] PASA - mis_referidos sin sesion devuelve 0 filas. Esperado: 0. Obtenido: 0
+PAPI-01e [api] PASA - mis_referidos con sesion DG devuelve 0 filas (DG no es asociado). Esperado: 0. Obtenido: 0
+PNAV-01 [navegador] BLOQUEADO - Portal de asociado en movil y escritorio no ejecutado: el subagente no opera navegador en vivo; requiere verificacion con navegador real contra el portal desplegado.
+PNAV-02 [navegador] BLOQUEADO - Panel DG en navegador no ejecutado: mismo motivo que PNAV-01.
+PNAV-03 [navegador] BLOQUEADO - Verificacion publica de recibo por QR en navegador no ejecutado: mismo motivo que PNAV-01; la verificacion por hash si esta probada en PF-24 y PSEG-13.
+PAPI-02 [api] BLOQUEADO - Limite de frecuencia del endpoint publico no ejecutado: no hay Edge Functions desplegadas en el entorno aislado; el limite esta especificado en el codigo EF-01 y EF-04 del candidato.
+RESUMEN PASA=106 FALLO=0 BLOQUEADO=4 TOTAL=110

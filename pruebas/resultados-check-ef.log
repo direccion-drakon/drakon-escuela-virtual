@@ -1,0 +1,5 @@
+PASA carga EF verificar-recibo-publico/index.ts handler=true
+PASA carga EF verificacion-credencial-asociado/index.ts handler=true
+PASA carga EF preparar-qr-recibo/index.ts handler=true
+PASA carga EF emitir-pdf-recibo/index.ts handler=true
+CHECK-EF TERMINADO

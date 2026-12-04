@@ -1,0 +1,34 @@
+L-SQL-00 precondiciones: snapshot de recibos y limpieza previa
+DELETE 0
+psql:pruebas/pruebas-limite.sql:26: NOTICE:  PASA L-SQL-00 precondiciones: 50 recibos, suma 6020000 centavos
+DO
+L-SQL-01 token: 10 permitidos, 11 denegado, restantes 9 a 0, reintento 1 a 600
+psql:pruebas/pruebas-limite.sql:53: NOTICE:  PASA L-SQL-01 token: 10 permitidos (restantes 9 a 0), 11 denegado, reintentar_en_seg=600
+DO
+L-SQL-02 IP: 20 permitidos, 21 denegado
+psql:pruebas/pruebas-limite.sql:74: NOTICE:  PASA L-SQL-02 IP: 20 permitidos, 21 denegado, reintentar_en_seg=600
+DO
+L-SQL-03 aislamiento por asociado: A lleno no afecta a B
+psql:pruebas/pruebas-limite.sql:96: NOTICE:  PASA L-SQL-03 aislamiento: A denegado, B permitido con restantes 9
+DO
+L-SQL-04 recuperacion por viaje en el tiempo: 11 minutos despues, permitido
+psql:pruebas/pruebas-limite.sql:110: NOTICE:  PASA L-SQL-04 recuperacion: a los 11 min, permitido con restantes 9
+DO
+L-SQL-05 recuperacion real: ventana 5 s, max 3, espera 6 s, permitido
+psql:pruebas/pruebas-limite.sql:135: NOTICE:  PASA L-SQL-05 recuperacion real: 3 permitidos, 4 denegado, tras 6 s permitido con restantes 2
+DO
+L-SQL-06 multi-control atomico: denegado no consume ningun control
+psql:pruebas/pruebas-limite.sql:185: NOTICE:  PASA L-SQL-06 multi-control atomico: denegado no consume; token 10, IP 20, IP virgen 0
+DO
+L-SQL-07 global: 600 permitidos en 1 minuto, 601 denegado
+psql:pruebas/pruebas-limite.sql:209: NOTICE:  PASA L-SQL-07 global: 600 permitidos, 601 denegado, reintentar_en_seg=60
+DO
+L-SQL-08 validacion: clave vacia, max 0 y lista vacia se rechazan
+psql:pruebas/pruebas-limite.sql:242: NOTICE:  PASA L-SQL-08 validacion: clave vacia, max 0 y lista vacia rechazados
+DO
+L-SQL-09 el token en claro nunca queda guardado: solo su hash
+psql:pruebas/pruebas-limite.sql:267: NOTICE:  PASA L-SQL-09 sin token en claro: 0 filas con el texto del token, 1 fila con su hash
+DO
+L-SQL-10 postcondiciones: recibos intactos y limpieza de pruebas
+psql:pruebas/pruebas-limite.sql:288: NOTICE:  PASA L-SQL-10 postcondiciones: 50 recibos, suma 6020000 centavos, 0 filas de prueba
+DO

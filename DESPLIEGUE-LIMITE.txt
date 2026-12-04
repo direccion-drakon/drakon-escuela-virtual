@@ -1,0 +1,31 @@
+DESPLIEGUE DEL MECANISMO DE LIMITE DE FRECUENCIA (PAPI-02)
+OT-DT-PARTNERS-04, Frente L. Para DT y para el cierre del paquete.
+Fecha: 2026-12-04 01:01 CST.
+
+CONTENIDO DE ESTA CARPETA codigo
+- sql 05-limite-frecuencia.sql. Migracion: tabla partners.limite_intentos y funciones partners.consumir_limites y partners.consumir_limite.
+- src edge-functions _shared limite.ts v2. Limitador compartido.
+- src edge-functions _shared crypto-recibo.ts. Sin cambios.
+- src edge-functions verificar-recibo-publico index.ts. Actualizado.
+- src edge-functions verificacion-credencial-asociado index.ts. Actualizado.
+- src edge-functions preparar-qr-recibo index.ts. Actualizado.
+- src edge-functions emitir-pdf-recibo index.ts. Actualizado.
+- src edge-functions tarea-diaria-avisos index.ts. Sin cambios.
+
+PASOS
+1. Aplicar sql 05-limite-frecuencia.sql en el proyecto Supabase.
+2. Comprobar que existen la tabla y las dos funciones.
+3. Comprobar permisos: service_role ejecuta ambas funciones. anon y authenticated no pueden ejecutarlas ni leer la tabla.
+4. Desplegar las Edge Functions de esta carpeta. No hay secretos nuevos ni variables nuevas.
+5. Prueba de humo EF-01: 11 verificaciones seguidas del mismo token. Esperado: 10 normales y la numero 11 con 429, Retry-After y codigo LIMITE_FRECUENCIA.
+6. Prueba de humo EF-02: 31 intentos con el mismo usuario. Esperado: 30 normales y el 31 con 429.
+7. Esperar a que pase la ventana y comprobar que el mismo token vuelve a permitir intentos sin intervencion manual.
+8. Anotar el caso PAPI-02-VIVO como PASA o FALLO en la matriz del cierre.
+
+REVERSION
+Desplegar de nuevo las Edge Functions de PARTNERS-03 y borrar la tabla partners.limite_intentos y las funciones partners.consumir_limites y partners.consumir_limite. El candidato PARTNERS-03 es el punto de retorno.
+
+NOTAS
+- El parametro de hora de las funciones es solo para pruebas. En produccion no se envia.
+- El despliegue multi-aislado ya no necesita decision aparte: el conteo es compartido en Postgres.
+- Si el piloto muestra colisiones en redes compartidas, subir el limite de IP publico de 20 a 100 en LIMITES. No exige migracion.

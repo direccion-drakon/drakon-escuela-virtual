@@ -1,0 +1,121 @@
+00 - INTEGRACION EN LA RAMA integracion/partners-04
+OT-DT-PARTNERS-05, Frente B (INC-01, INC-12, INC-22)
+Fecha: 2026-12-04 10:18 CST (America/Mexico_City)
+Base: main 57315d1d "Create CNAME" (2026-12-04 00:28:46 CST, padre 1a9a5334)
+Rama: integracion/partners-04 (existe, apunta a 57315d1d, cero commits nuevos)
+Main NO se toca. Sin fusionar main. Sin produccion. Sin DNS. Sin gastos.
+
+QUE CONTIENE ESTA RAMA
+----------------------
+Los 11 archivos de main 57315d1d, byte por byte, salvo administracion.html
+que recibe una insercion quirurgica, mas el candidato PARTNERS-04
+(SHA c4ab646f5eeb7193942553e0d76b4b61e673150e361e407dea7ef620839ea286)
+con las correcciones EF-02 y EF-03 reproducidas por el Frente A
+(ver PENDIENTE DEL FRENTE A abajo).
+
+Archivos nuevos en la rama (87 del candidato):
+- partners.html (raiz). En el candidato vivia en src/portal/partners.html;
+  se reubica a la raiz porque sus 6 referencias relativas (estilos.css,
+  logo-drakon.png, index.html, aula.html, administracion.html y
+  supabase-js.min.js como reserva del CDN) solo resuelven desde la raiz.
+  Sin este cambio el portal no carga estilos ni navegacion. La ruta
+  publicada es drakon.com.mx/partners.html. MANIFIESTO.txt sigue listando
+  la ruta original src/portal/partners.html con su SHA; el contenido del
+  archivo no cambia, solo su ruta.
+- src/partners/ (modelo local, docs AS-02, AS-03, INTEGRACION.md, README.md)
+- src/portal/panel-dg-fragmento.html (fuente del fragmento DG insertado)
+- src/edge-functions/ (5 funciones: emitir-pdf-recibo, preparar-qr-recibo,
+  tarea-diaria-avisos, verificacion-credencial-asociado,
+  verificar-recibo-publico, mas _shared)
+- sql/ (00 a 05 y 99-reversion; migraciones SIN aplicar, solo archivos)
+- pruebas/ y logs/ (evidencia de las corridas en aislado)
+- LEEME.txt, INSTALACION.txt, MANIFIESTO.txt, REVERSION.txt,
+  DESPLIEGUE-LIMITE.txt, FRENTE-CIERRE-NOTA.txt, FRENTE-R-NOTA.txt
+
+UNICO ARCHIVO DE MAIN MODIFICADO: administracion.html
+------------------------------------------------------
+Cambio 1 (1 linea): tras createClient (lineas 368 a 371) se anade
+  const esquemaPartners = cliente.schema('partners');
+  con comentario de autoría OT-DT-PARTNERS-05.
+Cambio 2 (seccion): el <section id="panelPartners"> del fragmento DG se
+  inserta dentro de <div id="panel">, tras <div id="detalleProgreso">,
+  de modo que solo se ve tras la autenticacion de DG como el resto del panel.
+Cambio 3 (script): el <script> del fragmento va tras el </script> principal
+  y antes de </body>, NUNCA dentro de #panel, porque usa esquemaPartners y
+  debe ejecutarse despues de su definicion; dentro de #panel se ejecutaria
+  antes y su guarda (typeof esquemaPartners === 'undefined') lo desactivaria
+  en silencio. Verificado: 188 lineas anadidas, 0 eliminadas, 0 modificadas
+  en el resto del archivo; estructura HTML valida.
+Los otros 10 archivos de main son byte por byte identicos a 57315d1d
+(verificado por SHA-1 de blob Git contra el listado de la API).
+
+INTEGRACION.md LINEA 16 (INC-22)
+---------------------------------
+El bloqueo queda levantado SOLO para esta rama por autorizacion D-04 de DG
+(2026-12-04, OT-DT-PARTNERS-05). La linea 16 conserva su primera parte y
+sustituye la prohibicion por el levantamiento acotado a la rama. Main sigue
+sin fusionarse y sin recibir migraciones. Nota al final del archivo.
+
+CECAEML (INC-12)
+-----------------
+Parcialmente aclarado por EI-01 Ficha maestra (2026-12-01): CECAEML S.A.S.
+DE C.V. es el emisor indicado del registro CE0059-OC181-25 (expedicion
+15/08/2026, vigencia documental 30/06/2027). Falta la autorizacion escrita
+de uso del logotipo en campanas de certificacion (D-02, lo aclara DT).
+Mitigacion vigente: las campanas de certificacion NUNCA devuelven el logo
+CECAEML (sql/03-rpc.sql lineas 779 a 780, A-CECAEML). El archivo
+CECAEML.webp existe en Drive en Logotipos institucionales originales, pero
+eso no es una autorizacion escrita de uso.
+
+PENDIENTES QUE ESTA RAMA NO RESUELVE (los define DT o DG)
+---------------------------------------------------------
+1. Inyeccion de window.DRAKON_SUPABASE_URL y window.DRAKON_SUPABASE_ANON_KEY
+   en partners.html (lineas 186 a 187). El portal las lee de window y quedan
+   vacias si nadie las inyecta. DT define como se inyectan; no se invento
+   ningun mecanismo ni se escribio ninguna clave en esta rama.
+2. D-02 CECAEML: autorizacion escrita de uso del logotipo o decision de no
+   usarlo (opcion B de la propuesta D-01 a D-10).
+3. Migraciones sql/ y Edge Functions SIN aplicar ni desplegar: son archivos
+   en la rama, no cambios en Supabase. Su aplicacion es del Frente C y DT.
+4. CORRECCIONES EF-02 Y EF-03 (Frente A, APLICADAS 2026-12-04 10:19 CST).
+   Via reproduccion sobre el candidato original (decision del Frente A,
+   10:17 CST; el candidato corregido por DT no estaba disponible ni era
+   verificable). Aplicado textual desde
+   frente-a-candidato-ef/02-codigo-corregido:
+   - src/edge-functions/emitir-pdf-recibo/index.ts (EF-03): el select del
+     recibo incluye inscripcion_id; es_mi_inscripcion y es_dg se invocan
+     con clienteUsuario (token del llamante, auth.uid() real) y no con
+     service_role; cualquier error de esas RPC deniega con 403.
+   - src/edge-functions/preparar-qr-recibo/index.ts (EF-02): mismo cambio
+     de clienteUsuario y denegacion ante error de RPC; el select ya
+     incluia inscripcion_id y se conserva.
+   - sql/06-ef02-ef03-titularidad.sql (nueva): GRANT EXECUTE a authenticated
+     sobre es_mi_inscripcion y es_dg, con comprobacion de solo lectura.
+   - pruebas/ef02-ef03-titularidad.mjs mas sus dos logs (final 20 PASA y
+     original 13 PASA 7 FALLO).
+   Verificacion propia del Frente B: el arnes de titularidad corrido
+   contra este arbol da 20 PASA, 0 FALLO (2026-12-04 10:19 CST, log en
+   pruebas/resultados-ef02-ef03-titularidad-rama-integracion.log).
+   EXCLUIDO a proposito: pruebas/check-ef-salida/ del Frente A (4 archivos
+   .check.mjs generados con rutas absolutas /home/hatch/... en sus imports;
+   se regeneran con pruebas/check-ef.mjs y no pertenecen a la rama).
+
+VERIFICACIONES DE ESTA RAMA
+---------------------------
+- CNAME intacto: drakon.com.mx, 13 B, SHA de blob 9df6a069249a0fd0537d8d79fef093ea1a35875f.
+- Registro CE0059-OC181-25 correcto en index, administracion, aula,
+  contenidos, constancia y partners (8 menciones en total); cero menciones
+  del registro erroneo CE0059-OC0181-25.
+- Endpoint de produccion intacto: https://dhfhkmkzceeclyfostde.supabase.co
+  en los 5 HTML de main; cero hosts temporales.
+- Restricciones academicas sin tocar: aula, contenidos, constancia,
+  estilos e index son identicos a main; en administracion.html solo se
+  inserta, nada se borra ni se reordena.
+- Cero secretos: sin claves, tokens, JWT ni contraseñas en ningun archivo
+  de la rama; las Edge Functions leen solo Deno.env; partners.html no trae
+  URL ni clave escritas.
+- Cero colisiones: ningun archivo nuevo comparte ruta con los 11 de main;
+  ningun id DG (dg*, panelPartners) existia antes en administracion.html.
+- Rama desarrollo/as-01-partners NO se fusiona aqui: es la base vieja
+  (bdf8cc10, 34 commits propios); su codigo quedo sustituido por la capa
+  de servidor del candidato. No se trae nada de esa rama.

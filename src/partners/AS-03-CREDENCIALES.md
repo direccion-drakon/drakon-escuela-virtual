@@ -1,0 +1,2 @@
+# Credenciales de verificación AS-03
+Generar 32 bytes aleatorios con Web Crypto del servidor. Guardar hash SHA-256 único asociado al recibo. El token original debe entregarse exclusivamente al titular autorizado; si se requiere reimpresión, diseñar almacenamiento cifrado o rotación auditada. No registrar tokens en bitácoras. El endpoint público consulta por hash y devuelve solo estado y folio. Pendientes: persistencia, límites de frecuencia, QR local, integración de emisión y pruebas criptográficas nativas. No utilizar servicios QR externos que reciban el token.

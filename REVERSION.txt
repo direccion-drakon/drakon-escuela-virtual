@@ -1,0 +1,62 @@
+REVERSIÓN DEL CANDIDATO INTEGRADO - DRAKON PARTNERS
+OT-DT-PARTNERS-03 Frente B. La reversión elimina la capa de servidor
+sin tocar los datos académicos ni de producción.
+
+A. REVERSIÓN EN ENTORNO AISLADO (probada en PSEG-20 como respaldo)
+------------------------------------------------------------------
+Opción 1 - Solo la capa partners (conserva la base y la capa base):
+     psql -h 127.0.0.1 -p 5433 -U postgres -d partners_aislado -f sql/99-reversion.sql
+  Ejecuta DROP SCHEMA partners CASCADE: elimina las 21 tablas, las
+  29 RPC de sql/03-rpc.sql, las 2 funciones de límite de
+  sql/05-limite-frecuencia.sql, las 8 funciones de apoyo, las 67
+  políticas RLS, los triggers y las secuencias. El archivo termina con
+  un aviso NOTICE de verificación; si el esquema sigue existiendo, la
+  reversión falló.
+  No elimina la capa base (auth, storage, perfiles, inscripciones,
+  personas) ni el calendario: son base del entorno, no del candidato.
+Opción 2 - Reversión total del entorno:
+     psql -h 127.0.0.1 -p 5433 -U postgres -d postgres -c "DROP DATABASE partners_aislado;"
+  Elimina la base completa. Para volver a instalar, seguir
+  INSTALACION.txt sección A.
+Comprobación posterior:
+     psql -d partners_aislado -c "select count(*) from information_schema.schemata where schema_name = 'partners';"
+  Resultado esperado: 0.
+  Y las pruebas deben fallar con esquema inexistente, lo que confirma
+  que no queda capa activa.
+
+B. REVERSIÓN EN UN PROYECTO SUPABASE (NO EJECUTADA)
+----------------------------------------------------
+1. Respaldar antes de revertir (pg_dump del esquema partners y, si
+   aplica, de las tablas public afectadas; en producción el respaldo
+   de Supabase Pro es solo de base de datos y no cubre Storage, Edge
+   Functions ni Auth: verificar cobertura antes).
+2. Eliminar las Edge Functions desplegadas (supabase functions delete
+   o desde el panel) y revocar los secretos RECIBO_AES_KEY,
+   RECIBO_AES_KEY_ID y CRON_SECRETO.
+3. Ejecutar como superusuario del proyecto:
+     DROP SCHEMA partners CASCADE;
+   No borrar la extensión pgcrypto si otros objetos del proyecto la
+   usan (la línea va comentada en sql/99-reversion.sql por ese motivo).
+4. Retirar src/portal/partners.html del dominio y el fragmento DG de
+   administracion.html (revertir a main 57315d1d si se había integrado).
+5. Comprobar que el esquema partners ya no existe y que el portal
+   devuelve error de esquema (sin datos de asociados visibles).
+6. Registrar la reversión en auditoría y bitácora con fecha, motivo
+   y actor DG.
+
+C. QUÉ NO SE REVIERTE CON ESTE PROCEDIMIENTO
+----------------------------------------------
+- Los pagos, comisiones, liquidaciones y recibos ya emitidos quedan
+  eliminados con el esquema: si DG necesita conservarlos, exportarlos
+  antes de revertir (pg_dump del esquema partners).
+- Las cuentas de Supabase Auth de los asociados no se eliminan: se
+  gestionan desde Auth; al revertir, sus filas en asociados
+  desaparecen con el esquema y quedan sin perfil de asociado.
+- La auditoría (tabla partners.auditoria) se elimina con el esquema:
+  exportarla antes si DG la necesita como evidencia.
+- Los secretos (clave AES) no se borran con la base: revocarlos aparte.
+- Reversión solo del limitador (sin tocar el resto de la capa): borrar
+  las funciones partners.consumir_limite y partners.consumir_limites
+  y la tabla partners.limite_intentos, y desplegar de nuevo las Edge
+  Functions de PARTNERS-03. El candidato PARTNERS-03 sigue siendo el
+  punto de retorno del limitador (ver DESPLIEGUE-LIMITE.txt).

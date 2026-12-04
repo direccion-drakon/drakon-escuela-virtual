@@ -1,0 +1,2 @@
+L-SQL-11 concurrencia: 15 llamadas en paralelo, permitidos=10 denegados=5 filas=10 (esperado 10, 5, 10)
+PASA L-SQL-11 concurrencia: exactamente 10 permitidos de 15 en paralelo

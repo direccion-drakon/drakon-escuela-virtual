@@ -1,0 +1,3 @@
+psql:sql/02b-proteger-estado.sql:47: NOTICE:  trigger "asociados_proteger_trg" for relation "partners.asociados" does not exist, skipping
+psql:sql/02b-proteger-estado.sql:71: NOTICE:  trigger "notificaciones_proteger_trg" for relation "partners.notificaciones" does not exist, skipping
+psql:sql/02b-proteger-estado.sql:78: NOTICE:  Proteccion de estado OK: triggers en asociados y notificaciones.
