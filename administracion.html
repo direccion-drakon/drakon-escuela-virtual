@@ -179,7 +179,6 @@ footer {
 <nav>
   <a href="index.html">Inicio</a>
   <a href="aula.html">Aula virtual</a>
-  <a href="aula.html">Módulos</a>
   <a href="contenidos.html">Contenidos</a>
 </nav>
 
@@ -354,6 +353,7 @@ footer {
 <section class="card" id="panelPartners">
   <h2>DRAKON PARTNERS - Dirección General</h2>
   <p>Gestión de asociados, preinscripciones, pagos, liquidaciones y campañas. Toda acción queda en auditoría.</p>
+  <p><a class="btn" href="partners.html">Abrir el Portal de Asociados</a></p>
 
   <h3>Registrar asociado</h3>
   <form id="formRegistrarAsociado">
@@ -464,6 +464,11 @@ footer {
   <p>Registro SEP-CONOCER: CE0059-OC181-25</p>
 </footer>
 
+<!-- OT-DT-PARTNERS-07 Frente B: la configuración de Supabase por entorno
+     (config-entorno.js) se carga ANTES de supabase-js y fija los globales
+     window.DRAKON_SUPABASE_URL y window.DRAKON_SUPABASE_ANON_KEY. Sin
+     ella, administracion.html no crea cliente ni conecta a nada. -->
+<script src="config-entorno.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <!-- FRENTE 3 (P-17): reserva local si el CDN falla. La copia local
      (supabase-js.min.js, misma versión 2.119.2) se carga de forma
@@ -483,19 +488,63 @@ if (!window.supabase) {
 
 <script>
 
-const cliente = window.supabase.createClient(
-  'https://dhfhkmkzceeclyfostde.supabase.co',
-  'sb_publishable_Hp8fx6O2olyG7Dn1qljXYQ_yeUynZMN'
-);
-
-// OT-DT-PARTNERS-05 Frente B (2026-12-04, rama integracion/partners-04):
-// cliente del esquema partners para el fragmento DG (panelPartners).
-const esquemaPartners = cliente.schema('partners');
-
-// TAREA 01.8, punto 3: descarga privada por Edge Function. La URL se
-// deriva del cliente Supabase; nunca se construye una URL firmada.
-const URL_DESCARGAR_TRABAJO =
-  cliente.supabaseUrl + '/functions/v1/descargar-trabajo';
+// OT-DT-PARTNERS-07 Frente B (2026-12-04, rama integracion/partners-04):
+// P-01 y P-02. La URL y la clave publicable de Supabase las fija
+// config-entorno.js por entorno (ver config-entorno-LEEME.txt). Este
+// archivo NUNCA hardcodea el endpoint de producción ni ninguna clave:
+// sin configuración válida NO se crea cliente y NO se conecta a nada.
+// Los valores de cada entorno siguen como MARCADORES hasta que DT los
+// defina al desplegar; mientras tanto el panel muestra el error de
+// configuración incompleta y el fragmento DG queda desactivado por su
+// guarda existente (typeof esquemaPartners === 'undefined').
+// La inicialización es GUARDADA, como en partners.html (Frente A):
+// antes, un createClient con valores fijos conectaba a producción en
+// cuanto se cargaba la página, sin selección de entorno ni guarda.
+// === FRENTE B OT-DT-PARTNERS-07: INICIO (extraíble para pruebas) ===
+let cliente = null;
+let esquemaPartners;
+let URL_DESCARGAR_TRABAJO = '';
+let errorConfigAdmin = '';
+let supabaseListo = false;
+function iniciarSupabaseAdmin() {
+  if (window.DRAKON_SUPABASE_CONFIG_ERROR) {
+    errorConfigAdmin = String(window.DRAKON_SUPABASE_CONFIG_ERROR);
+    return false;
+  }
+  if (!window.supabase) {
+    errorConfigAdmin = 'No se pudo cargar la plataforma, revisa tu conexión e inténtalo de nuevo.';
+    return false;
+  }
+  if (typeof window.supabase.createClient !== 'function') {
+    errorConfigAdmin = 'No se pudo cargar la plataforma, revisa tu conexión e inténtalo de nuevo.';
+    return false;
+  }
+  var url = window.DRAKON_SUPABASE_URL ? window.DRAKON_SUPABASE_URL : '';
+  var clave = window.DRAKON_SUPABASE_ANON_KEY ? window.DRAKON_SUPABASE_ANON_KEY : '';
+  if (!url) {
+    errorConfigAdmin = 'Falta la configuración de Supabase para este entorno. Avisa a Dirección Técnica.';
+    return false;
+  }
+  if (!clave) {
+    errorConfigAdmin = 'Falta la configuración de Supabase para este entorno. Avisa a Dirección Técnica.';
+    return false;
+  }
+  try {
+    cliente = window.supabase.createClient(url, clave);
+  } catch (err) {
+    console.error(err);
+    errorConfigAdmin = 'No se pudo iniciar la administración. Inténtalo de nuevo.';
+    return false;
+  }
+  esquemaPartners = cliente.schema('partners');
+  // TAREA 01.8, punto 3: descarga privada por Edge Function. La URL se
+  // deriva del cliente Supabase; nunca se construye una URL firmada.
+  URL_DESCARGAR_TRABAJO =
+    cliente.supabaseUrl + '/functions/v1/descargar-trabajo';
+  return true;
+}
+supabaseListo = iniciarSupabaseAdmin();
+// === FRENTE B OT-DT-PARTNERS-07: FIN ===
 
 const panel = document.getElementById('panel');
 const estado = document.getElementById('estado');
@@ -531,6 +580,14 @@ function limpiarPanel() {
 }
 
 async function verificarAdministrador() {
+
+  // OT-DT-PARTNERS-07 Frente B (P-01 y P-02): sin cliente no hay sesión
+  // que verificar. Todas las cargas pasan por aquí, así que este guarda
+  // cubre panel, inscripciones, progreso y cambio de estado.
+  if (!cliente) {
+    estado.textContent = 'No se pudo configurar la administración: ' + errorConfigAdmin + ' Avisa a Dirección Técnica.';
+    return false;
+  }
 
   const { data, error } = await cliente.auth.getUser();
 
@@ -1199,6 +1256,9 @@ salir.addEventListener('click', async () => {
 
   if (ocupado) return;
 
+  // OT-DT-PARTNERS-07 Frente B: sin cliente no hay sesión que cerrar.
+  if (!cliente) return;
+
   ocupado = true;
   revision++;
   limpiarPanel();
@@ -1222,22 +1282,31 @@ salir.addEventListener('click', async () => {
   }
 });
 
-cliente.auth.onAuthStateChange((evento) => {
+// OT-DT-PARTNERS-07 Frente B (P-01 y P-02): sin configuración válida no
+// se suscribe a auth ni se carga nada. El error queda visible en #estado
+// y el panel permanece oculto; nunca se queda el viejo
+// "Verificando acceso administrativo..." sin salida.
+if (supabaseListo) {
+  cliente.auth.onAuthStateChange((evento) => {
 
-  if (evento === 'SIGNED_OUT') {
+    if (evento === 'SIGNED_OUT') {
 
-    revision++;
-    limpiarPanel();
-    salir.hidden = true;
-    estado.textContent = 'Sesión cerrada.';
+      revision++;
+      limpiarPanel();
+      salir.hidden = true;
+      estado.textContent = 'Sesión cerrada.';
 
-  }
+    }
 
-});
+  });
 
-cargarAlumnos();
-cargarInscripciones();
-cargarProgreso();
+  cargarAlumnos();
+  cargarInscripciones();
+  cargarProgreso();
+} else {
+  estado.textContent = 'No se pudo configurar la administración: ' + errorConfigAdmin + ' Avisa a Dirección Técnica.';
+  panel.hidden = true;
+}
 
 document.getElementById('actualizarInscripciones').addEventListener('click', cargarInscripciones);
 document.getElementById('actualizarProgreso').addEventListener('click', cargarProgreso);
@@ -1427,7 +1496,24 @@ async function cambiarEstadoInscripcion(id, nuevoEstado) {
 // administracion.html (misma URL y clave anónima) apuntando al esquema
 // partners. Las funciones rpc usan esquemaPartners.rpc como en partners.html.
 (function () {
-  if (typeof esquemaPartners === 'undefined') return;
+  // OT-DT-PARTNERS-06 Frente A: antes, si esquemaPartners no estaba
+  // definido, este bloque terminaba en silencio y los formularios de DG
+  // quedaban sin manejador: al enviarlos el navegador hacía un envío
+  // nativo (recarga de página, sin acción). Ahora se muestra un aviso
+  // visible y se desactivan los controles del panel de asociados.
+  if (typeof esquemaPartners === 'undefined') {
+    var seccion = document.getElementById('panelPartners');
+    if (seccion) {
+      var aviso = document.createElement('p');
+      aviso.className = 'mensaje error';
+      aviso.setAttribute('role', 'alert');
+      aviso.textContent = 'El panel de asociados no está disponible: falta la conexión con el esquema partners. Avisa a Dirección Técnica.';
+      seccion.insertBefore(aviso, seccion.firstChild);
+      var controles = seccion.querySelectorAll('input, select, textarea, button');
+      for (var i = 0; i < controles.length; i++) controles[i].disabled = true;
+    }
+    return;
+  }
   function rpc(nombre, parametros) {
     return esquemaPartners.rpc(nombre, parametros || {}).then(function (respuesta) {
       if (respuesta.error) throw new Error(respuesta.error.message);
@@ -1439,8 +1525,11 @@ async function cambiarEstadoInscripcion(id, nuevoEstado) {
     if (!form) return;
     form.addEventListener('submit', async function (evento) {
       evento.preventDefault();
+      // OT-DT-PARTNERS-06 Frente A: el error ya no se muestra en crudo
+      // (alert con err.message exponía detalles internos de PostgREST/JWT).
+      // Mensaje genérico al usuario; el detalle queda en la consola.
       try { await accion(new FormData(form)); alert('Hecho.'); }
-      catch (err) { alert('Error: ' + err.message); }
+      catch (err) { console.error(err); alert('No se pudo completar la acción. Revisa tu sesión e inténtalo de nuevo.'); }
     });
   }
   conectar('formRegistrarAsociado', function (d) {
@@ -1483,7 +1572,7 @@ async function cambiarEstadoInscripcion(id, nuevoEstado) {
     try {
       var datos = await rpc('indicadores_direccion');
       document.getElementById('dgIndicadoresSalida').textContent = JSON.stringify(datos, null, 2);
-    } catch (err) { alert('Error: ' + err.message); }
+    } catch (err) { console.error(err); alert('No se pudieron cargar los indicadores. Revisa tu sesión e inténtalo de nuevo.'); }
   });
 })();
 </script>
