@@ -1,0 +1,2 @@
+# Integración QR
+Adaptador de servidor para emisión y reimpresión autorizadas. Requiere transacción serializable, unicidad por folio y hash, cifrado autenticado con clave de servidor y folio como contexto, generador QR local sin red, sesión real y endpoint HTTPS. No desplegar hasta acreditar todos los adaptadores. No almacenar token en texto claro.
