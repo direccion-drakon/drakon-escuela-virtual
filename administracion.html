@@ -181,6 +181,7 @@ footer {
   <a href="aula.html">Aula virtual</a>
   <a href="aula.html">Módulos</a>
   <a href="contenidos.html">Contenidos</a>
+  <a href="partners.html">Partners</a>
 </nav>
 
   <button id="salir" hidden>
@@ -336,6 +337,275 @@ footer {
     <div id="listaProgreso" class="tabla-scroll"></div>
     <div id="detalleProgreso" class="tabla-scroll"></div>
 
+    <h2>DRAKON Partners</h2>
+    <p class="notice">Gestión de asociados, preinscripciones, finanzas y campañas. Solo Dirección General. Los importes se muestran en pesos mexicanos (MXN); el servidor guarda centavos enteros y la página convierte en ambos sentidos.</p>
+
+    <div id="avisoPartnersNoDG" class="card" hidden>
+      <p>DRAKON Partners solo lo administra Dirección General.</p>
+    </div>
+
+    <div id="seccionPartners" hidden>
+
+      <div class="card">
+        <h3>Indicadores de dirección</h3>
+        <div class="grid">
+          <div class="card"><div class="numero" id="ptIndExigible">$0.00</div>Exigible total</div>
+          <div class="card"><div class="numero" id="ptIndIngresos">$0.00</div>Ingresos confirmados</div>
+          <div class="card"><div class="numero" id="ptIndSaldo">$0.00</div>Saldo por cubrir</div>
+          <div class="card"><div class="numero" id="ptIndComGen">$0.00</div>Comisiones generadas</div>
+          <div class="card"><div class="numero" id="ptIndComPag">$0.00</div>Comisiones pagadas</div>
+          <div class="card"><div class="numero" id="ptIndLiqPag">$0.00</div>Liquidaciones pagadas</div>
+          <div class="card"><div class="numero" id="ptIndLiqAut">$0.00</div>Liquidaciones autorizadas</div>
+        </div>
+        <button id="ptActualizarIndicadores" type="button">Actualizar indicadores</button>
+        <h3>Por asociado</h3>
+        <div id="ptPorAsociado" class="tabla-scroll"></div>
+        <h3>Por sede</h3>
+        <div id="ptPorSede" class="tabla-scroll"></div>
+        <p id="ptMensajeIndicadores" role="status"></p>
+      </div>
+
+      <div class="card">
+        <h3>Asociados</h3>
+        <input type="search" id="ptBuscarAsociado" aria-label="Buscar asociados" placeholder="Buscar por nombre, correo o código">
+        <select class="filtro" id="ptFiltroEstadoAsociado">
+          <option value="">Todos los estados</option>
+          <option value="pendiente">Pendiente</option>
+          <option value="en_revision">En revisión</option>
+          <option value="contrato_pendiente">Contrato pendiente</option>
+          <option value="activo">Activo</option>
+          <option value="suspendido">Suspendido</option>
+          <option value="baja_voluntaria">Baja voluntaria</option>
+          <option value="baja_administrativa">Baja administrativa</option>
+        </select>
+        <button id="ptActualizarAsociados" type="button">Actualizar asociados</button>
+        <button id="ptMostrarRegistroAsociado" type="button">+ Registrar asociado</button>
+        <div id="ptFormRegistroAsociado" hidden>
+          <h3>Registrar asociado</h3>
+          <form id="ptFormAsociado">
+            <label for="ptTipoAsociado">Tipo</label>
+            <select class="filtro" id="ptTipoAsociado" required>
+              <option value="persona">Persona</option>
+              <option value="negocio">Negocio</option>
+            </select>
+            <label for="ptNombreAsociado">Nombre completo</label>
+            <input id="ptNombreAsociado" type="text" minlength="3" maxlength="150" required>
+            <label for="ptRepresentante">Representante (obligatorio si es negocio)</label>
+            <input id="ptRepresentante" type="text" maxlength="150">
+            <label for="ptTelefonoAsociado">Teléfono (10 dígitos)</label>
+            <input id="ptTelefonoAsociado" type="tel" required pattern="[0-9]{10}" inputmode="numeric">
+            <label for="ptCorreoAsociado">Correo</label>
+            <input id="ptCorreoAsociado" type="email" maxlength="254" required>
+            <label for="ptDomicilioAsociado">Domicilio</label>
+            <input id="ptDomicilioAsociado" type="text" maxlength="300">
+            <label for="ptSedeAsociado">Sede de referencia</label>
+            <select class="filtro" id="ptSedeAsociado" required>
+              <option value="Apatzingan">Apatzingán</option>
+              <option value="Buenavista">Buenavista</option>
+              <option value="Tepalcatepec">Tepalcatepec</option>
+            </select>
+            <label for="ptBanco">Banco (datos de liquidación)</label>
+            <input id="ptBanco" type="text" maxlength="100">
+            <label for="ptCuenta">Cuenta o CLABE (datos de liquidación)</label>
+            <input id="ptCuenta" type="text" maxlength="100">
+            <button type="submit" id="ptGuardarAsociado">Registrar asociado</button>
+            <button type="button" id="ptCancelarAsociado">Cancelar</button>
+          </form>
+          <p id="ptMensajeAsociado" role="status"></p>
+        </div>
+        <div id="ptListaAsociados"></div>
+      </div>
+
+      <div class="card">
+        <h3>Preinscripciones</h3>
+        <input type="search" id="ptBuscarPre" aria-label="Buscar preinscripciones" placeholder="Buscar por folio, nombre o correo">
+        <select class="filtro" id="ptFiltroSedePre">
+          <option value="">Todas las sedes</option>
+          <option value="Apatzingan">Apatzingán</option>
+          <option value="Buenavista">Buenavista</option>
+          <option value="Tepalcatepec">Tepalcatepec</option>
+        </select>
+        <select class="filtro" id="ptFiltroEstadoPre">
+          <option value="">Todos los estados</option>
+          <option value="pendiente">Pendiente</option>
+          <option value="aceptada">Aceptada</option>
+          <option value="rechazada">Rechazada</option>
+          <option value="vencida">Vencida</option>
+          <option value="cancelada">Cancelada</option>
+        </select>
+        <button id="ptActualizarPre" type="button">Actualizar preinscripciones</button>
+        <div id="ptListaPre" class="tabla-scroll"></div>
+        <h3>Aceptar preinscripción</h3>
+        <p class="notice">La aceptación crea las obligaciones: $400 MXN de inscripción y $1,400 MXN por mensualidad, según la duración. La inscripción escolar formal ya debe existir (pre-registro o inscrito, sin obligaciones previas).</p>
+        <form id="ptFormAceptar">
+          <label for="ptFolioAceptar">Folio de la preinscripción</label>
+          <input id="ptFolioAceptar" type="text" required>
+          <label for="ptInscripcionAceptar">Inscripción escolar</label>
+          <select class="filtro" id="ptInscripcionAceptar" required></select>
+          <label for="ptDuracionAceptar">Duración (meses)</label>
+          <select class="filtro" id="ptDuracionAceptar" required>
+            <option value="6">6 meses</option>
+            <option value="7">7 meses</option>
+            <option value="8">8 meses</option>
+          </select>
+          <label for="ptVenceInscripcion">Vencimiento de la inscripción (AAAA-MM-DD)</label>
+          <input id="ptVenceInscripcion" type="date" required>
+          <label for="ptVenceMensualidades">Vencimientos de mensualidades (una fecha por línea, AAAA-MM-DD)</label>
+          <textarea id="ptVenceMensualidades" rows="4" required style="width:100%;padding:10px;border-radius:8px;border:1px solid #66552c;background:#0d0d0d;color:white;"></textarea>
+          <button type="button" id="ptSugerirVencimientos">Sugerir vencimientos</button>
+          <button type="submit" id="ptGuardarAceptar">Aceptar preinscripción</button>
+        </form>
+        <p id="ptMensajeAceptar" role="status"></p>
+        <h3>Rechazar preinscripción</h3>
+        <form id="ptFormRechazar">
+          <label for="ptFolioRechazar">Folio de la preinscripción</label>
+          <input id="ptFolioRechazar" type="text" required>
+          <label for="ptMotivoRechazo">Motivo (obligatorio)</label>
+          <input id="ptMotivoRechazo" type="text" required>
+          <button type="submit" id="ptGuardarRechazar">Rechazar preinscripción</button>
+        </form>
+        <p id="ptMensajeRechazar" role="status"></p>
+      </div>
+
+      <div class="card">
+        <h3>Obligaciones y pagos</h3>
+        <select class="filtro" id="ptFiltroTipoObl">
+          <option value="">Todos los tipos</option>
+          <option value="inscripcion">Inscripción</option>
+          <option value="mensualidad">Mensualidad</option>
+        </select>
+        <select class="filtro" id="ptFiltroEstadoObl">
+          <option value="">Todos los estados</option>
+          <option value="pendiente">Pendiente</option>
+          <option value="parcial">Parcial</option>
+          <option value="liquidada">Liquidada</option>
+          <option value="cancelada">Cancelada</option>
+        </select>
+        <button id="ptActualizarObl" type="button">Actualizar obligaciones</button>
+        <div id="ptListaObl" class="tabla-scroll"></div>
+        <h3>Confirmar pago</h3>
+        <p class="notice">El pago se confirma una sola vez por obligación: la clave de idempotencia se genera automáticamente y repetir la misma confirmación devuelve el mismo pago sin duplicarlo.</p>
+        <form id="ptFormPago">
+          <label for="ptObligacionPago">Obligación</label>
+          <select class="filtro" id="ptObligacionPago" required></select>
+          <label for="ptImportePago">Importe (MXN)</label>
+          <input id="ptImportePago" type="number" min="0.01" step="0.01" required>
+          <label for="ptReferenciaPago">Referencia externa (opcional)</label>
+          <input id="ptReferenciaPago" type="text" maxlength="200">
+          <button type="submit" id="ptGuardarPago">Confirmar pago</button>
+        </form>
+        <p id="ptMensajePago" role="status"></p>
+      </div>
+
+      <div class="card">
+        <h3>Comisiones</h3>
+        <button id="ptActualizarCom" type="button">Actualizar comisiones</button>
+        <div id="ptListaCom" class="tabla-scroll"></div>
+        <h3>Registrar ajuste de comisión</h3>
+        <p class="notice">Monto con signo: positivo para ajuste, negativo para devolución. La devolución no puede superar el saldo disponible.</p>
+        <form id="ptFormAjuste">
+          <label for="ptComisionAjuste">Comisión</label>
+          <select class="filtro" id="ptComisionAjuste" required></select>
+          <label for="ptTipoAjuste">Tipo</label>
+          <select class="filtro" id="ptTipoAjuste" required>
+            <option value="ajuste">Ajuste</option>
+            <option value="devolucion">Devolución</option>
+          </select>
+          <label for="ptMontoAjuste">Monto (MXN, con signo)</label>
+          <input id="ptMontoAjuste" type="number" step="0.01" required>
+          <label for="ptMotivoAjuste">Motivo (obligatorio)</label>
+          <input id="ptMotivoAjuste" type="text" required>
+          <button type="submit" id="ptGuardarAjuste">Registrar ajuste</button>
+        </form>
+        <p id="ptMensajeAjuste" role="status"></p>
+        <h3>Ajustes pendientes</h3>
+        <div id="ptListaAjustes" class="tabla-scroll"></div>
+      </div>
+
+      <div class="card">
+        <h3>Periodos de liquidación</h3>
+        <button id="ptActualizarPeriodos" type="button">Actualizar periodos</button>
+        <div id="ptListaPeriodos" class="tabla-scroll"></div>
+        <p class="notice">El cierre de un periodo abierto (a "en conciliación") lo ejecuta una tarea programada con la clave de servicio; el panel avanza los estados siguientes. Si el botón de cierre responde que falta el permiso, Dirección Técnica debe aplicar la concesión del paquete 23.</p>
+        <h3>Preparar liquidación</h3>
+        <form id="ptFormLiquidacion">
+          <label for="ptAsociadoLiquidacion">Asociado</label>
+          <select class="filtro" id="ptAsociadoLiquidacion" required></select>
+          <label for="ptPeriodoLiquidacion">Periodo (AAAA-MM)</label>
+          <input id="ptPeriodoLiquidacion" type="text" required pattern="[0-9]{4}-(0[1-9]|1[0-2])" placeholder="2026-12">
+          <button type="button" id="ptCargarComisionesLiq">Cargar comisiones del periodo</button>
+          <div id="ptComisionesLiq"></div>
+          <button type="submit" id="ptGuardarLiquidacion">Preparar liquidación</button>
+        </form>
+        <p id="ptMensajeLiquidacion" role="status"></p>
+        <h3>Liquidaciones</h3>
+        <button id="ptActualizarLiq" type="button">Actualizar liquidaciones</button>
+        <div id="ptListaLiq" class="tabla-scroll"></div>
+      </div>
+
+      <div class="card">
+        <h3>Recibos</h3>
+        <button id="ptActualizarRecibos" type="button">Actualizar recibos</button>
+        <div id="ptListaRecibos" class="tabla-scroll"></div>
+        <p class="notice">El token de verificación de un recibo lo genera la función del recibo imprimible (EF-02) y se muestra en el recibo del asociado. Para verificar un recibo, abre la página de verificación y escribe el token.</p>
+        <p><a class="btn" href="verificar-recibo.html">Verificar un recibo</a></p>
+      </div>
+
+      <div class="card">
+        <h3>Campañas de publicidad</h3>
+        <form id="ptFormCampana">
+          <label for="ptTipoCampana">Tipo</label>
+          <select class="filtro" id="ptTipoCampana" required>
+            <option value="curso">Curso</option>
+            <option value="certificacion">Certificación</option>
+          </select>
+          <label for="ptTituloCampana">Título</label>
+          <input id="ptTituloCampana" type="text" maxlength="200" required>
+          <label for="ptTextoCampana">Texto</label>
+          <textarea id="ptTextoCampana" rows="3" required style="width:100%;padding:10px;border-radius:8px;border:1px solid #66552c;background:#0d0d0d;color:white;"></textarea>
+          <label for="ptPrecioCampana">Precio (MXN, opcional)</label>
+          <input id="ptPrecioCampana" type="number" min="0" step="0.01">
+          <label>Formatos</label>
+          <p>
+            <label><input type="checkbox" class="ptFormatoCampana" value="cuadrado" checked style="width:auto;"> Cuadrado</label>
+            <label><input type="checkbox" class="ptFormatoCampana" value="historia" style="width:auto;"> Historia</label>
+            <label><input type="checkbox" class="ptFormatoCampana" value="vertical" style="width:auto;"> Vertical</label>
+          </p>
+          <label for="ptVigenciaDesde">Vigencia desde</label>
+          <input id="ptVigenciaDesde" type="date">
+          <label for="ptVigenciaHasta">Vigencia hasta</label>
+          <input id="ptVigenciaHasta" type="date">
+          <p><label><input type="checkbox" id="ptAutorizacionCertificacion" style="width:auto;"> Autorización de certificación (solo para campañas de certificación)</label></p>
+          <button type="submit" id="ptGuardarCampana">Crear campaña</button>
+        </form>
+        <p id="ptMensajeCampana" role="status"></p>
+        <button id="ptActualizarCampanas" type="button">Actualizar campañas</button>
+        <div id="ptListaCampanas"></div>
+      </div>
+
+      <div class="card">
+        <h3>Auditoría de Partners</h3>
+        <select class="filtro" id="ptFiltroTablaAud">
+          <option value="">Todas las tablas</option>
+          <option value="asociados">Asociados</option>
+          <option value="preinscripciones">Preinscripciones</option>
+          <option value="obligaciones">Obligaciones</option>
+          <option value="pagos">Pagos</option>
+          <option value="comisiones">Comisiones</option>
+          <option value="liquidaciones">Liquidaciones</option>
+          <option value="recibos">Recibos</option>
+          <option value="campanas">Campañas</option>
+          <option value="contratos_asociado">Contratos</option>
+          <option value="credenciales_asociado">Credenciales</option>
+        </select>
+        <label for="ptFechaAud">Desde la fecha</label>
+        <input id="ptFechaAud" type="date">
+        <button id="ptActualizarAud" type="button">Actualizar auditoría</button>
+        <div id="ptListaAud" class="tabla-scroll"></div>
+      </div>
+
+    </div>
+
   </div>
 
 </main>
@@ -346,6 +616,11 @@ footer {
   <p>Registro SEP-CONOCER: CE0059-OC181-25</p>
 </footer>
 
+<!-- OT-DT-PARTNERS-24 Frente G: la configuración de Supabase por entorno
+     (config-entorno.js) se carga ANTES de supabase-js y fija los globales
+     window.DRAKON_SUPABASE_URL / window.DRAKON_SUPABASE_ANON_KEY. Antes, la
+     URL y la clave publicable estaban escritas en este archivo. -->
+<script src="config-entorno.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <!-- FRENTE 3 (P-17): reserva local si el CDN falla. La copia local
      (supabase-js.min.js, misma versión 2.119.2) se carga de forma
@@ -365,15 +640,43 @@ if (!window.supabase) {
 
 <script>
 
-const cliente = window.supabase.createClient(
-  'https://dhfhkmkzceeclyfostde.supabase.co',
-  'sb_publishable_Hp8fx6O2olyG7Dn1qljXYQ_yeUynZMN'
-);
+// OT-DT-PARTNERS-24 Frente G: el cliente se crea en iniciarAdmin() con la
+// configuración por entorno (config-entorno.js). Sin configuración válida,
+// sin la librería o con error, se muestra el error visible y NO se conecta
+// a nada (mismo patrón guardado que partners.html).
+let cliente = null;
+let esquemaPartners = null;
 
 // TAREA 01.8, punto 3: descarga privada por Edge Function. La URL se
 // deriva del cliente Supabase; nunca se construye una URL firmada.
-const URL_DESCARGAR_TRABAJO =
-  cliente.supabaseUrl + '/functions/v1/descargar-trabajo';
+let URL_DESCARGAR_TRABAJO = '';
+
+function iniciarAdmin() {
+  if (window.DRAKON_SUPABASE_CONFIG_ERROR) {
+    estado.textContent = 'No se pudo configurar el panel: ' + window.DRAKON_SUPABASE_CONFIG_ERROR;
+    return false;
+  }
+  if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+    estado.textContent = 'No se pudo cargar la plataforma, revisa tu conexión e inténtalo de nuevo.';
+    return false;
+  }
+  const url = window.DRAKON_SUPABASE_URL || '';
+  const clave = window.DRAKON_SUPABASE_ANON_KEY || '';
+  if (!url || !clave) {
+    estado.textContent = 'Falta la configuración de Supabase para este entorno. Avisa a Dirección Técnica.';
+    return false;
+  }
+  try {
+    cliente = window.supabase.createClient(url, clave);
+  } catch (err) {
+    console.error(err);
+    estado.textContent = 'No se pudo iniciar el panel. Inténtalo de nuevo.';
+    return false;
+  }
+  esquemaPartners = cliente.schema('partners');
+  URL_DESCARGAR_TRABAJO = cliente.supabaseUrl + '/functions/v1/descargar-trabajo';
+  return true;
+}
 
 const panel = document.getElementById('panel');
 const estado = document.getElementById('estado');
@@ -1100,7 +1403,7 @@ salir.addEventListener('click', async () => {
   }
 });
 
-cliente.auth.onAuthStateChange((evento) => {
+if (cliente) { cliente.auth.onAuthStateChange((evento) => {
 
   if (evento === 'SIGNED_OUT') {
 
@@ -1111,11 +1414,14 @@ cliente.auth.onAuthStateChange((evento) => {
 
   }
 
-});
+}); }
 
-cargarAlumnos();
-cargarInscripciones();
-cargarProgreso();
+if (iniciarAdmin()) {
+  cargarAlumnos();
+  cargarInscripciones();
+  cargarProgreso();
+  cargarPartners();
+}
 
 document.getElementById('actualizarInscripciones').addEventListener('click', cargarInscripciones);
 document.getElementById('actualizarProgreso').addEventListener('click', cargarProgreso);
@@ -1297,6 +1603,1617 @@ async function cambiarEstadoInscripcion(id, nuevoEstado) {
   mensaje.textContent = 'Inscripción marcada como «' + nuevoEstado + '».';
   cargarInscripciones();
 }
+
+// ============================================================================
+// DRAKON PARTNERS — SECCION ADMINISTRATIVA (OT-DT-PARTNERS-24, Frentes B, C, E)
+// Solo Dirección General (es_dg). Usa las 44 funciones existentes del
+// esquema partners y lecturas directas con las políticas dg_. Los importes
+// se muestran en pesos MXN; al servidor se envían centavos enteros.
+// Ninguna decisión de autorización se toma solo en el navegador: cada RPC
+// valida es_dg() o el estado del asociado en el servidor, y cada lectura
+// pasa por RLS. Este archivo no lleva secretos: la única clave es la
+// publicable de config-entorno.js (pública por diseño).
+// NOTAS DE SERVIDOR VERIFICADAS EN PRODUCCION (2026-12-05, solo lectura):
+// - saldo_obligacion y saldo_comision_disponible NO tienen permiso EXECUTE
+//   para el rol autenticado (migración 10). Los saldos se calculan en el
+//   navegador a partir de las lecturas directas (pagos, ajustes, partidas).
+// - cerrar_periodo tampoco tiene EXECUTE para autenticado (migración 10);
+//   su botón muestra el motivo y la vía (paquete 23 para DT).
+// - verificar_credencial_asociado tampoco tiene EXECUTE para autenticado
+//   (migración 15); su verificación muestra el motivo y la vía (paquete 23).
+// ============================================================================
+
+function ptPesos(centavos) {
+  const valor = Number(centavos) || 0;
+  return (valor / 100).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+}
+function ptCentavos(pesos) {
+  return Math.round((Number(pesos) || 0) * 100);
+}
+function ptFechaCorta(valor) {
+  if (!valor) return '';
+  const fecha = new Date(valor);
+  if (isNaN(fecha.getTime())) return String(valor);
+  return fecha.toLocaleDateString('es-MX');
+}
+function ptFechaHora(valor) {
+  if (!valor) return '';
+  const fecha = new Date(valor);
+  if (isNaN(fecha.getTime())) return String(valor);
+  return fecha.toLocaleString('es-MX');
+}
+function ptHoyISO() {
+  const hoy = new Date();
+  return hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
+}
+function ptEsPermisoDenegado(err) {
+  const texto = String((err && err.message) || err || '');
+  return /42501|permission denied/i.test(texto);
+}
+function ptMensajeErrorServidor(err) {
+  if (ptEsPermisoDenegado(err)) return 'El servidor no permite esta operación con tu sesión (permiso denegado).';
+  if (err && err.message) return err.message;
+  return 'Error desconocido.';
+}
+
+async function ptRpc(nombre, parametros) {
+  const { data, error } = await esquemaPartners.rpc(nombre, parametros || {});
+  if (error) throw new Error(error.message || 'Error en ' + nombre);
+  return data;
+}
+
+function ptPonerMensaje(id, texto, esOk) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = texto;
+  el.className = esOk ? 'verde' : 'rojo';
+}
+
+function ptBotonOcupado(boton, textoOcupado) {
+  if (!boton) return function () {};
+  const textoOriginal = boton.textContent;
+  boton.disabled = true;
+  boton.textContent = textoOcupado || 'Cargando...';
+  return function () {
+    boton.disabled = false;
+    boton.textContent = textoOriginal;
+  };
+}
+
+function ptCelda(valor) {
+  const td = document.createElement('td');
+  td.textContent = valor === null || valor === undefined ? '' : String(valor);
+  return td;
+}
+function ptFila(celdas) {
+  const tr = document.createElement('tr');
+  for (const valor of celdas) tr.appendChild(ptCelda(valor));
+  return tr;
+}
+function ptTablaVacia(contenedor, texto) {
+  contenedor.replaceChildren();
+  contenedor.textContent = texto;
+}
+
+const PT_ESTADOS_ASOCIADO = {
+  pendiente: 'Pendiente',
+  en_revision: 'En revisión',
+  contrato_pendiente: 'Contrato pendiente',
+  activo: 'Activo',
+  suspendido: 'Suspendido',
+  baja_voluntaria: 'Baja voluntaria',
+  baja_administrativa: 'Baja administrativa'
+};
+const PT_TRANSICIONES_ASOCIADO = {
+  pendiente: ['en_revision', 'contrato_pendiente', 'activo', 'baja_administrativa'],
+  en_revision: ['contrato_pendiente', 'baja_administrativa'],
+  contrato_pendiente: ['activo', 'baja_administrativa'],
+  activo: ['suspendido', 'baja_voluntaria', 'baja_administrativa'],
+  suspendido: ['activo', 'baja_voluntaria', 'baja_administrativa'],
+  baja_voluntaria: [],
+  baja_administrativa: []
+};
+const PT_ETIQUETA_TRANSICION = {
+  en_revision: 'A revisión',
+  contrato_pendiente: 'A contrato',
+  activo: 'Activar',
+  suspendido: 'Suspender',
+  baja_voluntaria: 'Baja voluntaria',
+  baja_administrativa: 'Baja administrativa'
+};
+const PT_AVANCE_PERIODO = {
+  en_conciliacion: ['pendiente_de_autorizacion'],
+  pendiente_de_autorizacion: ['autorizado'],
+  autorizado: ['parcialmente_liquidado', 'liquidado'],
+  parcialmente_liquidado: ['liquidado'],
+  liquidado: ['cerrado']
+};
+const PT_ETIQUETA_PERIODO = {
+  pendiente_de_autorizacion: 'A pendiente de autorización',
+  autorizado: 'Autorizar',
+  parcialmente_liquidado: 'A parcialmente liquidado',
+  liquidado: 'Liquidar',
+  cerrado: 'Cerrar'
+};
+
+let ptAsociados = [];
+let ptInscripcionesEscolares = [];
+let ptObligaciones = [];
+let ptPagos = [];
+let ptComisiones = [];
+let ptAjustes = [];
+let ptPartidas = [];
+let ptLiquidaciones = [];
+let ptPeriodos = [];
+let ptRecibos = [];
+let ptCampanas = [];
+
+function ptMapaAsociados() {
+  const mapa = {};
+  for (const a of ptAsociados) mapa[a.id] = a;
+  return mapa;
+}
+function ptMapaInscripciones() {
+  const mapa = {};
+  for (const i of ptInscripcionesEscolares) mapa[i.id] = i;
+  return mapa;
+}
+
+// Saldo de una obligación: exigible menos pagos registrados o confirmados.
+// (La RPC saldo_obligacion no tiene EXECUTE para autenticado; se calcula
+// aquí con las lecturas directas, misma fórmula del servidor.)
+function ptSaldoObligacion(obligacionId, exigible) {
+  let pagado = 0;
+  for (const p of ptPagos) {
+    if (p.obligacion_id === obligacionId && (p.estado === 'registrado' || p.estado === 'confirmado')) pagado += Number(p.importe) || 0;
+  }
+  return (Number(exigible) || 0) - pagado;
+}
+// Saldo disponible de una comisión: monto + ajustes aplicados - partidas
+// comprometidas en liquidaciones no canceladas. (Misma fórmula del servidor;
+// la RPC saldo_comision_disponible no tiene EXECUTE para autenticado.)
+function ptSaldoComision(comisionId, monto) {
+  let saldo = Number(monto) || 0;
+  for (const a of ptAjustes) {
+    if (a.comision_id === comisionId && a.estado === 'aplicado') saldo += Number(a.monto) || 0;
+  }
+  const liqPorId = {};
+  for (const l of ptLiquidaciones) liqPorId[l.id] = l;
+  for (const p of ptPartidas) {
+    if (p.comision_id === comisionId) {
+      const liq = liqPorId[p.liquidacion_id];
+      if (!liq || liq.estado !== 'cancelada') saldo -= Number(p.monto) || 0;
+    }
+  }
+  return saldo;
+}
+
+async function cargarPartners() {
+  const seccion = document.getElementById('seccionPartners');
+  const aviso = document.getElementById('avisoPartnersNoDG');
+  let esDG = false;
+  try {
+    esDG = await ptRpc('es_dg');
+  } catch (err) {
+    console.error(err);
+    aviso.hidden = false;
+    aviso.textContent = 'No se pudo verificar si eres Dirección General: ' + ptMensajeErrorServidor(err);
+    return;
+  }
+  if (!esDG) {
+    seccion.hidden = true;
+    aviso.hidden = false;
+    aviso.textContent = 'DRAKON Partners solo lo administra Dirección General.';
+    return;
+  }
+  aviso.hidden = true;
+  seccion.hidden = false;
+  await ptCargarAsociados();
+  await Promise.allSettled([
+    ptCargarIndicadores(),
+    ptCargarPreinscripciones(),
+    ptCargarObligaciones(),
+    ptCargarComisiones(),
+    ptCargarPeriodos(),
+    ptCargarLiquidaciones(),
+    ptCargarRecibos(),
+    ptCargarCampanas(),
+    ptCargarAuditoria()
+  ]);
+  await ptCargarInscripcionesEscolares();
+}
+
+// ---- B-1. Indicadores de dirección ----
+async function ptCargarIndicadores() {
+  const liberar = ptBotonOcupado(document.getElementById('ptActualizarIndicadores'), 'Actualizando...');
+  try {
+    const ind = await ptRpc('indicadores_direccion');
+    if (!ind || ind.error) throw new Error(ind && ind.error ? ind.error : 'sin indicadores');
+    document.getElementById('ptIndExigible').textContent = ptPesos(ind.exigible_total);
+    document.getElementById('ptIndIngresos').textContent = ptPesos(ind.ingresos_confirmados);
+    document.getElementById('ptIndSaldo').textContent = ptPesos(ind.saldo_por_cubrir);
+    document.getElementById('ptIndComGen').textContent = ptPesos(ind.comisiones_generadas);
+    document.getElementById('ptIndComPag').textContent = ptPesos(ind.comisiones_pagadas);
+    document.getElementById('ptIndLiqPag').textContent = ptPesos(ind.liquidaciones_pagadas);
+    document.getElementById('ptIndLiqAut').textContent = ptPesos(ind.liquidaciones_autorizadas);
+    const porAsoc = document.getElementById('ptPorAsociado');
+    porAsoc.replaceChildren();
+    const filasAsoc = ind.por_asociado || [];
+    if (!filasAsoc.length) porAsoc.textContent = 'Sin asociados registrados.';
+    else {
+      const tabla = document.createElement('table');
+      tabla.appendChild(ptFila(['Asociado', 'Código', 'Referencias', 'Aceptados', 'Comisiones', 'Liquidado']));
+      for (const r of filasAsoc) tabla.appendChild(ptFila([r.nombre, r.codigo_publico, r.referencias, r.aceptados, ptPesos(r.comisiones), ptPesos(r.liquidado)]));
+      porAsoc.appendChild(tabla);
+    }
+    const porSede = document.getElementById('ptPorSede');
+    porSede.replaceChildren();
+    const filasSede = ind.por_sede || [];
+    if (!filasSede.length) porSede.textContent = 'Sin preinscripciones registradas.';
+    else {
+      const tabla = document.createElement('table');
+      tabla.appendChild(ptFila(['Sede', 'Referencias']));
+      for (const r of filasSede) tabla.appendChild(ptFila([r.sede, r.referencias]));
+      porSede.appendChild(tabla);
+    }
+    ptPonerMensaje('ptMensajeIndicadores', '', true);
+  } catch (err) {
+    console.error(err);
+    ptPonerMensaje('ptMensajeIndicadores', 'No fue posible cargar los indicadores: ' + ptMensajeErrorServidor(err), false);
+  } finally {
+    liberar();
+  }
+}
+
+// ---- B-2. Asociados ----
+async function ptCargarAsociados() {
+  const liberar = ptBotonOcupado(document.getElementById('ptActualizarAsociados'), 'Actualizando...');
+  try {
+    const { data, error } = await esquemaPartners.from('asociados')
+      .select('id,user_id,codigo_publico,tipo,nombre,representante,telefono,correo,domicilio,sede_referencia,telefono_publicidad,telefono_publicidad_validado,estado,datos_liquidacion,created_at')
+      .order('nombre');
+    if (error) throw error;
+    ptAsociados = data || [];
+    ptMostrarAsociados();
+  } catch (err) {
+    console.error(err);
+    ptTablaVacia(document.getElementById('ptListaAsociados'), 'No fue posible cargar los asociados: ' + ptMensajeErrorServidor(err));
+  } finally {
+    liberar();
+  }
+}
+
+function ptMostrarAsociados() {
+  const contenedor = document.getElementById('ptListaAsociados');
+  contenedor.replaceChildren();
+  const texto = (document.getElementById('ptBuscarAsociado').value || '').trim().toLowerCase();
+  const estadoFiltro = document.getElementById('ptFiltroEstadoAsociado').value;
+  const resultados = ptAsociados.filter(a => {
+    const porTexto = !texto ||
+      (a.nombre || '').toLowerCase().includes(texto) ||
+      (a.correo || '').toLowerCase().includes(texto) ||
+      (a.codigo_publico || '').toLowerCase().includes(texto);
+    const porEstado = !estadoFiltro || a.estado === estadoFiltro;
+    return porTexto && porEstado;
+  });
+  if (!resultados.length) {
+    contenedor.textContent = 'No se encontraron asociados.';
+    return;
+  }
+  for (const a of resultados) {
+    const tarjeta = document.createElement('div');
+    tarjeta.className = 'card';
+    const nombre = document.createElement('h3');
+    nombre.textContent = a.nombre || 'Asociado sin nombre';
+    const linea1 = document.createElement('p');
+    linea1.textContent = (a.codigo_publico || '') + ' · ' + (PT_ESTADOS_ASOCIADO[a.estado] || a.estado) + ' · ' + (a.tipo === 'negocio' ? 'Negocio' : 'Persona');
+    const linea2 = document.createElement('p');
+    linea2.textContent = (a.correo || '') + ' · ' + (a.telefono || '') + ' · ' + (a.sede_referencia || '');
+    const linea3 = document.createElement('p');
+    linea3.className = 'fecha';
+    linea3.textContent = 'Cuenta de acceso: ' + (a.user_id ? 'vinculada' : 'sin vincular') + (a.user_id ? ' (' + String(a.user_id).slice(0, 8) + '…)' : '');
+    tarjeta.append(nombre, linea1, linea2, linea3);
+    const botonDetalle = document.createElement('button');
+    botonDetalle.type = 'button';
+    botonDetalle.className = 'btn-chico';
+    botonDetalle.textContent = 'Ver detalle';
+    const detalle = document.createElement('div');
+    detalle.hidden = true;
+    botonDetalle.addEventListener('click', () => {
+      if (detalle.hidden && !detalle.dataset.cargado) {
+        detalle.dataset.cargado = '1';
+        ptDetalleAsociado(a, detalle);
+      }
+      detalle.hidden = !detalle.hidden;
+      botonDetalle.textContent = detalle.hidden ? 'Ver detalle' : 'Ocultar detalle';
+    });
+    tarjeta.append(botonDetalle, detalle);
+    contenedor.appendChild(tarjeta);
+  }
+}
+
+function ptDetalleAsociado(a, detalle) {
+  // Edición de datos autorizados.
+  const tituloEditar = document.createElement('h3');
+  tituloEditar.textContent = 'Editar datos autorizados';
+  const formEditar = document.createElement('form');
+  const campos = [
+    ['Teléfono (10 dígitos)', 'text', a.telefono || '', '[0-9]{10}'],
+    ['Correo', 'email', a.correo || '', ''],
+    ['Domicilio', 'text', a.domicilio || '', ''],
+    ['Banco (datos de liquidación)', 'text', (a.datos_liquidacion && a.datos_liquidacion.banco) || '', ''],
+    ['Cuenta o CLABE (datos de liquidación)', 'text', (a.datos_liquidacion && a.datos_liquidacion.cuenta) || '', '']
+  ];
+  const entradas = [];
+  for (const [etiqueta, tipo, valor, patron] of campos) {
+    const lab = document.createElement('label');
+    lab.textContent = etiqueta;
+    const inp = document.createElement('input');
+    inp.type = tipo;
+    inp.value = valor;
+    if (patron) inp.pattern = patron;
+    entradas.push(inp);
+    formEditar.append(lab, inp);
+  }
+  const labSede = document.createElement('label');
+  labSede.textContent = 'Sede de referencia';
+  const selSede = document.createElement('select');
+  selSede.className = 'filtro';
+  for (const sede of ['Apatzingan', 'Buenavista', 'Tepalcatepec']) {
+    const op = document.createElement('option');
+    op.value = sede;
+    op.textContent = sede;
+    if (a.sede_referencia === sede) op.selected = true;
+    selSede.appendChild(op);
+  }
+  formEditar.append(labSede, selSede);
+  const botonGuardar = document.createElement('button');
+  botonGuardar.type = 'submit';
+  botonGuardar.textContent = 'Guardar cambios';
+  formEditar.appendChild(botonGuardar);
+  const mensajeEditar = document.createElement('p');
+  mensajeEditar.setAttribute('role', 'status');
+  formEditar.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    const liberar = ptBotonOcupado(botonGuardar, 'Guardando...');
+    try {
+      const datos = {
+        telefono: entradas[0].value.trim(),
+        correo: entradas[1].value.trim(),
+        domicilio: entradas[2].value.trim() || null,
+        sede_referencia: selSede.value,
+        datos_liquidacion: { banco: entradas[3].value.trim(), cuenta: entradas[4].value.trim() }
+      };
+      const { error } = await esquemaPartners.from('asociados').update(datos).eq('id', a.id);
+      if (error) throw error;
+      const releido = await esquemaPartners.from('asociados').select('telefono,correo,domicilio,sede_referencia').eq('id', a.id).single();
+      if (releido.error || !releido.data || releido.data.telefono !== datos.telefono) throw new Error('El cambio no fue confirmado por el servidor.');
+      mensajeEditar.textContent = 'Datos actualizados correctamente.';
+      mensajeEditar.className = 'verde';
+      await ptCargarAsociados();
+    } catch (err) {
+      console.error(err);
+      mensajeEditar.textContent = 'No fue posible guardar los cambios: ' + ptMensajeErrorServidor(err);
+      mensajeEditar.className = 'rojo';
+    } finally {
+      liberar();
+    }
+  });
+  detalle.append(tituloEditar, formEditar, mensajeEditar);
+
+  // Vinculación de la cuenta de acceso (H-LINK: UPDATE directo con el UUID).
+  const tituloVincular = document.createElement('h3');
+  tituloVincular.textContent = 'Cuenta de acceso';
+  detalle.appendChild(tituloVincular);
+  if (a.user_id) {
+    const p = document.createElement('p');
+    p.className = 'notice';
+    p.textContent = 'Cuenta vinculada. Para cambiarla, Dirección Técnica debe dictaminar la vinculación (paquete 20).';
+    detalle.appendChild(p);
+  } else {
+    const p = document.createElement('p');
+    p.className = 'notice';
+    p.textContent = 'El asociado crea su cuenta en partners.html con su mismo correo. Luego pega aquí el UUID de su cuenta (se ve en el panel de Autenticación de Supabase) para vincularla. Sin vincular, el asociado no entra a su portal.';
+    const formVinc = document.createElement('form');
+    const labUuid = document.createElement('label');
+    labUuid.textContent = 'UUID de la cuenta de acceso';
+    const inpUuid = document.createElement('input');
+    inpUuid.type = 'text';
+    inpUuid.required = true;
+    inpUuid.placeholder = 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx';
+    const botonVinc = document.createElement('button');
+    botonVinc.type = 'submit';
+    botonVinc.textContent = 'Vincular cuenta';
+    const mensajeVinc = document.createElement('p');
+    mensajeVinc.setAttribute('role', 'status');
+    formVinc.append(labUuid, inpUuid, botonVinc);
+    formVinc.addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+      const uuid = inpUuid.value.trim();
+      if (!/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(uuid)) {
+        mensajeVinc.textContent = 'El UUID no tiene el formato correcto.';
+        mensajeVinc.className = 'rojo';
+        return;
+      }
+      const liberar = ptBotonOcupado(botonVinc, 'Vinculando...');
+      try {
+        const { error } = await esquemaPartners.from('asociados').update({ user_id: uuid }).eq('id', a.id).is('user_id', null);
+        if (error) throw error;
+        const releido = await esquemaPartners.from('asociados').select('user_id').eq('id', a.id).single();
+        if (releido.error || !releido.data || releido.data.user_id !== uuid) throw new Error('La vinculación no fue confirmada por el servidor.');
+        mensajeVinc.textContent = 'Cuenta vinculada correctamente.';
+        mensajeVinc.className = 'verde';
+        await ptCargarAsociados();
+      } catch (err) {
+        console.error(err);
+        mensajeVinc.textContent = 'No fue posible vincular la cuenta: ' + ptMensajeErrorServidor(err);
+        mensajeVinc.className = 'rojo';
+      } finally {
+        liberar();
+      }
+    });
+    detalle.append(p, formVinc, mensajeVinc);
+  }
+
+  // Cambio de estado (motivo obligatorio).
+  const tituloEstado = document.createElement('h3');
+  tituloEstado.textContent = 'Autorizar, suspender o reactivar';
+  detalle.appendChild(tituloEstado);
+  const transiciones = PT_TRANSICIONES_ASOCIADO[a.estado] || [];
+  if (!transiciones.length) {
+    const p = document.createElement('p');
+    p.className = 'notice';
+    p.textContent = 'Este asociado no tiene transiciones de estado disponibles.';
+    detalle.appendChild(p);
+  }
+  for (const destino of transiciones) {
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.className = 'btn-chico' + (destino.indexOf('baja') === 0 || destino === 'suspendido' ? ' suspender' : '');
+    boton.textContent = PT_ETIQUETA_TRANSICION[destino] || destino;
+    boton.addEventListener('click', async () => {
+      const motivo = prompt('Motivo para ' + (PT_ETIQUETA_TRANSICION[destino] || destino).toLowerCase() + ' a ' + (a.nombre || a.correo || 'este asociado') + ':', '');
+      if (motivo === null) return;
+      if (motivo.trim() === '') {
+        alert('El motivo es obligatorio: escribe por qué cambia el estado del asociado.');
+        return;
+      }
+      const liberar = ptBotonOcupado(boton, 'Guardando...');
+      try {
+        const resultado = await ptRpc('cambiar_estado_asociado', { p_asociado_id: a.id, p_destino: destino, p_motivo: motivo.trim() });
+        if (resultado !== destino) throw new Error('El cambio no fue confirmado por el servidor.');
+        alert('Estado actualizado correctamente.');
+        await ptCargarAsociados();
+      } catch (err) {
+        console.error(err);
+        alert('No fue posible actualizar el estado: ' + ptMensajeErrorServidor(err) +
+          (String((err && err.message) || '').indexOf('activacion_sin_contrato') !== -1 ? '\nCrea primero un contrato vigente para este asociado.' : ''));
+      } finally {
+        liberar();
+      }
+    });
+    detalle.appendChild(boton);
+  }
+
+  // Contratos.
+  const tituloContrato = document.createElement('h3');
+  tituloContrato.textContent = 'Contratos y vigencias';
+  const formContrato = document.createElement('form');
+  const labFirma = document.createElement('label');
+  labFirma.textContent = 'Fecha de firma';
+  const inpFirma = document.createElement('input');
+  inpFirma.type = 'date';
+  inpFirma.required = true;
+  inpFirma.value = ptHoyISO();
+  const labVigencia = document.createElement('label');
+  labVigencia.textContent = 'Vigencia hasta';
+  const inpVigencia = document.createElement('input');
+  inpVigencia.type = 'date';
+  inpVigencia.required = true;
+  const labDoc = document.createElement('label');
+  labDoc.textContent = 'Documento (URL, opcional)';
+  const inpDoc = document.createElement('input');
+  inpDoc.type = 'url';
+  const botonContrato = document.createElement('button');
+  botonContrato.type = 'submit';
+  botonContrato.textContent = 'Crear contrato';
+  const mensajeContrato = document.createElement('p');
+  mensajeContrato.setAttribute('role', 'status');
+  formContrato.append(labFirma, inpFirma, labVigencia, inpVigencia, labDoc, inpDoc, botonContrato);
+  const listaContratos = document.createElement('div');
+  formContrato.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    const liberar = ptBotonOcupado(botonContrato, 'Guardando...');
+    try {
+      const id = await ptRpc('crear_contrato_asociado', { p_asociado_id: a.id, p_fecha_firma: inpFirma.value, p_fecha_vigencia_hasta: inpVigencia.value, p_documento_url: inpDoc.value.trim() || null });
+      if (!id) throw new Error('El contrato no fue confirmado por el servidor.');
+      mensajeContrato.textContent = 'Contrato creado correctamente.';
+      mensajeContrato.className = 'verde';
+      await ptCargarContratos(a.id, listaContratos);
+    } catch (err) {
+      console.error(err);
+      mensajeContrato.textContent = 'No fue posible crear el contrato: ' + ptMensajeErrorServidor(err);
+      mensajeContrato.className = 'rojo';
+    } finally {
+      liberar();
+    }
+  });
+  detalle.append(tituloContrato, formContrato, mensajeContrato, listaContratos);
+  ptCargarContratos(a.id, listaContratos);
+
+  // Invitación por WhatsApp (texto para copiar; no se envía correo).
+  const tituloInvitacion = document.createElement('h3');
+  tituloInvitacion.textContent = 'Invitación y activación';
+  const textoInvitacion = 'Hola ' + (a.nombre || '') + '. Te registramos como asociado de Grupo DRAKON (código ' + (a.codigo_publico || '') + ').\n' +
+    '1. Entra a https://drakon.com.mx/partners.html y crea tu cuenta con este correo: ' + (a.correo || '') + '.\n' +
+    '2. Avísanos cuando la crees para vincularla y activar tu portal.';
+  const preInvitacion = document.createElement('p');
+  preInvitacion.textContent = textoInvitacion;
+  preInvitacion.style.whiteSpace = 'pre-wrap';
+  const botonInvitacion = document.createElement('button');
+  botonInvitacion.type = 'button';
+  botonInvitacion.className = 'btn-chico';
+  botonInvitacion.textContent = 'Copiar texto de invitación';
+  const mensajeInvitacion = document.createElement('p');
+  mensajeInvitacion.setAttribute('role', 'status');
+  botonInvitacion.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(textoInvitacion);
+      mensajeInvitacion.textContent = 'Texto copiado. Pégalo en WhatsApp.';
+      mensajeInvitacion.className = 'verde';
+    } catch {
+      mensajeInvitacion.textContent = 'No se pudo copiar automáticamente. Selecciona el texto de arriba y cópialo manualmente.';
+      mensajeInvitacion.className = 'rojo';
+    }
+  });
+  detalle.append(tituloInvitacion, preInvitacion, botonInvitacion, mensajeInvitacion);
+
+  // Credenciales: emitir (token una sola vez) y verificar.
+  const tituloCredencial = document.createElement('h3');
+  tituloCredencial.textContent = 'Credencial institucional';
+  const botonEmitir = document.createElement('button');
+  botonEmitir.type = 'button';
+  botonEmitir.className = 'btn-chico';
+  botonEmitir.textContent = 'Emitir credencial';
+  botonEmitir.disabled = a.estado !== 'activo';
+  botonEmitir.title = a.estado !== 'activo' ? 'Solo se emite credencial a un asociado activo.' : '';
+  const cajaToken = document.createElement('div');
+  cajaToken.hidden = true;
+  const avisoToken = document.createElement('p');
+  avisoToken.className = 'rojo';
+  avisoToken.textContent = 'Este token no se volverá a mostrar. Guárdalo y entrégalo al asociado por un canal seguro.';
+  const inpToken = document.createElement('input');
+  inpToken.type = 'text';
+  inpToken.readOnly = true;
+  const botonCopiarToken = document.createElement('button');
+  botonCopiarToken.type = 'button';
+  botonCopiarToken.className = 'btn-chico';
+  botonCopiarToken.textContent = 'Copiar token';
+  botonCopiarToken.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(inpToken.value);
+      botonCopiarToken.textContent = 'Copiado';
+    } catch { /* copia manual */ }
+  });
+  cajaToken.append(avisoToken, inpToken, botonCopiarToken);
+  const mensajeCredencial = document.createElement('p');
+  mensajeCredencial.setAttribute('role', 'status');
+  botonEmitir.addEventListener('click', async () => {
+    const liberar = ptBotonOcupado(botonEmitir, 'Emitiendo...');
+    try {
+      const token = await ptRpc('emitir_credencial_asociado', { p_asociado_id: a.id });
+      if (!token) throw new Error('La credencial no fue confirmada por el servidor.');
+      inpToken.value = token;
+      cajaToken.hidden = false;
+      mensajeCredencial.textContent = 'Credencial emitida. Las credenciales anteriores quedaron revocadas.';
+      mensajeCredencial.className = 'verde';
+      await ptCargarCredenciales(a.id, listaCredenciales);
+    } catch (err) {
+      console.error(err);
+      mensajeCredencial.textContent = 'No fue posible emitir la credencial: ' + ptMensajeErrorServidor(err);
+      mensajeCredencial.className = 'rojo';
+    } finally {
+      liberar();
+    }
+  });
+  const listaCredenciales = document.createElement('div');
+  const tituloVerificar = document.createElement('h3');
+  tituloVerificar.textContent = 'Verificar credencial';
+  const formVerificar = document.createElement('form');
+  const inpTokenVerificar = document.createElement('input');
+  inpTokenVerificar.type = 'text';
+  inpTokenVerificar.required = true;
+  inpTokenVerificar.placeholder = 'Token de credencial';
+  const botonVerificar = document.createElement('button');
+  botonVerificar.type = 'submit';
+  botonVerificar.textContent = 'Verificar vigencia';
+  const mensajeVerificar = document.createElement('p');
+  mensajeVerificar.setAttribute('role', 'status');
+  formVerificar.append(inpTokenVerificar, botonVerificar);
+  formVerificar.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    const liberar = ptBotonOcupado(botonVerificar, 'Verificando...');
+    try {
+      const resultado = await ptRpc('verificar_credencial_asociado', { p_token: inpTokenVerificar.value.trim() });
+      if (resultado && resultado.vigente) {
+        mensajeVerificar.textContent = 'Credencial vigente. Institución: ' + resultado.institucion + '. Registro: ' + resultado.registro + '.';
+        mensajeVerificar.className = 'verde';
+      } else {
+        mensajeVerificar.textContent = 'Credencial no vigente o revocada.';
+        mensajeVerificar.className = 'rojo';
+      }
+    } catch (err) {
+      console.error(err);
+      mensajeVerificar.textContent = ptEsPermisoDenegado(err)
+        ? 'La verificación de credenciales aún no está habilitada en el servidor (migración 15). Dirección Técnica debe aplicar la concesión del paquete 23.'
+        : 'No se pudo verificar la credencial: ' + ptMensajeErrorServidor(err);
+      mensajeVerificar.className = 'rojo';
+    } finally {
+      liberar();
+    }
+  });
+  detalle.append(tituloCredencial, botonEmitir, cajaToken, mensajeCredencial, listaCredenciales, tituloVerificar, formVerificar, mensajeVerificar);
+  ptCargarCredenciales(a.id, listaCredenciales);
+
+  // Validar teléfono de publicidad.
+  const tituloTelefono = document.createElement('h3');
+  tituloTelefono.textContent = 'Teléfono de publicidad';
+  const formTelefono = document.createElement('form');
+  const inpTelefonoPub = document.createElement('input');
+  inpTelefonoPub.type = 'tel';
+  inpTelefonoPub.required = true;
+  inpTelefonoPub.pattern = '[0-9]{10}';
+  inpTelefonoPub.inputMode = 'numeric';
+  inpTelefonoPub.value = a.telefono_publicidad || '';
+  const botonTelefono = document.createElement('button');
+  botonTelefono.type = 'submit';
+  botonTelefono.textContent = 'Validar teléfono';
+  const mensajeTelefono = document.createElement('p');
+  mensajeTelefono.setAttribute('role', 'status');
+  formTelefono.append(inpTelefonoPub, botonTelefono);
+  formTelefono.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    const liberar = ptBotonOcupado(botonTelefono, 'Validando...');
+    try {
+      const ok = await ptRpc('validar_telefono_publicidad', { p_asociado_id: a.id, p_telefono: inpTelefonoPub.value.trim() });
+      if (!ok) throw new Error('El teléfono no fue validado por el servidor.');
+      mensajeTelefono.textContent = 'Teléfono de publicidad validado.';
+      mensajeTelefono.className = 'verde';
+      await ptCargarAsociados();
+    } catch (err) {
+      console.error(err);
+      mensajeTelefono.textContent = 'No fue posible validar el teléfono: ' + ptMensajeErrorServidor(err);
+      mensajeTelefono.className = 'rojo';
+    } finally {
+      liberar();
+    }
+  });
+  detalle.append(tituloTelefono, formTelefono, mensajeTelefono);
+
+  // Historial del asociado.
+  const tituloHistorial = document.createElement('h3');
+  tituloHistorial.textContent = 'Historial';
+  const botonHistorial = document.createElement('button');
+  botonHistorial.type = 'button';
+  botonHistorial.className = 'btn-chico';
+  botonHistorial.textContent = 'Cargar historial';
+  const listaHistorial = document.createElement('div');
+  botonHistorial.addEventListener('click', async () => {
+    const liberar = ptBotonOcupado(botonHistorial, 'Cargando...');
+    try {
+      const { data, error } = await esquemaPartners.from('auditoria')
+        .select('accion,motivo,detalle,created_at').eq('registro_id', a.id).order('created_at', { ascending: false }).limit(50);
+      if (error) throw error;
+      listaHistorial.replaceChildren();
+      if (!data || !data.length) listaHistorial.textContent = 'Sin movimientos registrados.';
+      else {
+        for (const r of data) {
+          const linea = document.createElement('p');
+          linea.className = 'fecha';
+          linea.textContent = ptFechaHora(r.created_at) + ' — ' + (r.accion || '') + (r.motivo ? ' · ' + r.motivo : '');
+          listaHistorial.appendChild(linea);
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      listaHistorial.textContent = 'No fue posible cargar el historial: ' + ptMensajeErrorServidor(err);
+    } finally {
+      liberar();
+    }
+  });
+  detalle.append(tituloHistorial, botonHistorial, listaHistorial);
+}
+
+async function ptCargarContratos(asociadoId, contenedor) {
+  try {
+    const { data, error } = await esquemaPartners.from('contratos_asociado')
+      .select('folio,estado,fecha_firma,fecha_vigencia_hasta,documento_url').eq('asociado_id', asociadoId).order('created_at', { ascending: false });
+    if (error) throw error;
+    contenedor.replaceChildren();
+    if (!data || !data.length) contenedor.textContent = 'Sin contratos registrados.';
+    else {
+      const tabla = document.createElement('table');
+      tabla.appendChild(ptFila(['Folio', 'Estado', 'Firma', 'Vigencia hasta']));
+      for (const c of data) tabla.appendChild(ptFila([c.folio, c.estado, ptFechaCorta(c.fecha_firma), ptFechaCorta(c.fecha_vigencia_hasta)]));
+      contenedor.appendChild(tabla);
+    }
+  } catch (err) {
+    console.error(err);
+    contenedor.textContent = 'No fue posible cargar los contratos: ' + ptMensajeErrorServidor(err);
+  }
+}
+
+async function ptCargarCredenciales(asociadoId, contenedor) {
+  try {
+    const { data, error } = await esquemaPartners.from('credenciales_asociado')
+      .select('fecha_emision,revocada').eq('asociado_id', asociadoId).order('fecha_emision', { ascending: false });
+    if (error) throw error;
+    contenedor.replaceChildren();
+    if (!data || !data.length) contenedor.textContent = 'Sin credenciales emitidas.';
+    else {
+      const tabla = document.createElement('table');
+      tabla.appendChild(ptFila(['Fecha de emisión', 'Revocada']));
+      for (const c of data) tabla.appendChild(ptFila([ptFechaHora(c.fecha_emision), c.revocada ? 'Sí' : 'No']));
+      contenedor.appendChild(tabla);
+    }
+  } catch (err) {
+    console.error(err);
+    contenedor.textContent = 'No fue posible cargar las credenciales: ' + ptMensajeErrorServidor(err);
+  }
+}
+
+// Registro de asociado (B-2).
+async function ptRegistrarAsociado(evento) {
+  evento.preventDefault();
+  const boton = document.getElementById('ptGuardarAsociado');
+  const liberar = ptBotonOcupado(boton, 'Registrando...');
+  try {
+    const tipo = document.getElementById('ptTipoAsociado').value;
+    const representante = document.getElementById('ptRepresentante').value.trim();
+    if (tipo === 'negocio' && !representante) throw new Error('El representante es obligatorio cuando el asociado es un negocio.');
+    const id = await ptRpc('registrar_asociado', {
+      p_tipo: tipo,
+      p_nombre: document.getElementById('ptNombreAsociado').value.trim(),
+      p_representante: representante || null,
+      p_telefono: document.getElementById('ptTelefonoAsociado').value.trim(),
+      p_correo: document.getElementById('ptCorreoAsociado').value.trim(),
+      p_domicilio: document.getElementById('ptDomicilioAsociado').value.trim() || null,
+      p_sede_referencia: document.getElementById('ptSedeAsociado').value,
+      p_datos_liquidacion: { banco: document.getElementById('ptBanco').value.trim(), cuenta: document.getElementById('ptCuenta').value.trim() }
+    });
+    if (!id) throw new Error('El registro no fue confirmado por el servidor.');
+    const releido = await esquemaPartners.from('asociados').select('codigo_publico,estado').eq('id', id).single();
+    if (releido.error || !releido.data) throw new Error('El registro no fue confirmado por el servidor.');
+    ptPonerMensaje('ptMensajeAsociado', 'Asociado registrado con código ' + releido.data.codigo_publico + ' y estado ' + (PT_ESTADOS_ASOCIADO[releido.data.estado] || releido.data.estado) + '. Ahora crea su cuenta en partners.html y vincúlala.', true);
+    document.getElementById('ptFormAsociado').reset();
+    await ptCargarAsociados();
+  } catch (err) {
+    console.error(err);
+    ptPonerMensaje('ptMensajeAsociado', 'No fue posible registrar al asociado: ' + ptMensajeErrorServidor(err), false);
+  } finally {
+    liberar();
+  }
+}
+
+// ---- B-3. Preinscripciones ----
+async function ptCargarPreinscripciones() {
+  const liberar = ptBotonOcupado(document.getElementById('ptActualizarPre'), 'Actualizando...');
+  try {
+    const { data, error } = await esquemaPartners.from('preinscripciones')
+      .select('id,folio,asociado_id,nombre,telefono,correo,sede,curso,canal,estado,fecha,vence,inscripcion_id,motivo_rechazo')
+      .order('fecha', { ascending: false }).limit(200);
+    if (error) throw error;
+    const lista = data || [];
+    const mapa = ptMapaAsociados();
+    const contenedor = document.getElementById('ptListaPre');
+    contenedor.replaceChildren();
+    const texto = (document.getElementById('ptBuscarPre').value || '').trim().toLowerCase();
+    const sedeFiltro = document.getElementById('ptFiltroSedePre').value;
+    const estadoFiltro = document.getElementById('ptFiltroEstadoPre').value;
+    const resultados = lista.filter(p => {
+      const porTexto = !texto ||
+        (p.folio || '').toLowerCase().includes(texto) ||
+        (p.nombre || '').toLowerCase().includes(texto) ||
+        (p.correo || '').toLowerCase().includes(texto);
+      const porSede = !sedeFiltro || p.sede === sedeFiltro;
+      const porEstado = !estadoFiltro || p.estado === estadoFiltro;
+      return porTexto && porSede && porEstado;
+    });
+    if (!resultados.length) {
+      contenedor.textContent = 'No se encontraron preinscripciones.';
+      return;
+    }
+    const tabla = document.createElement('table');
+    tabla.appendChild(ptFila(['Folio', 'Nombre', 'Sede', 'Estado', 'Asociado', 'Fecha', 'Vence', '']));
+    for (const p of resultados) {
+      const asoc = mapa[p.asociado_id];
+      const tr = ptFila([p.folio, p.nombre, p.sede, p.estado, asoc ? asoc.nombre + ' (' + asoc.codigo_publico + ')' : '', ptFechaCorta(p.fecha), ptFechaCorta(p.vence), '']);
+      const tdAccion = document.createElement('td');
+      if (p.estado === 'pendiente') {
+        const botonA = document.createElement('button');
+        botonA.type = 'button';
+        botonA.className = 'btn-chico';
+        botonA.textContent = 'Aceptar';
+        botonA.addEventListener('click', () => {
+          document.getElementById('ptFolioAceptar').value = p.folio;
+          document.getElementById('ptFormAceptar').scrollIntoView();
+        });
+        const botonR = document.createElement('button');
+        botonR.type = 'button';
+        botonR.className = 'btn-chico rechazar';
+        botonR.textContent = 'Rechazar';
+        botonR.addEventListener('click', () => {
+          document.getElementById('ptFolioRechazar').value = p.folio;
+          document.getElementById('ptFormRechazar').scrollIntoView();
+        });
+        tdAccion.append(botonA, botonR);
+      }
+      tr.appendChild(tdAccion);
+      tabla.appendChild(tr);
+    }
+    contenedor.appendChild(tabla);
+  } catch (err) {
+    console.error(err);
+    ptTablaVacia(document.getElementById('ptListaPre'), 'No fue posible cargar las preinscripciones: ' + ptMensajeErrorServidor(err));
+  } finally {
+    liberar();
+  }
+}
+
+async function ptCargarInscripcionesEscolares() {
+  try {
+    const { data, error } = await cliente.from('inscripciones')
+      .select('id,nombre_completo,correo,estado').in('estado', ['pre-registro', 'inscrito']).order('creado_en', { ascending: false }).limit(100);
+    if (error) throw error;
+    ptInscripcionesEscolares = data || [];
+    const sel = document.getElementById('ptInscripcionAceptar');
+    sel.replaceChildren();
+    if (!ptInscripcionesEscolares.length) {
+      const op = document.createElement('option');
+      op.value = '';
+      op.textContent = 'No hay inscripciones escolares disponibles';
+      sel.appendChild(op);
+      return;
+    }
+    for (const ins of ptInscripcionesEscolares) {
+      const op = document.createElement('option');
+      op.value = ins.id;
+      op.textContent = ins.nombre_completo + ' — ' + ins.correo + ' (' + ins.estado + ')';
+      sel.appendChild(op);
+    }
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+async function ptSugerirVencimientos() {
+  const liberar = ptBotonOcupado(document.getElementById('ptSugerirVencimientos'), 'Calculando...');
+  try {
+    const duracion = Number(document.getElementById('ptDuracionAceptar').value);
+    const propuesta = await ptRpc('proponer_vencimientos', { p_fecha_aceptacion: ptHoyISO(), p_duracion: duracion });
+    if (!propuesta) throw new Error('Sin propuesta del servidor.');
+    document.getElementById('ptVenceInscripcion').value = propuesta.inscripcion || '';
+    document.getElementById('ptVenceMensualidades').value = (propuesta.mensualidades || []).join('\n');
+    ptPonerMensaje('ptMensajeAceptar', 'Vencimientos sugeridos a partir de hoy. Revísalos antes de aceptar.', true);
+  } catch (err) {
+    console.error(err);
+    ptPonerMensaje('ptMensajeAceptar', 'No fue posible sugerir vencimientos: ' + ptMensajeErrorServidor(err), false);
+  } finally {
+    liberar();
+  }
+}
+
+async function ptAceptarPreinscripcion(evento) {
+  evento.preventDefault();
+  const boton = document.getElementById('ptGuardarAceptar');
+  const liberar = ptBotonOcupado(boton, 'Aceptando...');
+  try {
+    const fechas = document.getElementById('ptVenceMensualidades').value.split('\n').map(f => f.trim()).filter(Boolean);
+    const duracion = Number(document.getElementById('ptDuracionAceptar').value);
+    if (fechas.length !== duracion) throw new Error('Escribe ' + duracion + ' vencimientos de mensualidad (uno por línea).');
+    for (const f of fechas) {
+      if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(f)) throw new Error('Fecha inválida: ' + f + '. Usa el formato AAAA-MM-DD.');
+    }
+    const creadas = await ptRpc('aceptar_preinscripcion', {
+      p_folio: document.getElementById('ptFolioAceptar').value.trim(),
+      p_inscripcion_id: document.getElementById('ptInscripcionAceptar').value,
+      p_duracion_meses: duracion,
+      p_vence_inscripcion: document.getElementById('ptVenceInscripcion').value,
+      p_vence_mensualidades: fechas
+    });
+    ptPonerMensaje('ptMensajeAceptar', 'Preinscripción aceptada. Se crearon ' + creadas + ' obligaciones ($400 MXN de inscripción y $1,400 MXN por mensualidad).', true);
+    document.getElementById('ptFormAceptar').reset();
+    await Promise.allSettled([ptCargarPreinscripciones(), ptCargarObligaciones(), ptCargarIndicadores()]);
+  } catch (err) {
+    console.error(err);
+    ptPonerMensaje('ptMensajeAceptar', 'No fue posible aceptar la preinscripción: ' + ptMensajeErrorServidor(err), false);
+  } finally {
+    liberar();
+  }
+}
+
+async function ptRechazarPreinscripcion(evento) {
+  evento.preventDefault();
+  const boton = document.getElementById('ptGuardarRechazar');
+  const liberar = ptBotonOcupado(boton, 'Rechazando...');
+  try {
+    const resultado = await ptRpc('rechazar_preinscripcion', {
+      p_folio: document.getElementById('ptFolioRechazar').value.trim(),
+      p_motivo: document.getElementById('ptMotivoRechazo').value.trim()
+    });
+    if (resultado !== 'rechazada') throw new Error('El rechazo no fue confirmado por el servidor.');
+    ptPonerMensaje('ptMensajeRechazar', 'Preinscripción rechazada.', true);
+    document.getElementById('ptFormRechazar').reset();
+    await ptCargarPreinscripciones();
+  } catch (err) {
+    console.error(err);
+    ptPonerMensaje('ptMensajeRechazar', 'No fue posible rechazar la preinscripción: ' + ptMensajeErrorServidor(err), false);
+  } finally {
+    liberar();
+  }
+}
+
+// ---- C-1. Obligaciones y pagos ----
+async function ptCargarObligaciones() {
+  const liberar = ptBotonOcupado(document.getElementById('ptActualizarObl'), 'Actualizando...');
+  try {
+    const [resObl, resPagos] = await Promise.all([
+      esquemaPartners.from('obligaciones').select('id,inscripcion_id,perfil_id,preinscripcion_id,asociado_id,tipo,mensualidad,duracion_meses,exigible,vence,estado').order('vence', { ascending: true }).limit(200),
+      esquemaPartners.from('pagos').select('obligacion_id,importe,estado').order('created_at', { ascending: false }).limit(500)
+    ]);
+    if (resObl.error) throw resObl.error;
+    if (resPagos.error) throw resPagos.error;
+    ptObligaciones = resObl.data || [];
+    ptPagos = resPagos.data || [];
+    const mapaAsoc = ptMapaAsociados();
+    const mapaIns = ptMapaInscripciones();
+    const contenedor = document.getElementById('ptListaObl');
+    contenedor.replaceChildren();
+    const tipoFiltro = document.getElementById('ptFiltroTipoObl').value;
+    const estadoFiltro = document.getElementById('ptFiltroEstadoObl').value;
+    const resultados = ptObligaciones.filter(o => {
+      const porTipo = !tipoFiltro || o.tipo === tipoFiltro;
+      const porEstado = !estadoFiltro || o.estado === estadoFiltro;
+      return porTipo && porEstado;
+    });
+    if (!resultados.length) {
+      contenedor.textContent = 'No se encontraron obligaciones.';
+    } else {
+      const tabla = document.createElement('table');
+      tabla.appendChild(ptFila(['Inscripción', 'Asociado', 'Tipo', 'Mens.', 'Exigible', 'Saldo', 'Vence', 'Estado']));
+      for (const o of resultados) {
+        const ins = mapaIns[o.inscripcion_id];
+        const asoc = mapaAsoc[o.asociado_id];
+        tabla.appendChild(ptFila([
+          ins ? ins.nombre_completo : String(o.inscripcion_id).slice(0, 8) + '…',
+          asoc ? asoc.nombre : '',
+          o.tipo,
+          o.tipo === 'mensualidad' ? o.mensualidad : '—',
+          ptPesos(o.exigible),
+          ptPesos(ptSaldoObligacion(o.id, o.exigible)),
+          ptFechaCorta(o.vence),
+          o.estado
+        ]));
+      }
+      contenedor.appendChild(tabla);
+    }
+    const sel = document.getElementById('ptObligacionPago');
+    sel.replaceChildren();
+    const pendientes = ptObligaciones.filter(o => (o.estado === 'pendiente' || o.estado === 'parcial') && ptSaldoObligacion(o.id, o.exigible) > 0);
+    if (!pendientes.length) {
+      const op = document.createElement('option');
+      op.value = '';
+      op.textContent = 'No hay obligaciones con saldo pendiente';
+      sel.appendChild(op);
+    }
+    for (const o of pendientes) {
+      const ins = mapaIns[o.inscripcion_id];
+      const op = document.createElement('option');
+      op.value = o.id;
+      op.textContent = (ins ? ins.nombre_completo : 'Inscripción') + ' — ' + o.tipo + (o.tipo === 'mensualidad' ? ' ' + o.mensualidad : '') + ' — saldo ' + ptPesos(ptSaldoObligacion(o.id, o.exigible));
+      sel.appendChild(op);
+    }
+  } catch (err) {
+    console.error(err);
+    ptTablaVacia(document.getElementById('ptListaObl'), 'No fue posible cargar las obligaciones: ' + ptMensajeErrorServidor(err));
+  } finally {
+    liberar();
+  }
+}
+
+async function ptConfirmarPago(evento) {
+  evento.preventDefault();
+  const boton = document.getElementById('ptGuardarPago');
+  const liberar = ptBotonOcupado(boton, 'Confirmando...');
+  try {
+    const obligacionId = document.getElementById('ptObligacionPago').value;
+    if (!obligacionId) throw new Error('Elige una obligación con saldo pendiente.');
+    const importeCentavos = ptCentavos(document.getElementById('ptImportePago').value);
+    if (importeCentavos <= 0) throw new Error('El importe debe ser mayor que cero.');
+    const obligacion = ptObligaciones.find(o => o.id === obligacionId);
+    const saldo = obligacion ? ptSaldoObligacion(obligacion.id, obligacion.exigible) : null;
+    if (saldo !== null && importeCentavos > saldo) throw new Error('El importe supera el saldo pendiente (' + ptPesos(saldo) + ').');
+    const clave = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : 'pago-' + Date.now() + '-' + Math.floor(Math.random() * 1000000);
+    const pagoId = await ptRpc('confirmar_pago', {
+      p_idempotencia_key: clave,
+      p_obligacion_id: obligacionId,
+      p_importe_centavos: importeCentavos,
+      p_canal: 'institucional',
+      p_referencia_externa: document.getElementById('ptReferenciaPago').value.trim() || null
+    });
+    if (!pagoId) throw new Error('El pago no fue confirmado por el servidor.');
+    let textoRecibo = '';
+    try {
+      const rec = await esquemaPartners.from('recibos').select('folio').eq('pago_id', pagoId).maybeSingle();
+      if (rec.data && rec.data.folio) textoRecibo = ' Recibo generado: ' + rec.data.folio + '.';
+    } catch { /* el recibo se consulta en la lista de recibos */ }
+    ptPonerMensaje('ptMensajePago', 'Pago confirmado por ' + ptPesos(importeCentavos) + '.' + textoRecibo, true);
+    document.getElementById('ptFormPago').reset();
+    await Promise.allSettled([ptCargarObligaciones(), ptCargarComisiones(), ptCargarRecibos(), ptCargarIndicadores()]);
+  } catch (err) {
+    console.error(err);
+    ptPonerMensaje('ptMensajePago', 'No fue posible confirmar el pago: ' + ptMensajeErrorServidor(err), false);
+  } finally {
+    liberar();
+  }
+}
+
+// ---- C-2. Comisiones y ajustes ----
+async function ptCargarComisiones() {
+  const liberar = ptBotonOcupado(document.getElementById('ptActualizarCom'), 'Actualizando...');
+  try {
+    const [resCom, resAju, resPar, resLiq] = await Promise.all([
+      esquemaPartners.from('comisiones').select('id,obligacion_id,asociado_id,inscripcion_id,monto,periodo,estado,fecha_generacion').order('created_at', { ascending: false }).limit(200),
+      esquemaPartners.from('ajustes_comision').select('id,comision_id,tipo,monto,motivo,estado,created_at').order('created_at', { ascending: false }).limit(200),
+      esquemaPartners.from('liquidacion_partidas').select('liquidacion_id,comision_id,monto'),
+      esquemaPartners.from('liquidaciones').select('id,estado')
+    ]);
+    if (resCom.error) throw resCom.error;
+    if (resAju.error) throw resAju.error;
+    if (resPar.error) throw resPar.error;
+    if (resLiq.error) throw resLiq.error;
+    ptComisiones = resCom.data || [];
+    ptAjustes = resAju.data || [];
+    ptPartidas = resPar.data || [];
+    ptLiquidaciones = resLiq.data || [];
+    const mapaAsoc = ptMapaAsociados();
+    const contenedor = document.getElementById('ptListaCom');
+    contenedor.replaceChildren();
+    if (!ptComisiones.length) {
+      contenedor.textContent = 'No hay comisiones registradas.';
+    } else {
+      const tabla = document.createElement('table');
+      tabla.appendChild(ptFila(['Periodo', 'Asociado', 'Monto', 'Saldo disponible', 'Estado']));
+      for (const c of ptComisiones) {
+        const asoc = mapaAsoc[c.asociado_id];
+        tabla.appendChild(ptFila([c.periodo, asoc ? asoc.nombre : '', ptPesos(c.monto), ptPesos(ptSaldoComision(c.id, c.monto)), c.estado]));
+      }
+      contenedor.appendChild(tabla);
+    }
+    const sel = document.getElementById('ptComisionAjuste');
+    sel.replaceChildren();
+    if (!ptComisiones.length) {
+      const op = document.createElement('option');
+      op.value = '';
+      op.textContent = 'No hay comisiones registradas';
+      sel.appendChild(op);
+    }
+    for (const c of ptComisiones) {
+      const asoc = mapaAsoc[c.asociado_id];
+      const op = document.createElement('option');
+      op.value = c.id;
+      op.textContent = c.periodo + ' — ' + (asoc ? asoc.nombre : '') + ' — ' + ptPesos(c.monto) + ' (' + c.estado + ')';
+      sel.appendChild(op);
+    }
+    const contAjustes = document.getElementById('ptListaAjustes');
+    contAjustes.replaceChildren();
+    const pendientes = ptAjustes.filter(a => a.estado === 'pendiente');
+    if (!pendientes.length) {
+      contAjustes.textContent = 'No hay ajustes pendientes.';
+    } else {
+      const tabla = document.createElement('table');
+      tabla.appendChild(ptFila(['Comisión', 'Tipo', 'Monto', 'Motivo', 'Estado', '']));
+      for (const aj of pendientes) {
+        const tr = ptFila([String(aj.comision_id).slice(0, 8) + '…', aj.tipo, ptPesos(aj.monto), aj.motivo, aj.estado, '']);
+        const tdAccion = document.createElement('td');
+        const botonOk = document.createElement('button');
+        botonOk.type = 'button';
+        botonOk.className = 'btn-chico';
+        botonOk.textContent = 'Autorizar';
+        botonOk.addEventListener('click', () => ptDecidirAjuste(aj.id, 'autorizado', botonOk));
+        const botonNo = document.createElement('button');
+        botonNo.type = 'button';
+        botonNo.className = 'btn-chico rechazar';
+        botonNo.textContent = 'Rechazar';
+        botonNo.addEventListener('click', () => ptDecidirAjuste(aj.id, 'rechazado', botonNo));
+        tdAccion.append(botonOk, botonNo);
+        tr.appendChild(tdAccion);
+        tabla.appendChild(tr);
+      }
+      contAjustes.appendChild(tabla);
+    }
+  } catch (err) {
+    console.error(err);
+    ptTablaVacia(document.getElementById('ptListaCom'), 'No fue posible cargar las comisiones: ' + ptMensajeErrorServidor(err));
+  } finally {
+    liberar();
+  }
+}
+
+async function ptDecidirAjuste(ajusteId, decision, boton) {
+  const liberar = ptBotonOcupado(boton, 'Guardando...');
+  try {
+    const resultado = await ptRpc('autorizar_ajuste_comision', { p_ajuste_id: ajusteId, p_decision: decision });
+    if ((decision === 'autorizado' && resultado !== 'aplicado') || (decision === 'rechazado' && resultado !== 'rechazado')) {
+      throw new Error('La decisión no fue confirmada por el servidor.');
+    }
+    alert(decision === 'autorizado' ? 'Ajuste autorizado y aplicado.' : 'Ajuste rechazado.');
+    await ptCargarComisiones();
+  } catch (err) {
+    console.error(err);
+    alert('No fue posible decidir el ajuste: ' + ptMensajeErrorServidor(err));
+  } finally {
+    liberar();
+  }
+}
+
+async function ptRegistrarAjuste(evento) {
+  evento.preventDefault();
+  const boton = document.getElementById('ptGuardarAjuste');
+  const liberar = ptBotonOcupado(boton, 'Registrando...');
+  try {
+    const tipo = document.getElementById('ptTipoAjuste').value;
+    let montoCentavos = ptCentavos(document.getElementById('ptMontoAjuste').value);
+    if (montoCentavos === 0) throw new Error('El monto no puede ser cero.');
+    if (tipo === 'devolucion' && montoCentavos > 0) montoCentavos = -montoCentavos;
+    if (tipo === 'ajuste' && montoCentavos < 0) montoCentavos = -montoCentavos;
+    const id = await ptRpc('registrar_ajuste_comision', {
+      p_comision_id: document.getElementById('ptComisionAjuste').value,
+      p_tipo: tipo,
+      p_monto_centavos: montoCentavos,
+      p_motivo: document.getElementById('ptMotivoAjuste').value.trim()
+    });
+    if (!id) throw new Error('El ajuste no fue confirmado por el servidor.');
+    ptPonerMensaje('ptMensajeAjuste', 'Ajuste registrado y pendiente de autorización.', true);
+    document.getElementById('ptFormAjuste').reset();
+    await ptCargarComisiones();
+  } catch (err) {
+    console.error(err);
+    ptPonerMensaje('ptMensajeAjuste', 'No fue posible registrar el ajuste: ' + ptMensajeErrorServidor(err), false);
+  } finally {
+    liberar();
+  }
+}
+
+
+// ---- C-4/C-5. Periodos y liquidaciones ----
+async function ptCargarPeriodos() {
+  const liberar = ptBotonOcupado(document.getElementById('ptActualizarPeriodos'), 'Actualizando...');
+  try {
+    const { data, error } = await esquemaPartners.from('periodos_liquidacion')
+      .select('id,periodo,estado,fecha_corte,fecha_limite_liquidacion').order('periodo', { ascending: false });
+    if (error) throw error;
+    ptPeriodos = data || [];
+    const contenedor = document.getElementById('ptListaPeriodos');
+    contenedor.replaceChildren();
+    if (!ptPeriodos.length) {
+      contenedor.textContent = 'No hay periodos registrados.';
+      return;
+    }
+    const tabla = document.createElement('table');
+    tabla.appendChild(ptFila(['Periodo', 'Estado', 'Fecha de corte', 'Límite de liquidación', '']));
+    for (const p of ptPeriodos) {
+      const tr = ptFila([p.periodo, p.estado, ptFechaCorta(p.fecha_corte), ptFechaCorta(p.fecha_limite_liquidacion), '']);
+      const tdAccion = document.createElement('td');
+      if (p.estado === 'abierto') {
+        const botonCerrar = document.createElement('button');
+        botonCerrar.type = 'button';
+        botonCerrar.className = 'btn-chico';
+        botonCerrar.textContent = 'Cerrar periodo';
+        botonCerrar.addEventListener('click', async () => {
+          const liberarCerrar = ptBotonOcupado(botonCerrar, 'Cerrando...');
+          try {
+            const siguiente = await ptRpc('cerrar_periodo', { p_periodo: p.periodo });
+            alert('Periodo cerrado. Se abrió el periodo ' + siguiente + '.');
+            await ptCargarPeriodos();
+          } catch (err) {
+            console.error(err);
+            alert(ptEsPermisoDenegado(err)
+              ? 'El cierre de periodo aún no está habilitado para tu sesión en el servidor (migración 10). Dirección Técnica debe aplicar la concesión del paquete 23.'
+              : 'No fue posible cerrar el periodo: ' + ptMensajeErrorServidor(err));
+          } finally {
+            liberarCerrar();
+          }
+        });
+        tdAccion.appendChild(botonCerrar);
+      }
+      for (const destino of PT_AVANCE_PERIODO[p.estado] || []) {
+        const boton = document.createElement('button');
+        boton.type = 'button';
+        boton.className = 'btn-chico';
+        boton.textContent = PT_ETIQUETA_PERIODO[destino] || destino;
+        boton.addEventListener('click', async () => {
+          const liberarAv = ptBotonOcupado(boton, 'Guardando...');
+          try {
+            const resultado = await ptRpc('avanzar_estado_periodo', { p_periodo: p.periodo, p_destino: destino });
+            if (resultado !== destino) throw new Error('El cambio no fue confirmado por el servidor.');
+            await ptCargarPeriodos();
+          } catch (err) {
+            console.error(err);
+            alert('No fue posible avanzar el periodo: ' + ptMensajeErrorServidor(err));
+          } finally {
+            liberarAv();
+          }
+        });
+        tdAccion.appendChild(boton);
+      }
+      tr.appendChild(tdAccion);
+      tabla.appendChild(tr);
+    }
+    contenedor.appendChild(tabla);
+  } catch (err) {
+    console.error(err);
+    ptTablaVacia(document.getElementById('ptListaPeriodos'), 'No fue posible cargar los periodos: ' + ptMensajeErrorServidor(err));
+  } finally {
+    liberar();
+  }
+}
+
+async function ptCargarComisionesLiquidacion() {
+  const liberar = ptBotonOcupado(document.getElementById('ptCargarComisionesLiq'), 'Cargando...');
+  try {
+    const asociadoId = document.getElementById('ptAsociadoLiquidacion').value;
+    const periodo = document.getElementById('ptPeriodoLiquidacion').value.trim();
+    if (!asociadoId || !periodo) throw new Error('Elige un asociado y escribe el periodo (AAAA-MM).');
+    const { data, error } = await esquemaPartners.from('comisiones')
+      .select('id,monto,periodo,estado').eq('asociado_id', asociadoId).eq('periodo', periodo).in('estado', ['generada', 'autorizada']);
+    if (error) throw error;
+    const contenedor = document.getElementById('ptComisionesLiq');
+    contenedor.replaceChildren();
+    const elegibles = (data || []).filter(c => ptSaldoComision(c.id, c.monto) > 0);
+    if (!elegibles.length) {
+      contenedor.textContent = 'No hay comisiones con saldo disponible para ese asociado y periodo.';
+      return;
+    }
+    for (const c of elegibles) {
+      const lab = document.createElement('label');
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.className = 'ptComisionLiq';
+      check.value = c.id;
+      check.checked = true;
+      check.style.width = 'auto';
+      lab.append(check, document.createTextNode(' ' + c.periodo + ' — ' + ptPesos(c.monto) + ' (saldo ' + ptPesos(ptSaldoComision(c.id, c.monto)) + ')'));
+      contenedor.append(lab, document.createElement('br'));
+    }
+  } catch (err) {
+    console.error(err);
+    document.getElementById('ptComisionesLiq').textContent = 'No fue posible cargar las comisiones: ' + ptMensajeErrorServidor(err);
+  } finally {
+    liberar();
+  }
+}
+
+async function ptPrepararLiquidacion(evento) {
+  evento.preventDefault();
+  const boton = document.getElementById('ptGuardarLiquidacion');
+  const liberar = ptBotonOcupado(boton, 'Preparando...');
+  try {
+    const ids = Array.from(document.querySelectorAll('.ptComisionLiq:checked')).map(c => c.value);
+    if (!ids.length) throw new Error('Selecciona al menos una comisión con saldo disponible.');
+    const id = await ptRpc('preparar_liquidacion', {
+      p_asociado_id: document.getElementById('ptAsociadoLiquidacion').value,
+      p_periodo: document.getElementById('ptPeriodoLiquidacion').value.trim(),
+      p_comision_ids: ids,
+      p_montos: null
+    });
+    if (!id) throw new Error('La liquidación no fue confirmada por el servidor.');
+    let folio = '';
+    try {
+      const liq = await esquemaPartners.from('liquidaciones').select('folio').eq('id', id).single();
+      if (liq.data && liq.data.folio) folio = liq.data.folio;
+    } catch { /* el folio se ve en la lista */ }
+    ptPonerMensaje('ptMensajeLiquidacion', 'Liquidación preparada en revisión' + (folio ? ' con folio ' + folio : '') + '.', true);
+    document.getElementById('ptComisionesLiq').replaceChildren();
+    await Promise.allSettled([ptCargarLiquidaciones(), ptCargarComisiones(), ptCargarIndicadores()]);
+  } catch (err) {
+    console.error(err);
+    ptPonerMensaje('ptMensajeLiquidacion', 'No fue posible preparar la liquidación: ' + ptMensajeErrorServidor(err), false);
+  } finally {
+    liberar();
+  }
+}
+
+async function ptCargarLiquidaciones() {
+  const liberar = ptBotonOcupado(document.getElementById('ptActualizarLiq'), 'Actualizando...');
+  try {
+    const { data, error } = await esquemaPartners.from('liquidaciones')
+      .select('id,folio,asociado_id,periodo,total,estado,evidencia_url,created_at').order('created_at', { ascending: false }).limit(100);
+    if (error) throw error;
+    const lista = data || [];
+    const mapa = ptMapaAsociados();
+    const contenedor = document.getElementById('ptListaLiq');
+    contenedor.replaceChildren();
+    if (!lista.length) {
+      contenedor.textContent = 'No hay liquidaciones registradas.';
+      return;
+    }
+    const tabla = document.createElement('table');
+    tabla.appendChild(ptFila(['Folio', 'Asociado', 'Periodo', 'Total', 'Estado', 'Evidencia', '']));
+    for (const l of lista) {
+      const asoc = mapa[l.asociado_id];
+      const tr = ptFila([l.folio, asoc ? asoc.nombre : '', l.periodo, ptPesos(l.total), l.estado, l.evidencia_url ? 'Sí' : 'No', '']);
+      const tdAccion = document.createElement('td');
+      if (l.estado === 'revision') {
+        const boton = document.createElement('button');
+        boton.type = 'button';
+        boton.className = 'btn-chico';
+        boton.textContent = 'Autorizar';
+        boton.addEventListener('click', async () => {
+          const liberarB = ptBotonOcupado(boton, 'Guardando...');
+          try {
+            const resultado = await ptRpc('autorizar_liquidacion', { p_liquidacion_id: l.id });
+            if (resultado !== 'autorizada') throw new Error('La autorización no fue confirmada por el servidor.');
+            await ptCargarLiquidaciones();
+          } catch (err) {
+            console.error(err);
+            alert('No fue posible autorizar la liquidación: ' + ptMensajeErrorServidor(err));
+          } finally {
+            liberarB();
+          }
+        });
+        tdAccion.appendChild(boton);
+      }
+      if (l.estado === 'autorizada') {
+        const boton = document.createElement('button');
+        boton.type = 'button';
+        boton.className = 'btn-chico';
+        boton.textContent = 'Confirmar pago';
+        boton.addEventListener('click', async () => {
+          const evidencia = prompt('URL de la evidencia de pago (obligatoria):', '');
+          if (evidencia === null) return;
+          if (evidencia.trim() === '') {
+            alert('La evidencia es obligatoria: escribe la URL del comprobante.');
+            return;
+          }
+          const motivo = prompt('Motivo de excepción (solo si la liquidación está fuera de la ventana de 5 días hábiles; deja vacío si está en ventana):', '');
+          if (motivo === null) return;
+          const liberarB = ptBotonOcupado(boton, 'Confirmando...');
+          try {
+            const resultado = await ptRpc('confirmar_liquidacion', { p_liquidacion_id: l.id, p_evidencia_url: evidencia.trim(), p_motivo_excepcion: motivo.trim() || null });
+            if (resultado !== 'pagada') throw new Error('La confirmación no fue confirmada por el servidor.');
+            alert('Liquidación confirmada como pagada.');
+            await Promise.allSettled([ptCargarLiquidaciones(), ptCargarComisiones(), ptCargarIndicadores()]);
+          } catch (err) {
+            console.error(err);
+            alert('No fue posible confirmar la liquidación: ' + ptMensajeErrorServidor(err));
+          } finally {
+            liberarB();
+          }
+        });
+        tdAccion.appendChild(boton);
+      }
+      const botonPartidas = document.createElement('button');
+      botonPartidas.type = 'button';
+      botonPartidas.className = 'btn-chico';
+      botonPartidas.textContent = 'Ver partidas';
+      botonPartidas.addEventListener('click', async () => {
+        const liberarB = ptBotonOcupado(botonPartidas, 'Cargando...');
+        try {
+          const { data: partidas, error: errPartidas } = await esquemaPartners.from('liquidacion_partidas')
+            .select('comision_id,obligacion_id,monto').eq('liquidacion_id', l.id);
+          if (errPartidas) throw errPartidas;
+          if (!partidas || !partidas.length) {
+            alert('Esta liquidación no tiene partidas registradas.');
+            return;
+          }
+          alert('Partidas de ' + l.folio + ':\n' + partidas.map(p => '· Comisión ' + String(p.comision_id).slice(0, 8) + '… — ' + ptPesos(p.monto)).join('\n'));
+        } catch (err) {
+          console.error(err);
+          alert('No fue posible cargar las partidas: ' + ptMensajeErrorServidor(err));
+        } finally {
+          liberarB();
+        }
+      });
+      tdAccion.appendChild(botonPartidas);
+      tr.appendChild(tdAccion);
+      tabla.appendChild(tr);
+    }
+    contenedor.appendChild(tabla);
+  } catch (err) {
+    console.error(err);
+    ptTablaVacia(document.getElementById('ptListaLiq'), 'No fue posible cargar las liquidaciones: ' + ptMensajeErrorServidor(err));
+  } finally {
+    liberar();
+  }
+}
+
+// ---- C-6. Recibos ----
+async function ptCargarRecibos() {
+  const liberar = ptBotonOcupado(document.getElementById('ptActualizarRecibos'), 'Actualizando...');
+  try {
+    const { data, error } = await esquemaPartners.from('recibos')
+      .select('id,folio,concepto,mensualidad,importe,fecha,estado,asociado_id').order('fecha', { ascending: false }).limit(100);
+    if (error) throw error;
+    ptRecibos = data || [];
+    const mapa = ptMapaAsociados();
+    const contenedor = document.getElementById('ptListaRecibos');
+    contenedor.replaceChildren();
+    if (!ptRecibos.length) {
+      contenedor.textContent = 'No hay recibos registrados.';
+      return;
+    }
+    const tabla = document.createElement('table');
+    tabla.appendChild(ptFila(['Folio', 'Concepto', 'Mens.', 'Importe', 'Fecha', 'Estado', 'Asociado']));
+    for (const r of ptRecibos) {
+      const asoc = mapa[r.asociado_id];
+      tabla.appendChild(ptFila([r.folio, r.concepto, r.mensualidad || '—', ptPesos(r.importe), ptFechaCorta(r.fecha), r.estado, asoc ? asoc.nombre : '']));
+    }
+    contenedor.appendChild(tabla);
+  } catch (err) {
+    console.error(err);
+    ptTablaVacia(document.getElementById('ptListaRecibos'), 'No fue posible cargar los recibos: ' + ptMensajeErrorServidor(err));
+  } finally {
+    liberar();
+  }
+}
+
+// ---- E-1. Campañas ----
+async function ptCargarCampanas() {
+  const liberar = ptBotonOcupado(document.getElementById('ptActualizarCampanas'), 'Actualizando...');
+  try {
+    const { data, error } = await esquemaPartners.from('campanas')
+      .select('id,tipo,titulo,texto,precio_centavos,formatos,estado,autorizacion_certificacion,vigencia_desde,vigencia_hasta').order('created_at', { ascending: false }).limit(100);
+    if (error) throw error;
+    ptCampanas = data || [];
+    const contenedor = document.getElementById('ptListaCampanas');
+    contenedor.replaceChildren();
+    if (!ptCampanas.length) {
+      contenedor.textContent = 'No hay campañas registradas.';
+      return;
+    }
+    for (const c of ptCampanas) {
+      const tarjeta = document.createElement('div');
+      tarjeta.className = 'card';
+      const titulo = document.createElement('h3');
+      titulo.textContent = c.titulo;
+      const linea = document.createElement('p');
+      linea.textContent = c.tipo + ' · ' + c.estado + ' · ' + (c.precio_centavos !== null && c.precio_centavos !== undefined ? ptPesos(c.precio_centavos) : 'sin precio') + ' · formatos: ' + (c.formatos || []).join(', ');
+      const texto = document.createElement('p');
+      texto.textContent = c.texto || '';
+      const vigencia = document.createElement('p');
+      vigencia.className = 'fecha';
+      vigencia.textContent = 'Vigencia: ' + ptFechaCorta(c.vigencia_desde) + ' a ' + ptFechaCorta(c.vigencia_hasta);
+      tarjeta.append(titulo, linea, texto, vigencia);
+      if (c.estado === 'borrador') {
+        const boton = document.createElement('button');
+        boton.type = 'button';
+        boton.className = 'btn-chico';
+        boton.textContent = 'Autorizar campaña';
+        boton.addEventListener('click', async () => {
+          const liberarB = ptBotonOcupado(boton, 'Guardando...');
+          try {
+            const resultado = await ptRpc('autorizar_campana', { p_campana_id: c.id });
+            if (resultado !== 'autorizada') throw new Error('La autorización no fue confirmada por el servidor.');
+            await ptCargarCampanas();
+          } catch (err) {
+            console.error(err);
+            alert('No fue posible autorizar la campaña: ' + ptMensajeErrorServidor(err));
+          } finally {
+            liberarB();
+          }
+        });
+        tarjeta.appendChild(boton);
+      }
+      contenedor.appendChild(tarjeta);
+    }
+  } catch (err) {
+    console.error(err);
+    ptTablaVacia(document.getElementById('ptListaCampanas'), 'No fue posible cargar las campañas: ' + ptMensajeErrorServidor(err));
+  } finally {
+    liberar();
+  }
+}
+
+async function ptCrearCampana(evento) {
+  evento.preventDefault();
+  const boton = document.getElementById('ptGuardarCampana');
+  const liberar = ptBotonOcupado(boton, 'Creando...');
+  try {
+    const tipo = document.getElementById('ptTipoCampana').value;
+    const formatos = Array.from(document.querySelectorAll('.ptFormatoCampana:checked')).map(c => c.value);
+    if (!formatos.length) throw new Error('Elige al menos un formato.');
+    const precio = document.getElementById('ptPrecioCampana').value;
+    const id = await ptRpc('crear_campana', {
+      p_tipo: tipo,
+      p_titulo: document.getElementById('ptTituloCampana').value.trim(),
+      p_texto: document.getElementById('ptTextoCampana').value.trim(),
+      p_precio_centavos: precio === '' ? null : ptCentavos(precio),
+      p_formatos: formatos,
+      p_vigencia_desde: document.getElementById('ptVigenciaDesde').value || null,
+      p_vigencia_hasta: document.getElementById('ptVigenciaHasta').value || null,
+      p_autorizacion_certificacion: document.getElementById('ptAutorizacionCertificacion').checked
+    });
+    if (!id) throw new Error('La campaña no fue confirmada por el servidor.');
+    ptPonerMensaje('ptMensajeCampana', 'Campaña creada en borrador. Autorízala para que los asociados puedan usarla.', true);
+    document.getElementById('ptFormCampana').reset();
+    await ptCargarCampanas();
+  } catch (err) {
+    console.error(err);
+    ptPonerMensaje('ptMensajeCampana', 'No fue posible crear la campaña: ' + ptMensajeErrorServidor(err), false);
+  } finally {
+    liberar();
+  }
+}
+
+// ---- C-7. Auditoría ----
+async function ptCargarAuditoria() {
+  const liberar = ptBotonOcupado(document.getElementById('ptActualizarAud'), 'Actualizando...');
+  try {
+    let consulta = esquemaPartners.from('auditoria')
+      .select('tabla,registro_id,accion,actor_rol,motivo,detalle,created_at').order('created_at', { ascending: false }).limit(100);
+    const tablaFiltro = document.getElementById('ptFiltroTablaAud').value;
+    if (tablaFiltro) consulta = consulta.eq('tabla', tablaFiltro);
+    const fechaFiltro = document.getElementById('ptFechaAud').value;
+    if (fechaFiltro) consulta = consulta.gte('created_at', fechaFiltro + 'T00:00:00-06:00');
+    const { data, error } = await consulta;
+    if (error) throw error;
+    const contenedor = document.getElementById('ptListaAud');
+    contenedor.replaceChildren();
+    if (!data || !data.length) {
+      contenedor.textContent = 'No hay movimientos de auditoría con esos filtros.';
+      return;
+    }
+    const tabla = document.createElement('table');
+    tabla.appendChild(ptFila(['Fecha', 'Tabla', 'Acción', 'Rol', 'Motivo']));
+    for (const r of data) tabla.appendChild(ptFila([ptFechaHora(r.created_at), r.tabla, r.accion, r.actor_rol || '', r.motivo || '']));
+    contenedor.appendChild(tabla);
+  } catch (err) {
+    console.error(err);
+    ptTablaVacia(document.getElementById('ptListaAud'), 'No fue posible cargar la auditoría: ' + ptMensajeErrorServidor(err));
+  } finally {
+    liberar();
+  }
+}
+
+// ---- Cableado de la sección Partners ----
+document.getElementById('ptActualizarIndicadores').addEventListener('click', ptCargarIndicadores);
+document.getElementById('ptActualizarAsociados').addEventListener('click', ptCargarAsociados);
+document.getElementById('ptBuscarAsociado').addEventListener('input', ptMostrarAsociados);
+document.getElementById('ptFiltroEstadoAsociado').addEventListener('change', ptMostrarAsociados);
+document.getElementById('ptMostrarRegistroAsociado').addEventListener('click', () => {
+  const form = document.getElementById('ptFormRegistroAsociado');
+  form.hidden = !form.hidden;
+  ptPonerMensaje('ptMensajeAsociado', '', true);
+});
+document.getElementById('ptCancelarAsociado').addEventListener('click', () => {
+  document.getElementById('ptFormAsociado').reset();
+  document.getElementById('ptFormRegistroAsociado').hidden = true;
+  ptPonerMensaje('ptMensajeAsociado', '', true);
+});
+document.getElementById('ptFormAsociado').addEventListener('submit', ptRegistrarAsociado);
+document.getElementById('ptActualizarPre').addEventListener('click', ptCargarPreinscripciones);
+document.getElementById('ptBuscarPre').addEventListener('input', ptCargarPreinscripciones);
+document.getElementById('ptFiltroSedePre').addEventListener('change', ptCargarPreinscripciones);
+document.getElementById('ptFiltroEstadoPre').addEventListener('change', ptCargarPreinscripciones);
+document.getElementById('ptSugerirVencimientos').addEventListener('click', ptSugerirVencimientos);
+document.getElementById('ptFormAceptar').addEventListener('submit', ptAceptarPreinscripcion);
+document.getElementById('ptFormRechazar').addEventListener('submit', ptRechazarPreinscripcion);
+document.getElementById('ptActualizarObl').addEventListener('click', ptCargarObligaciones);
+document.getElementById('ptFiltroTipoObl').addEventListener('change', ptCargarObligaciones);
+document.getElementById('ptFiltroEstadoObl').addEventListener('change', ptCargarObligaciones);
+document.getElementById('ptFormPago').addEventListener('submit', ptConfirmarPago);
+document.getElementById('ptActualizarCom').addEventListener('click', ptCargarComisiones);
+document.getElementById('ptFormAjuste').addEventListener('submit', ptRegistrarAjuste);
+document.getElementById('ptActualizarPeriodos').addEventListener('click', ptCargarPeriodos);
+document.getElementById('ptCargarComisionesLiq').addEventListener('click', ptCargarComisionesLiquidacion);
+document.getElementById('ptFormLiquidacion').addEventListener('submit', ptPrepararLiquidacion);
+document.getElementById('ptActualizarLiq').addEventListener('click', ptCargarLiquidaciones);
+document.getElementById('ptActualizarRecibos').addEventListener('click', ptCargarRecibos);
+document.getElementById('ptFormCampana').addEventListener('submit', ptCrearCampana);
+document.getElementById('ptActualizarCampanas').addEventListener('click', ptCargarCampanas);
+document.getElementById('ptActualizarAud').addEventListener('click', ptCargarAuditoria);
+document.getElementById('ptFiltroTablaAud').addEventListener('change', ptCargarAuditoria);
 
 </script>
 

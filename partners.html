@@ -32,6 +32,12 @@ th { color: #d4af37; }
 .recibo-qr { margin-top: 20px; text-align: center; }
 .recibo-qr canvas { border: 1px solid #999; }
 .url-verificacion { overflow-wrap: anywhere; font-size: 13px; }
+.tabla-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.tabla-scroll table { min-width: 640px; }
+@media (max-width: 480px) {
+  .grid { grid-template-columns: 1fr; }
+  .numero { font-size: 26px; }
+}
 @media print {
   body * { visibility: hidden; }
   #reciboImprimible, #reciboImprimible * { visibility: visible; }
@@ -55,12 +61,24 @@ th { color: #d4af37; }
 <main id="contenido">
 
   <p id="estado" role="status">Verificando sesión...</p>
+
+  <div id="avisoDG" class="card" hidden>
+    <h2>Cuenta de Dirección General</h2>
+    <p>Esta cuenta es de Dirección General. La gestión de asociados está en el panel administrativo.</p>
+    <p><a class="btn" href="administracion.html">Ir al panel administrativo</a></p>
+  </div>
+
+  <div id="avisoNoAsociado" class="card" hidden>
+    <h2>Cuenta sin asociado vinculado</h2>
+    <p id="textoNoAsociado">Tu cuenta no está registrada como asociado. Contacta a Dirección General.</p>
+  </div>
   <p class="mensaje error" id="errorConfig" role="alert" hidden></p>
 
   <nav>
     <a href="index.html">Inicio</a>
     <a href="aula.html">Aula virtual</a>
     <a href="administracion.html">Administración</a>
+    <a href="partners.html">Partners</a>
   </nav>
 
   <button id="salir" hidden>Cerrar sesión</button>
@@ -76,6 +94,33 @@ th { color: #d4af37; }
       <button type="submit">Entrar</button>
     </form>
     <p class="mensaje error" id="errorAcceso" hidden></p>
+    <p class="mensaje ok" id="okAcceso" hidden></p>
+    <p><a href="#" id="enlaceRegistro">¿Primera vez? Crea tu cuenta de asociado</a></p>
+    <p><a href="#" id="enlaceOlvido">¿Olvidaste tu contraseña?</a></p>
+    <div id="registroCuenta" hidden>
+      <h3>Crear cuenta de asociado</h3>
+      <p>Usa el mismo correo con el que Dirección General te registró como asociado. Después de crearla, avisa a Dirección General para que vincule tu cuenta.</p>
+      <form id="formRegistroCuenta">
+        <label for="correoRegistro">Correo</label>
+        <input id="correoRegistro" type="email" required autocomplete="email">
+        <label for="claveRegistro">Contraseña (mínimo 12 caracteres)</label>
+        <input id="claveRegistro" type="password" required minlength="12" autocomplete="new-password">
+        <button type="submit">Crear cuenta</button>
+      </form>
+      <p class="mensaje ok" id="okRegistro" hidden></p>
+      <p class="mensaje error" id="errorRegistro" hidden></p>
+    </div>
+    <div id="recuperarClave" hidden>
+      <h3>Recuperar contraseña</h3>
+      <p>Te enviamos un correo con el enlace para crear una contraseña nueva.</p>
+      <form id="formRecuperarClave">
+        <label for="correoRecuperar">Correo</label>
+        <input id="correoRecuperar" type="email" required autocomplete="email">
+        <button type="submit">Enviar enlace</button>
+      </form>
+      <p class="mensaje ok" id="okRecuperar" hidden></p>
+      <p class="mensaje error" id="errorRecuperar" hidden></p>
+    </div>
   </div>
 
   <div id="panel" hidden>
@@ -84,13 +129,14 @@ th { color: #d4af37; }
     <div class="grid">
       <div class="card"><div class="numero" id="indReferencias">0</div>Referencias</div>
       <div class="card"><div class="numero" id="indAceptados">0</div>Aceptados</div>
-      <div class="card"><div class="numero" id="indComisiones">0</div>Comisiones generadas (centavos)</div>
-      <div class="card"><div class="numero" id="indLiquidado">0</div>Liquidado (centavos)</div>
+      <div class="card"><div class="numero" id="indComisiones">0</div>Comisiones generadas (MXN)</div>
+      <div class="card"><div class="numero" id="indLiquidado">0</div>Liquidado (MXN)</div>
     </div>
 
     <div class="card">
       <h2>Registrar un referido (preinscripción)</h2>
       <p>La CURP se envía al servidor solo para calcular su hash; nunca se guarda en claro.</p>
+      <p id="notaRef" hidden></p>
       <form id="formPreinscripcion">
         <label for="curp">CURP del prospecto (18 caracteres)</label>
         <input id="curp" maxlength="18" required pattern="[A-Za-z0-9]{18}" autocomplete="off">
@@ -124,26 +170,26 @@ th { color: #d4af37; }
 
     <div class="card">
       <h2>Mis referidos</h2>
-      <table><thead><tr><th>Folio</th><th>Nombre</th><th>Sede</th><th>Estado</th><th>Vence</th></tr></thead>
-      <tbody id="tablaReferidos"></tbody></table>
+      <div class="tabla-scroll"><table><thead><tr><th>Folio</th><th>Nombre</th><th>Sede</th><th>Estado</th><th>Vence</th></tr></thead>
+      <tbody id="tablaReferidos"></tbody></table></div>
     </div>
 
     <div class="card">
       <h2>Mis comisiones</h2>
-      <table><thead><tr><th>Periodo</th><th>Concepto</th><th>Monto (centavos)</th><th>Estado</th></tr></thead>
-      <tbody id="tablaComisiones"></tbody></table>
+      <div class="tabla-scroll"><table><thead><tr><th>Periodo</th><th>Concepto</th><th>Monto (MXN)</th><th>Estado</th></tr></thead>
+      <tbody id="tablaComisiones"></tbody></table></div>
     </div>
 
     <div class="card">
       <h2>Mis liquidaciones</h2>
-      <table><thead><tr><th>Folio</th><th>Periodo</th><th>Total (centavos)</th><th>Estado</th></tr></thead>
-      <tbody id="tablaLiquidaciones"></tbody></table>
+      <div class="tabla-scroll"><table><thead><tr><th>Folio</th><th>Periodo</th><th>Total (MXN)</th><th>Estado</th></tr></thead>
+      <tbody id="tablaLiquidaciones"></tbody></table></div>
     </div>
 
     <div class="card">
       <h2>Mis recibos</h2>
-      <table><thead><tr><th>Folio</th><th>Concepto</th><th>Importe (centavos)</th><th>Fecha</th><th>Acciones</th></tr></thead>
-      <tbody id="tablaRecibos"></tbody></table>
+      <div class="tabla-scroll"><table><thead><tr><th>Folio</th><th>Concepto</th><th>Importe (MXN)</th><th>Fecha</th><th>Acciones</th></tr></thead>
+      <tbody id="tablaRecibos"></tbody></table></div>
     </div>
 
     <div id="reciboImprimible" class="card" hidden>
@@ -174,6 +220,7 @@ th { color: #d4af37; }
         <p>Teléfono: <span id="pubTelefono"></span></p>
         <p>Referencia: <span id="pubReferencia"></span></p>
         <p>Enlace: <a id="pubEnlace" href="#" target="_blank" rel="noopener"></a></p>
+        <p id="notaEnlace" class="mensaje" hidden>Este es el enlace de captación válido. El enlace que devuelve el servidor apunta a una ruta que aún no existe (se corrige con Dirección Técnica).</p>
         <p>Logos: <span id="pubLogos"></span></p>
         <p>Registro: <span id="pubRegistro"></span></p>
       </div>
@@ -278,7 +325,7 @@ function mostrarError(elemento, mensaje) {
   elemento.hidden = false;
 }
 function limpiarMensajes() {
-  for (const id of ['errorAcceso','okPreinscripcion','errorPreinscripcion','errorPublicidad','okCredencial','errorCredencial','errorRecibo']) {
+  for (const id of ['errorAcceso','okAcceso','okRegistro','errorRegistro','okRecuperar','errorRecuperar','okPreinscripcion','errorPreinscripcion','errorPublicidad','okCredencial','errorCredencial','errorRecibo']) {
     $(id).hidden = true;
   }
 }
@@ -295,6 +342,16 @@ function formatearFecha(valor) {
   if (!valor) return '';
   return new Date(valor).toLocaleDateString('es-MX');
 }
+// Importes del servidor en centavos enteros; en la interfaz, pesos MXN.
+function formatearPesos(centavos) {
+  const valor = Number(centavos) || 0;
+  return (valor / 100).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+}
+// 42501: la RPC existe pero el rol autenticado no tiene permiso EXECUTE.
+function esPermisoDenegado(err) {
+  const texto = String((err && err.message) || err || '');
+  return /42501|permission denied/i.test(texto);
+}
 
 async function rpc(nombre, parametros) {
   const { data, error } = await esquemaPartners.rpc(nombre, parametros || {});
@@ -307,8 +364,8 @@ async function cargarPanel() {
   if (!indicadores || indicadores.error) throw new Error(indicadores && indicadores.error ? indicadores.error : 'sin indicadores');
   $('indReferencias').textContent = indicadores.referencias;
   $('indAceptados').textContent = indicadores.aceptados;
-  $('indComisiones').textContent = indicadores.comisiones_generadas;
-  $('indLiquidado').textContent = indicadores.liquidado;
+  $('indComisiones').textContent = formatearPesos(indicadores.comisiones_generadas);
+  $('indLiquidado').textContent = formatearPesos(indicadores.liquidado);
 
   const referidos = await rpc('mis_referidos', { p_limite: 50, p_desplazamiento: 0 });
   const cuerpoRef = $('tablaReferidos');
@@ -318,18 +375,18 @@ async function cargarPanel() {
   const comisiones = await rpc('mis_comisiones', { p_limite: 50, p_desplazamiento: 0 });
   const cuerpoCom = $('tablaComisiones');
   cuerpoCom.textContent = '';
-  for (const c of comisiones || []) cuerpoCom.appendChild(fila([c.periodo, c.obligacion_id, c.monto, c.estado]));
+  for (const c of comisiones || []) cuerpoCom.appendChild(fila([c.periodo, c.obligacion_id, formatearPesos(c.monto), c.estado]));
 
   const liquidaciones = await rpc('mis_liquidaciones', { p_limite: 50, p_desplazamiento: 0 });
   const cuerpoLiq = $('tablaLiquidaciones');
   cuerpoLiq.textContent = '';
-  for (const l of liquidaciones || []) cuerpoLiq.appendChild(fila([l.folio, l.periodo, l.total, l.estado]));
+  for (const l of liquidaciones || []) cuerpoLiq.appendChild(fila([l.folio, l.periodo, formatearPesos(l.total), l.estado]));
 
   const recibos = await rpc('mis_recibos', { p_limite: 50, p_desplazamiento: 0 });
   const cuerpoRec = $('tablaRecibos');
   cuerpoRec.textContent = '';
   for (const r of recibos || []) {
-    const tr = fila([r.folio, r.concepto, r.importe, formatearFecha(r.fecha)]);
+    const tr = fila([r.folio, r.concepto, formatearPesos(r.importe), formatearFecha(r.fecha)]);
     const tdAccion = document.createElement('td');
     const boton = document.createElement('button');
     boton.textContent = 'Ver recibo';
@@ -409,8 +466,15 @@ async function verRecibo(recibo) {
 $('btnImprimirRecibo').addEventListener('click', () => window.print());
 $('btnCerrarRecibo').addEventListener('click', () => { $('reciboImprimible').hidden = true; $('contenidoRecibo').textContent = ''; });
 
+// OT-DT-PARTNERS-24 Frente A: primero se pregunta si la sesión es de
+// Dirección General (es_dg). DG no tiene fila de asociado, así que
+// indicadores_propios siempre le devuelve asociado_no_identificado; por
+// eso antes veía "No se pudo cargar tu portal". Ahora DG ve su aviso con
+// el enlace al panel administrativo y no se llaman las RPC de asociado.
 async function actualizarSesion() {
   limpiarMensajes();
+  $('avisoDG').hidden = true;
+  $('avisoNoAsociado').hidden = true;
   // OT-DT-PARTNERS-06 Frente A: antes se ignoraba el error de getSession,
   // así que una sesión expirada con refresh fallido se trataba igual que
   // "sin sesión" y no se explicaba nada. Ahora se distingue y se pide
@@ -434,19 +498,73 @@ async function actualizarSesion() {
   }
   const sesion = data && data.session;
   $('acceso').hidden = !!sesion;
-  $('panel').hidden = !sesion;
   $('salir').hidden = !sesion;
   if (!sesion) {
+    $('panel').hidden = true;
     estado.textContent = 'Inicia sesión para entrar a tu portal.';
+    return;
+  }
+  try {
+    const esDG = await rpc('es_dg');
+    if (esDG) {
+      $('panel').hidden = true;
+      $('acceso').hidden = true;
+      $('avisoDG').hidden = false;
+      estado.textContent = 'Sesión de Dirección General.';
+      return;
+    }
+  } catch (err) {
+    console.error(err);
+    estado.textContent = 'No se pudo verificar tu sesión. Inténtalo de nuevo.';
     return;
   }
   estado.textContent = 'Sesión activa.';
   try {
     await cargarPanel();
+    $('panel').hidden = false;
+    // Si se llegó por un enlace de referencia (?ref=CODIGO), el canal es
+    // "enlace" y se deja constancia visible en el formulario.
+    try {
+      const ref = new URLSearchParams(window.location.search).get('ref');
+      if (ref) {
+        $('canal').value = 'enlace';
+        const nota = $('notaRef');
+        nota.textContent = 'Llegaste por el enlace de referencia ' + ref + '. El canal quedó en "Enlace personalizado".';
+        nota.hidden = false;
+      }
+    } catch { /* sin ref, nada que hacer */ }
   } catch (err) {
-    // Mensaje genérico al usuario; el detalle queda en la consola.
     console.error(err);
-    estado.textContent = 'No se pudo cargar tu portal. Inténtalo de nuevo.';
+    $('panel').hidden = true;
+    const codigo = String((err && err.message) || '');
+    if (codigo.indexOf('asociado_no_identificado') !== -1) {
+      $('textoNoAsociado').textContent = 'Tu cuenta no está registrada como asociado. Contacta a Dirección General.';
+      $('avisoNoAsociado').hidden = false;
+      estado.textContent = 'Tu cuenta no está registrada como asociado.';
+    } else if (codigo.indexOf('asociado_no_activo') !== -1) {
+      // Se intenta leer el estado real del asociado; si la política RLS
+      // no lo permite (pendiente, en revisión o contrato pendiente), se
+      // muestra el mensaje general sin inventar un estado.
+      let motivo = 'Tu cuenta de asociado no está activa. Contacta a Dirección General para conocer tu estado.';
+      try {
+        const filaAsociado = await esquemaPartners.from('asociados').select('estado').eq('user_id', sesion.user.id).maybeSingle();
+        if (filaAsociado.data && filaAsociado.data.estado) {
+          motivo = {
+            pendiente: 'Tu registro como asociado está pendiente. Dirección General aún no lo revisa.',
+            en_revision: 'Tu registro como asociado está en revisión por Dirección General.',
+            contrato_pendiente: 'Tu registro como asociado está pendiente de contrato. Dirección General te contactará.',
+            suspendido: 'Tu cuenta de asociado está suspendida. Contacta a Dirección General.',
+            baja_voluntaria: 'Tu cuenta de asociado está dada de baja. Contacta a Dirección General si quieres reactivarla.',
+            baja_administrativa: 'Tu cuenta de asociado está dada de baja por Dirección General.'
+          }[filaAsociado.data.estado] || motivo;
+        }
+      } catch { /* sin lectura, queda el mensaje general */ }
+      $('textoNoAsociado').textContent = motivo;
+      $('avisoNoAsociado').hidden = false;
+      estado.textContent = 'Tu cuenta de asociado no está activa.';
+    } else {
+      estado.textContent = 'No se pudo cargar tu portal. Inténtalo de nuevo.';
+    }
   }
 }
 
@@ -456,6 +574,62 @@ $('formAcceso').addEventListener('submit', async (evento) => {
   const { error } = await cliente.auth.signInWithPassword({ email: $('correo').value, password: $('clave').value });
   if (error) { console.error(error); mostrarError($('errorAcceso'), 'No se pudo iniciar sesión. Revisa tu correo y contraseña.'); return; }
   await actualizarSesion();
+});
+
+$('enlaceRegistro').addEventListener('click', (evento) => {
+  evento.preventDefault();
+  $('registroCuenta').hidden = !$('registroCuenta').hidden;
+  $('recuperarClave').hidden = true;
+});
+$('enlaceOlvido').addEventListener('click', (evento) => {
+  evento.preventDefault();
+  $('recuperarClave').hidden = !$('recuperarClave').hidden;
+  $('registroCuenta').hidden = true;
+});
+
+$('formRegistroCuenta').addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+  limpiarMensajes();
+  const boton = evento.target.querySelector('button[type="submit"]');
+  boton.disabled = true;
+  boton.textContent = 'Creando cuenta...';
+  try {
+    const { error } = await cliente.auth.signUp({ email: $('correoRegistro').value, password: $('claveRegistro').value });
+    if (error) throw error;
+    $('okRegistro').textContent = 'Cuenta creada. Revisa tu correo para confirmarla y avisa a Dirección General para que vincule tu cuenta como asociado.';
+    $('okRegistro').hidden = false;
+    $('formRegistroCuenta').reset();
+  } catch (err) {
+    console.error(err);
+    const texto = String((err && err.message) || '');
+    mostrarError($('errorRegistro'), /already|registrado|existe/i.test(texto)
+      ? 'Esa cuenta ya existe. Inicia sesión con ella o usa "¿Olvidaste tu contraseña?".'
+      : 'No se pudo crear la cuenta. Revisa el correo y la contraseña (mínimo 12 caracteres).');
+  } finally {
+    boton.disabled = false;
+    boton.textContent = 'Crear cuenta';
+  }
+});
+
+$('formRecuperarClave').addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+  limpiarMensajes();
+  const boton = evento.target.querySelector('button[type="submit"]');
+  boton.disabled = true;
+  boton.textContent = 'Enviando...';
+  try {
+    const { error } = await cliente.auth.resetPasswordForEmail($('correoRecuperar').value, { redirectTo: window.location.origin + '/partners.html' });
+    if (error) throw error;
+    $('okRecuperar').textContent = 'Te enviamos un correo con el enlace para crear una contraseña nueva. Revisa tu bandeja (y el correo no deseado).';
+    $('okRecuperar').hidden = false;
+    $('formRecuperarClave').reset();
+  } catch (err) {
+    console.error(err);
+    mostrarError($('errorRecuperar'), 'No se pudo enviar el enlace. Revisa el correo e inténtalo de nuevo.');
+  } finally {
+    boton.disabled = false;
+    boton.textContent = 'Enviar enlace';
+  }
 });
 
 $('salir').addEventListener('click', async () => {
@@ -498,8 +672,14 @@ $('formPublicidad').addEventListener('submit', async (evento) => {
     $('pubTexto').textContent = pub.texto;
     $('pubTelefono').textContent = pub.telefono;
     $('pubReferencia').textContent = pub.referencia;
-    $('pubEnlace').textContent = pub.enlace;
-    $('pubEnlace').href = pub.enlace;
+    // H-ENLACE: el enlace que devuelve el servidor apunta a
+    // /partners/CODIGO, ruta que no existe en GitHub Pages. La interfaz
+    // muestra su propio enlace válido con ?ref= (la corrección del
+    // servidor queda para Dirección Técnica, paquete 21).
+    const enlaceValido = window.location.origin + '/partners.html?ref=' + encodeURIComponent(pub.referencia);
+    $('pubEnlace').textContent = enlaceValido;
+    $('pubEnlace').href = enlaceValido;
+    $('notaEnlace').hidden = false;
     $('pubLogos').textContent = (pub.logos || []).join(', ');
     $('pubRegistro').textContent = pub.registro;
     $('resultadoPublicidad').hidden = false;
@@ -522,7 +702,13 @@ $('formVerificarCredencial').addEventListener('submit', async (evento) => {
     }
   } catch (err) {
     console.error(err);
-    mostrarError($('errorCredencial'), 'No se pudo verificar la credencial. Inténtalo de nuevo.');
+    // La RPC verificar_credencial_asociado hoy no tiene permiso EXECUTE
+    // para el rol autenticado en el servidor (migración 15). Hasta que
+    // Dirección Técnica aplique la concesión (paquete 23), la
+    // verificación se hace desde el panel de Dirección General.
+    mostrarError($('errorCredencial'), esPermisoDenegado(err)
+      ? 'La verificación de credenciales aún no está habilitada en el servidor. Pide a Dirección General que la active con Dirección Técnica.'
+      : 'No se pudo verificar la credencial. Inténtalo de nuevo.');
   }
 });
 
