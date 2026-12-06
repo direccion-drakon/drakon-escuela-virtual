@@ -13,12 +13,15 @@
 // UNIFICACIÓN DEL PARÁMETRO (OT-DT-PARTNERS-07, Frente C; resuelve
 // COORD-01): el parámetro canónico es ?token= en
 // verificar-recibo.html. EF-02 emite qr_payload como
-// URL_VERIFICACION_RECIBO + "?token=" + token (por defecto
-// https://drakon.com.mx/verificar-recibo, sin .html); la página
-// pública verificar-recibo.html acepta ?token= (canónico) y ?t=
-// (respaldo); el modelo local verificar-recibo.mjs (enlaceVerificacion)
-// emite ?token=. Este módulo acepta ambas formas al extraer el token
-// y emite siempre la forma canónica (?token=).
+// URL_VERIFICACION_RECIBO + "?token=" + token, donde
+// URL_VERIFICACION_RECIBO es un secreto de servidor que debe ser
+// exactamente https://drakon.com.mx/verificar-recibo.html (sin query,
+// sin barra final; la versión de cierre NO tiene valor por defecto y
+// sin secreto responde 503); la página pública verificar-recibo.html
+// acepta ?token= (canónico) y ?t= (respaldo); el modelo local
+// verificar-recibo.mjs (enlaceVerificacion) emite ?token=.
+// Este módulo acepta ambas formas al extraer el token y emite siempre
+// la forma canónica (?token=).
 //
 // Valores institucionales acreditados (PARTNERS-03):
 // - Emisor: Grupo DRAKON SHOP BARBER S.A.S.
@@ -61,7 +64,15 @@
     var token = '';
     try {
       var url = new URL(qrPayload);
-      token = url.searchParams.get('token') || url.searchParams.get('t') || '';
+      // Un qr_payload con doble "?" (secreto URL_VERIFICACION_RECIBO
+      // con "?" final) deja la clave literal "?token" en searchParams:
+      // se acepta también para no romper "Ver recibo" por un secreto
+      // mal configurado. El token sigue validándose con TOKEN_RE.
+      token = url.searchParams.get('token')
+        || url.searchParams.get('?token')
+        || url.searchParams.get('t')
+        || url.searchParams.get('?t')
+        || '';
     } catch (e) {
       token = '';
     }
@@ -74,6 +85,12 @@
     var token = extraerToken(qrPayload);
     if (!token) throw new Error('Carga útil de EF-02 sin token de verificación válido');
     var b = typeof base === 'string' && base ? base : URL_VERIFICACION_BASE;
+    // La base debe ser una URL limpia: si trajera query, hash o "?"
+    // final, la concatenación produciría doble "?" o una query rota.
+    // Se corta todo desde el primer "?" o "#" (igual que hace
+    // enlaceVerificacion en src/partners/verificar-recibo.mjs).
+    var corte = b.search(/[?#]/);
+    if (corte !== -1) b = b.slice(0, corte);
     return b + '?token=' + encodeURIComponent(token);
   }
 

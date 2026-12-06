@@ -116,7 +116,12 @@ function esTokenValido(token) {
 function tokenDeUrl(href) {
   var u;
   try { u = new URL(href); } catch (e) { return { ausente: true }; }
-  var t = u.searchParams.get('token') || u.searchParams.get('t') || '';
+  // Una URL con doble "?" (QR generado desde un qr_payload con "?" de
+  // más) deja la clave literal "?token" en searchParams: se acepta
+  // también para no decir "Falta el token" cuando el token sí viene.
+  // El token sigue validándose con esTokenValido (43 caracteres).
+  var t = u.searchParams.get('token') || u.searchParams.get('?token')
+    || u.searchParams.get('t') || u.searchParams.get('?t') || '';
   if (!t) return { ausente: true };
   if (!esTokenValido(t)) return { invalido: true };
   return { token: t };
@@ -162,7 +167,13 @@ async function verificarRecibo(token, deps) {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        'apikey': deps.anonKey
+        'apikey': deps.anonKey,
+        // Defensa en profundidad (OT-DT-PARTNERS-25 R1, Frente E):
+        // si EF-01 se despliega sin --no-verify-jwt, el gateway exige
+        // Authorization antes de ejecutar la función. La documentación
+        // oficial de Supabase acepta la clave publicable en esta
+        // cabecera. Con --no-verify-jwt la cabecera se ignora.
+        'Authorization': 'Bearer ' + deps.anonKey
       },
       body: JSON.stringify({ token: token })
     });

@@ -458,6 +458,10 @@ async function verRecibo(recibo) {
     $('reciboImprimible').scrollIntoView();
   } catch (err) {
     console.error(err);
+    // Si falló después de insertar el HTML (p. ej. dibujarQR sin la
+    // librería), no dejar visible un recibo parcial sin QR: solo el
+    // mensaje de error dentro del contenedor.
+    $('contenidoRecibo').textContent = '';
     mostrarError($('errorRecibo'), 'No se pudo mostrar el recibo. Inténtalo de nuevo.');
     $('reciboImprimible').hidden = false;
   }
