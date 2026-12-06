@@ -44,7 +44,7 @@
   var EMISOR = 'Grupo DRAKON SHOP BARBER S.A.S.';
   var REGISTRO = 'CE0059-OC181-25';
   var LEYENDA_CFDI = 'Recibo administrativo. No sustituye al CFDI.';
-  var URL_VERIFICACION_BASE = 'https://drakon.com.mx/verificar-recibo';
+  var URL_VERIFICACION_BASE = 'https://drakon.com.mx/verificar-recibo.html';
   var TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 
   function escapar(texto) {
