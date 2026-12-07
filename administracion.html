@@ -1651,6 +1651,9 @@ function ptEsPermisoDenegado(err) {
   return /42501|permission denied/i.test(texto);
 }
 function ptMensajeErrorServidor(err) {
+  if (err && err.message && err.message.startsWith('inscripcion_titular_no_coincide:')) {
+    return 'Selecciona una inscripción del mismo titular. No se generaron cargos.';
+  }
   if (ptEsPermisoDenegado(err)) return 'El servidor no permite esta operación con tu sesión (permiso denegado).';
   if (err && err.message) return err.message;
   return 'Error desconocido.';
