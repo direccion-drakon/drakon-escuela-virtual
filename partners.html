@@ -580,6 +580,13 @@ async function verRecibo(recibo) {
       urlVerificacion: urlVerificacion
     });
     DrakonRecibo.dibujarQR($('canvasQrRecibo'), urlVerificacion, 6);
+    const enlaceVerificacion = document.createElement('a');
+    enlaceVerificacion.className = 'btn';
+    enlaceVerificacion.href = urlVerificacion;
+    enlaceVerificacion.target = '_blank';
+    enlaceVerificacion.rel = 'noopener noreferrer';
+    enlaceVerificacion.textContent = 'Verificar este recibo';
+    $('contenidoRecibo').appendChild(enlaceVerificacion);
     $('reciboImprimible').hidden = false;
     $('reciboImprimible').scrollIntoView();
   } catch (err) {
