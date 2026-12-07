@@ -421,6 +421,7 @@ async function rpc(nombre, parametros) {
 // su contrasena desde el portal. Este formulario solo aparece cuando la
 // pagina se abrio desde ese enlace (o el cliente aviso PASSWORD_RECOVERY).
 let claveEstablecida = false;
+let sesionDeRecuperacion = false;
 
 function esCallbackClave() {
   const busqueda = window.location.search || '';
@@ -428,10 +429,13 @@ function esCallbackClave() {
   return /(?:^|[?&])code=/.test(busqueda)
     || /(?:^|[?&])type=(invite|recovery)/.test(busqueda)
     || /(?:^|[#&])type=(invite|recovery)/.test(fragmento)
-    || /(?:^|[#&])access_token=/.test(fragmento);
+    || /(?:^|[#&])access_token=/.test(fragmento)
+    || new URLSearchParams(busqueda).has('error_code')
+    || new URLSearchParams(fragmento.slice(1)).has('error_code');
 }
 
 function mostrarEstablecerClave() {
+  if (claveEstablecida) return;
   limpiarMensajes();
   $('acceso').hidden = true;
   $('panel').hidden = true;
@@ -574,6 +578,19 @@ async function actualizarSesion() {
   } catch (err) {
     errorSesion = err;
   }
+  const sesion = data && data.session;
+  if (!claveEstablecida && !errorSesion && sesion && (ES_CALLBACK_CLAVE || sesionDeRecuperacion) && !ERROR_CALLBACK_CLAVE) {
+    mostrarEstablecerClave();
+    return;
+  }
+  $('establecerClave').hidden = true;
+  if (!claveEstablecida && ES_CALLBACK_CLAVE && (ERROR_CALLBACK_CLAVE || errorSesion || !sesion)) {
+    $('acceso').hidden = false;
+    $('panel').hidden = true;
+    $('salir').hidden = !sesion;
+    estado.textContent = 'El enlace no es válido o caducó. Solicita uno nuevo en Recuperar contraseña.';
+    return;
+  }
   if (errorSesion) {
     console.error(errorSesion);
     $('acceso').hidden = false;
@@ -582,7 +599,6 @@ async function actualizarSesion() {
     estado.textContent = 'Tu sesión caducó. Inicia sesión de nuevo.';
     return;
   }
-  const sesion = data && data.session;
   $('acceso').hidden = !!sesion;
   $('salir').hidden = !sesion;
   if (!sesion) {
@@ -605,10 +621,6 @@ async function actualizarSesion() {
     return;
   }
   estado.textContent = 'Sesión activa.';
-  if (ES_CALLBACK_CLAVE && !claveEstablecida) {
-    mostrarEstablecerClave();
-    return;
-  }
   try {
     await cargarPanel();
     $('panel').hidden = false;
@@ -844,11 +856,21 @@ $('formVerificarCredencial').addEventListener('submit', async (evento) => {
 // N-T7: se captura ANTES de crear el cliente, porque supabase-js puede
 // limpiar el ?code= de la URL al intercambiarlo por la sesion.
 const ES_CALLBACK_CLAVE = esCallbackClave();
+const ERROR_CALLBACK_CLAVE = [window.location.search, window.location.hash.slice(1)]
+  .some(parte => {
+    const parametros = new URLSearchParams(parte);
+    return parametros.has('error') || parametros.has('error_code');
+  });
 if (iniciarPortal()) {
-  cliente.auth.onAuthStateChange((evento) => {
-    if (evento === 'SIGNED_OUT') actualizarSesion();
-    if (evento === 'PASSWORD_RECOVERY') mostrarEstablecerClave();
-    if (evento === 'SIGNED_IN' && ES_CALLBACK_CLAVE && !claveEstablecida) mostrarEstablecerClave();
+  cliente.auth.onAuthStateChange((evento, sesion) => {
+    if (evento === 'SIGNED_OUT') {
+      sesionDeRecuperacion = false;
+      setTimeout(actualizarSesion, 0);
+    }
+    if (evento === 'PASSWORD_RECOVERY' && sesion) {
+      sesionDeRecuperacion = true;
+      mostrarEstablecerClave();
+    }
   });
   actualizarSesion();
 }
