@@ -180,6 +180,16 @@ th { color: #d4af37; }
   </div>
 
   <div id="panel" hidden>
+    <section class="card" aria-labelledby="tituloFichaAsociado">
+      <h2 id="tituloFichaAsociado">Mi ficha de asociado</h2>
+      <p id="estadoFichaAsociado" role="status" hidden></p>
+      <dl id="fichaAsociado" hidden>
+        <dt>Nombre</dt><dd id="nombreFichaAsociado"></dd>
+        <dt>Código</dt><dd id="codigoFichaAsociado"></dd>
+        <dt>Estado</dt><dd id="estadoRegistroAsociado"></dd>
+        <dt>Último contrato</dt><dd id="contratoFichaAsociado"></dd>
+      </dl>
+    </section>
 
     <h2>Mis números</h2>
     <div class="grid">
@@ -445,7 +455,37 @@ function mostrarEstablecerClave() {
   if (typeof $('establecerClave').scrollIntoView === 'function') $('establecerClave').scrollIntoView();
 }
 
+async function cargarFichaAsociado() {
+  const ficha = $('fichaAsociado');
+  const aviso = $('estadoFichaAsociado');
+  ficha.hidden = true;
+  aviso.hidden = true;
+  try {
+    const asociadoId = await rpc('mi_asociado_id');
+    if (!asociadoId) throw new Error('Ficha sin asociado vinculado');
+    const [asociado, contrato] = await Promise.all([
+      esquemaPartners.from('asociados').select('nombre,codigo_publico,estado').eq('id', asociadoId).single(),
+      esquemaPartners.from('contratos_asociado').select('folio,estado').eq('asociado_id', asociadoId)
+        .order('created_at', { ascending: false }).limit(1).maybeSingle()
+    ]);
+    if (asociado.error) throw asociado.error;
+    if (contrato.error) throw contrato.error;
+    $('nombreFichaAsociado').textContent = asociado.data.nombre;
+    $('codigoFichaAsociado').textContent = asociado.data.codigo_publico;
+    $('estadoRegistroAsociado').textContent = asociado.data.estado;
+    $('contratoFichaAsociado').textContent = contrato.data
+      ? contrato.data.folio + ' · ' + contrato.data.estado
+      : 'Sin contrato registrado';
+    ficha.hidden = false;
+  } catch (error) {
+    console.error(error);
+    aviso.textContent = 'No se pudo cargar la ficha del asociado.';
+    aviso.hidden = false;
+  }
+}
+
 async function cargarPanel() {
+  await cargarFichaAsociado();
   const indicadores = await rpc('indicadores_propios');
   if (!indicadores || indicadores.error) throw new Error(indicadores && indicadores.error ? indicadores.error : 'sin indicadores');
   $('indReferencias').textContent = indicadores.referencias;
