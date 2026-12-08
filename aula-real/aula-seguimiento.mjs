@@ -1,0 +1,14 @@
+import {createAulaBackend} from './aula-backend.mjs';
+export function createSeguimientoBackend(supabase){
+ const base=createAulaBackend(supabase);
+ const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+ async function call(name,args={}){const {data,error:authError}=await supabase.auth.getUser();if(authError||!data?.user?.id)throw new Error('Inicia sesión para consultar el aula.');const r=await supabase.rpc(name,args);if(r.error){const e=new Error(r.error.message||'No se pudo completar la operación.');e.code=r.error.code;throw e}return r.data}
+ return {...base,
+  moduleHistory(studentId,{before=null,limit=50}={}){if(!uuid(studentId)||!Number.isInteger(limit)||limit<1||limit>100||(before!==null&&!/^[1-9][0-9]*$/.test(String(before))))throw new Error('Revisa el alumno y la página del historial.');return call('aula_historial_modulos',{p_alumno:studentId,p_antes:before,p_limite:limit})},
+  context(){return call('aula_contexto')},students(){return call('aula_alumnos')},
+  assignStudent({instructorId,studentId,active}){if(!uuid(instructorId)||!uuid(studentId)||typeof active!=='boolean')throw new Error('Revisa la asignación.');return call('aula_asignar',{p_instructor:instructorId,p_alumno:studentId,p_activa:active})},
+  markReading({id,session,version}){if(!uuid(id)||!Number.isInteger(session)||session<1||session>64||typeof version!=='string'||!version.trim()||version.trim().length>100)throw new Error('Revisa los datos de lectura.');return call('aula_marcar_lectura',{p_id:id,p_sesion:session,p_version:version.trim()})},
+  sessionHistory(studentId,{before=null,limit=50}={}){if(!uuid(studentId)||!Number.isInteger(limit)||limit<1||limit>100||(before!==null&&!/^[1-9][0-9]*$/.test(String(before))))throw new Error('Revisa el alumno y la página del historial.');return call('aula_historial_sesion',{p_alumno:studentId,p_antes:before,p_limite:limit})},
+  recordSessionAssessment({id,studentId,session,activity,type,result,evidence,previousId=null,reason=''}){if(!uuid(id)||!uuid(studentId)||!Number.isInteger(session)||session<1||session>64||typeof activity!=='string'||activity.trim().length<3||activity.trim().length>120||!['conceptual','practica'].includes(type)||!['logrado','en_proceso','no_demostrado','pendiente'].includes(result)||typeof evidence!=='string'||evidence.trim().length<3||evidence.trim().length>1000||(previousId!==null&&!uuid(previousId))||typeof reason!=='string'||reason.trim().length>600||(previousId!==null&&reason.trim().length<3)||(previousId===null&&reason.trim()!==''))throw new Error('Revisa la actividad, resultado y motivo de reevaluación.');return call('aula_evaluar_sesion',{p_id:id,p_alumno:studentId,p_sesion:session,p_actividad:activity.trim(),p_tipo:type,p_resultado:result,p_evidencia:evidence.trim(),p_anterior:previousId,p_motivo:reason.trim()})}
+ };
+}

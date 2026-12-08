@@ -1,0 +1,1 @@
+export const config = {"url":"https://dhfhkmkzceeclyfostde.supabase.co","publishableKey":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRoZmhrbWt6Y2VlY2x5Zm9zdGRlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4Nzk2MDMsImV4cCI6MjExMTQ1NTYwM30.UaUAd9hYWzBN6-FpThbsRLt3UqToPf3P7ZBchq4gfoE"};
