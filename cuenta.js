@@ -4,6 +4,7 @@ import {mountCierre} from './aula-real/panel-cierre.mjs';
 import {config} from './aula-real/config.mjs';
 import {mountSeguimiento} from './aula-real/panel-seguimiento.mjs';
 import {mountPersonal} from './aula-real/panel-personal.mjs';
+document.documentElement.dataset.accountBuild='20261208-password-v1';
 const login=document.getElementById('login'),logout=document.getElementById('logout'),status=document.getElementById('accountStatus'),personal=document.getElementById('personal'),tracking=document.getElementById('seguimiento');
 const passwordForm=document.getElementById('passwordForm'),passwordMessage=document.getElementById('passwordMessage'),choosePassword=document.getElementById('choosePassword'),requestPassword=document.getElementById('requestPassword');
 let passwords,passwordMode=false,changingPassword=false;
