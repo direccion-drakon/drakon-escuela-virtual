@@ -468,7 +468,7 @@ footer {
       </div>
 
       <div class="card">
-        <h3>Obligaciones y pagos</h3>
+        <h3>Pagos de alumnos</h3>
         <select class="filtro" id="ptFiltroTipoObl">
           <option value="">Todos los tipos</option>
           <option value="inscripcion">Inscripción</option>
@@ -538,16 +538,36 @@ footer {
           <button type="submit" id="ptGuardarLiquidacion">Preparar liquidación</button>
         </form>
         <p id="ptMensajeLiquidacion" role="status"></p>
-        <h3>Liquidaciones</h3>
+        <h3>Pagos de comisiones a asociados</h3>
         <button id="ptActualizarLiq" type="button">Actualizar liquidaciones</button>
         <div id="ptListaLiq" class="tabla-scroll"></div>
       </div>
 
       <div class="card">
+        <div id="ptContable" class="card">
+          <h3>Control contable de la escuela</h3>
+          <p>Los pagos confirmados de alumnos y las liquidaciones pagadas de asociados aparecen automáticamente.</p>
+          <form data-movimiento>
+            <label>Fecha <input name="fecha" type="date" required></label>
+            <label>Tipo <select name="tipo"><option value="egreso">Egreso</option><option value="ingreso">Ingreso</option></select></label>
+            <label>Concepto <input name="concepto" list="ptConceptosContables" required minlength="3" maxlength="120"></label>
+            <datalist id="ptConceptosContables"><option>Pago a instructor</option><option>Renta</option><option>Luz</option><option>Agua</option><option>Materiales</option><option>Otro ingreso</option></datalist>
+            <label>Importe en MXN <input name="importe" type="number" required min="0.01" max="21474836.47" step="0.01"></label>
+            <label>Referencia <input name="referencia" maxlength="300"></label>
+            <button type="submit">Registrar movimiento</button>
+          </form>
+          <form data-consulta>
+            <label>Desde <input name="desde" type="date" required></label>
+            <label>Hasta <input name="hasta" type="date" required></label>
+            <button type="submit">Consultar movimientos</button>
+          </form>
+          <p data-resumen></p><p role="status"></p>
+          <div class="tabla-scroll"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Concepto</th><th>Importe</th><th>Origen</th><th>Referencia</th></tr></thead><tbody></tbody></table></div>
+        </div>
         <h3>Recibos</h3>
         <button id="ptActualizarRecibos" type="button">Actualizar recibos</button>
-        <div id="ptListaRecibos" class="tabla-scroll"></div>
-        <p class="notice">El token de verificación de un recibo lo genera la función del recibo imprimible (EF-02) y se muestra en el recibo del asociado. Para verificar un recibo, abre la página de verificación y escribe el token.</p>
+        <div id="ptListaRecibos" class="tabla-scroll"></div><p id="ptReciboEstado" role="status"></p>
+        
         <p><a class="btn" href="verificar-recibo.html">Verificar un recibo</a></p>
       </div>
 
@@ -621,6 +641,8 @@ footer {
      window.DRAKON_SUPABASE_URL / window.DRAKON_SUPABASE_ANON_KEY. Antes, la
      URL y la clave publicable estaban escritas en este archivo. -->
 <script src="config-entorno.js"></script>
+<script src="vendor/qrcode-generator-1.4.4.js"></script>
+<script src="recibo-imprimible.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <!-- FRENTE 3 (P-17): reserva local si el CDN falla. La copia local
      (supabase-js.min.js, misma versión 2.119.2) se carga de forma
@@ -3032,6 +3054,84 @@ async function ptCargarLiquidaciones() {
 }
 
 // ---- C-6. Recibos ----
+async function ptAbrirRecibo(recibo) {
+  const estado = document.getElementById('ptReciboEstado');
+  const ventana = window.open('', '_blank');
+  if (!ventana) {
+    estado.textContent = 'Permite ventanas emergentes para abrir el recibo.';
+    return;
+  }
+  ventana.opener = null;
+  ventana.document.body.textContent = 'Preparando recibo…';
+  try {
+    const {data,error} = await cliente.functions.invoke('preparar-qr-recibo',{body:{recibo_id:recibo.id}});
+    if (error || !data?.qr_payload) throw error || Error('QR no disponible');
+    const urlVerificacion = DrakonRecibo.construirUrlVerificacion(data.qr_payload);
+    ventana.document.title = 'Recibo DRAKON';
+    ventana.document.body.innerHTML = DrakonRecibo.htmlRecibo({
+      folio:recibo.folio, concepto:recibo.concepto, mensualidad:recibo.mensualidad,
+      importe:recibo.importe, fecha:ptFechaCorta(recibo.fecha), estado:recibo.estado,urlVerificacion
+    });
+    DrakonRecibo.dibujarQR(ventana.document.getElementById('canvasQrRecibo'),urlVerificacion,6);
+    const imprimir=ventana.document.createElement('button');
+    imprimir.textContent='Imprimir o guardar PDF';
+    imprimir.onclick=()=>ventana.print();
+    ventana.document.body.append(imprimir);
+    estado.textContent='';
+  } catch (error) {
+    ventana.close();
+    estado.textContent='No fue posible preparar el recibo: '+ptMensajeErrorServidor(error);
+  }
+}
+
+const contable = document.getElementById('ptContable');
+const fechaLocal = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'});
+function fechaContable() {
+  const d=Object.fromEntries(fechaLocal.formatToParts(new Date()).map(x=>[x.type,x.value]));
+  return d.year+'-'+d.month+'-'+d.day;
+}
+const formularioConsulta=contable.querySelector('[data-consulta]');
+const formularioMovimiento=contable.querySelector('[data-movimiento]');
+const estadoContable=contable.querySelector('[role=status]');
+const fechaHoy=fechaContable();
+formularioConsulta.elements.desde.value=fechaHoy.slice(0,8)+'01';
+formularioConsulta.elements.hasta.value=fechaHoy;
+formularioMovimiento.elements.fecha.value=fechaHoy;
+let idMovimiento=crypto.randomUUID();
+async function ptConsultarContabilidad() {
+  const {desde,hasta}=formularioConsulta.elements;
+  const tabla=contable.querySelector('tbody');
+  tabla.replaceChildren();
+  contable.querySelector('[data-resumen]').textContent='';
+  try {
+    const datos=await ptRpc('control_contable_escuela',{p_desde:desde.value,p_hasta:hasta.value});
+    contable.querySelector('[data-resumen]').textContent='Ingresos '+ptPesos(datos.ingresos)+' · Egresos '+ptPesos(datos.egresos)+' · Saldo '+ptPesos(datos.ingresos-datos.egresos);
+    for(const m of datos.movimientos) tabla.append(ptFila([m.fecha,m.tipo,m.concepto,ptPesos(m.importe),m.origen,m.referencia||'']));
+    estadoContable.textContent=datos.total>datos.movimientos.length?'Mostrando los '+datos.movimientos.length+' movimientos más recientes del periodo.':datos.total+' movimientos.';
+  } catch (error) {
+    estadoContable.textContent=ptMensajeErrorServidor(error);
+  }
+}
+formularioConsulta.addEventListener('submit',event=>{event.preventDefault();ptConsultarContabilidad();});
+formularioMovimiento.addEventListener('input',()=>{idMovimiento=crypto.randomUUID();});
+formularioMovimiento.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const btn=event.submitter;
+  const liberar=ptBotonOcupado(btn,'Guardando...');
+  const {fecha,tipo,concepto,importe,referencia}=formularioMovimiento.elements;
+  try {
+    const centavos=Math.round(Number(importe.value)*100);
+    if(!Number.isSafeInteger(centavos)||centavos<1||centavos>2147483647)throw Error('Importe fuera del intervalo permitido.');
+    await ptRpc('registrar_movimiento_escuela',{p_id:idMovimiento,p_fecha:fecha.value,p_tipo:tipo.value,p_concepto:concepto.value,p_importe:centavos,p_referencia:referencia.value});
+    idMovimiento=crypto.randomUUID();
+    formularioMovimiento.reset();
+    fecha.value=fechaContable();
+    await ptConsultarContabilidad();
+    estadoContable.textContent='Movimiento registrado. '+estadoContable.textContent;
+  }catch(error){estadoContable.textContent=ptMensajeErrorServidor(error);}
+  finally{liberar();}
+});
+
 async function ptCargarRecibos() {
   const liberar = ptBotonOcupado(document.getElementById('ptActualizarRecibos'), 'Actualizando...');
   try {
@@ -3047,10 +3147,17 @@ async function ptCargarRecibos() {
       return;
     }
     const tabla = document.createElement('table');
-    tabla.appendChild(ptFila(['Folio', 'Concepto', 'Mens.', 'Importe', 'Fecha', 'Estado', 'Asociado']));
+    tabla.appendChild(ptFila(['Folio', 'Concepto', 'Mens.', 'Importe', 'Fecha', 'Estado', 'Asociado', 'Acción']));
     for (const r of ptRecibos) {
       const asoc = mapa[r.asociado_id];
-      tabla.appendChild(ptFila([r.folio, r.concepto, r.mensualidad || '—', ptPesos(r.importe), ptFechaCorta(r.fecha), r.estado, asoc ? asoc.nombre : '']));
+      const row=ptFila([r.folio,r.concepto,r.mensualidad||'—',ptPesos(r.importe),ptFechaCorta(r.fecha),r.estado,asoc?asoc.nombre:'']);
+      const cell=row.insertCell();
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent='Ver recibo';
+      button.onclick=()=>ptAbrirRecibo(r);
+      cell.append(button);
+      tabla.append(row);
     }
     contenedor.appendChild(tabla);
   } catch (err) {

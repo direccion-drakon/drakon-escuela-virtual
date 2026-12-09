@@ -253,17 +253,9 @@ th { color: #d4af37; }
     </div>
 
     <div class="card">
-      <h2>Mis recibos</h2>
-      <div class="tabla-scroll"><table><thead><tr><th>Folio</th><th>Concepto</th><th>Importe (MXN)</th><th>Fecha</th><th>Estado</th><th>Acciones</th></tr></thead>
-      <tbody id="tablaRecibos"></tbody></table></div>
-    </div>
-
-    <div id="reciboImprimible" class="card" hidden>
-      <h2>Recibo imprimible</h2>
-      <div id="contenidoRecibo"></div>
-      <p><button id="btnImprimirRecibo">Imprimir / guardar PDF</button>
-      <button id="btnCerrarRecibo">Cerrar</button></p>
-      <p class="mensaje error" id="errorRecibo" hidden></p>
+      <h2>Confirmación de pagos de referidos</h2>
+      <div class="tabla-scroll"><table><thead><tr><th>Alumno referido</th><th>Concepto</th><th>Pago completo</th></tr></thead>
+      <tbody id="tablaConfirmaciones"></tbody></table></div>
     </div>
 
     <div class="card">
@@ -314,8 +306,6 @@ th { color: #d4af37; }
 <script src="config-entorno.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script>if(!window.supabase){document.write('<script src="supabase-js.min.js"><\/script>');}</script>
-<script src="vendor/qrcode-generator-1.4.4.js"></script>
-<script src="recibo-imprimible.js"></script>
 <script>
 // Portal de asociados DRAKON PARTNERS (candidato integrado, sin fusionar).
 // REGLAS: solo llama a las RPC del esquema partners y a las Edge Functions
@@ -391,7 +381,7 @@ function mostrarError(elemento, mensaje) {
   elemento.hidden = false;
 }
 function limpiarMensajes() {
-  for (const id of ['errorAcceso','okAcceso','okRegistro','errorRegistro','okRecuperar','errorRecuperar','okPreinscripcion','errorPreinscripcion','errorPublicidad','okCredencial','errorCredencial','errorRecibo','errorClave','okClave']) {
+  for (const id of ['errorAcceso','okAcceso','okRegistro','errorRegistro','okRecuperar','errorRecuperar','okPreinscripcion','errorPreinscripcion','errorPublicidad','okCredencial','errorCredencial','errorClave','okClave']) {
     $(id).hidden = true;
   }
 }
@@ -508,19 +498,14 @@ async function cargarPanel() {
   cuerpoLiq.textContent = '';
   for (const l of liquidaciones || []) cuerpoLiq.appendChild(fila([l.folio, l.periodo, formatearPesos(l.total), l.estado]));
 
-  const recibos = await rpc('mis_recibos', { p_limite: 50, p_desplazamiento: 0 });
-  const cuerpoRec = $('tablaRecibos');
-  cuerpoRec.textContent = '';
-  for (const r of recibos || []) {
-    const tr = fila([r.folio, r.concepto, formatearPesos(r.importe), formatearFecha(r.fecha), r.estado]);
-    const tdAccion = document.createElement('td');
-    const boton = document.createElement('button');
-    boton.textContent = 'Ver recibo';
-    boton.addEventListener('click', () => verRecibo(r));
-    tdAccion.appendChild(boton);
-    tr.appendChild(tdAccion);
-    cuerpoRec.appendChild(tr);
+  const confirmaciones = await rpc('mis_confirmaciones_pago', { p_limite: 100 });
+  const cuerpo = $('tablaConfirmaciones');
+  cuerpo.replaceChildren();
+  for (const pago of confirmaciones || []) {
+    const concepto = pago.concepto === 'inscripcion' ? 'Inscripción' : 'Mensualidad ' + pago.mensualidad;
+    cuerpo.appendChild(fila([pago.referido, concepto, pago.confirmado ? 'Confirmado' : 'Pendiente']));
   }
+  if (!confirmaciones?.length) cuerpo.appendChild(fila(['Sin pagos para consultar', '', '']));
 
   const campanas = await esquemaPartners.from('campanas').select('id,titulo').eq('estado', 'autorizada');
   if (campanas.error) throw new Error(campanas.error.message);
@@ -543,65 +528,6 @@ async function cargarPanel() {
   }
 }
 
-
-// Recibo imprimible con QR (Frente C, adaptado por el cierre a la
-// inicialización guardada del Frente A). Pide el token a EF-02 y dibuja
-// el recibo con el QR generado localmente. Nunca inventa el token ni
-// la URL: ambos salen de la respuesta de EF-02 y del contrato del
-// Frente B (verificar-recibo.html, ?token=, canónico). Sin sesión o sin Supabase
-// configurado, muestra el error sin dibujar nada.
-async function verRecibo(recibo) {
-  limpiarMensajes();
-  $('reciboImprimible').hidden = true;
-  $('contenidoRecibo').textContent = '';
-  try {
-    const urlSupabase = window.DRAKON_SUPABASE_URL || '';
-    const claveSupabase = window.DRAKON_SUPABASE_ANON_KEY || '';
-    if (!cliente || !urlSupabase) throw new Error('Supabase no configurado en este despliegue');
-    const { data } = await cliente.auth.getSession();
-    const sesion = data && data.session;
-    if (!sesion) throw new Error('Sesión no activa');
-    const respuesta = await fetch(urlSupabase + '/functions/v1/preparar-qr-recibo', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + sesion.access_token, 'apikey': claveSupabase },
-      body: JSON.stringify({ recibo_id: recibo.id })
-    });
-    if (!respuesta.ok) throw new Error('EF-02 respondió ' + respuesta.status);
-    const datos = await respuesta.json();
-    if (datos.error) throw new Error(datos.error);
-    const urlVerificacion = DrakonRecibo.construirUrlVerificacion(datos.qr_payload);
-    $('contenidoRecibo').innerHTML = DrakonRecibo.htmlRecibo({
-      folio: recibo.folio,
-      concepto: recibo.concepto,
-      mensualidad: recibo.mensualidad,
-      importe: recibo.importe,
-      fecha: formatearFecha(recibo.fecha),
-      estado: recibo.estado,
-      urlVerificacion: urlVerificacion
-    });
-    DrakonRecibo.dibujarQR($('canvasQrRecibo'), urlVerificacion, 6);
-    const enlaceVerificacion = document.createElement('a');
-    enlaceVerificacion.className = 'btn';
-    enlaceVerificacion.href = urlVerificacion;
-    enlaceVerificacion.target = '_blank';
-    enlaceVerificacion.rel = 'noopener noreferrer';
-    enlaceVerificacion.textContent = 'Verificar este recibo';
-    $('contenidoRecibo').appendChild(enlaceVerificacion);
-    $('reciboImprimible').hidden = false;
-    $('reciboImprimible').scrollIntoView();
-  } catch (err) {
-    console.error(err);
-    // Si falló después de insertar el HTML (p. ej. dibujarQR sin la
-    // librería), no dejar visible un recibo parcial sin QR: solo el
-    // mensaje de error dentro del contenedor.
-    $('contenidoRecibo').textContent = '';
-    mostrarError($('errorRecibo'), 'No se pudo mostrar el recibo. Inténtalo de nuevo.');
-    $('reciboImprimible').hidden = false;
-  }
-}
-
-$('btnImprimirRecibo').addEventListener('click', () => window.print());
-$('btnCerrarRecibo').addEventListener('click', () => { $('reciboImprimible').hidden = true; $('contenidoRecibo').textContent = ''; });
 
 // OT-DT-PARTNERS-24 Frente A: primero se pregunta si la sesión es de
 // Dirección General (es_dg). DG no tiene fila de asociado, así que
