@@ -201,11 +201,8 @@ th { color: #d4af37; }
 
     <div class="card">
       <h2>Registrar un referido (preinscripción)</h2>
-      <p>La CURP se envía al servidor solo para calcular su hash; nunca se guarda en claro.</p>
       <p id="notaRef" hidden></p>
       <form id="formPreinscripcion">
-        <label for="curp">CURP del prospecto (18 caracteres)</label>
-        <input id="curp" maxlength="18" required pattern="[A-Za-z0-9]{18}" autocomplete="off">
         <label for="nombre">Nombre completo</label>
         <input id="nombre" required>
         <label for="telefono">Teléfono (10 dígitos)</label>
@@ -750,7 +747,7 @@ $('formPreinscripcion').addEventListener('submit', async (evento) => {
   limpiarMensajes();
   try {
     const folio = await rpc('preinscribir', {
-      p_curp: $('curp').value,
+      p_curp: null,
       p_nombre: $('nombre').value,
       p_telefono: $('telefono').value,
       p_correo: $('correoRef').value,

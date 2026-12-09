@@ -158,7 +158,7 @@ footer {
       <h3>Barbería profesional</h3>
       <p>Formación desde cero hasta técnicas avanzadas de barbería.</p>
       <p>Duración: 8 meses.</p>
-      <p>Clases presenciales complementadas con recursos digitales.</p>
+      <p>Clases presenciales complementadas con recursos digitales.</p><p><a class="btn" href="inscripcion-formal.html">Completar inscripción formal</a></p>
       
     </div>
   </div>
@@ -183,7 +183,7 @@ footer {
     <p>La barbería no solo se aprende… también se certifica.</p>
     <p>Servicios de alineación y evaluación de competencias laborales.</p>
     <p>Al finalizar el curso, podrás aplicar a una evaluación para certificación ante el CONOCER.</p>
-    <p>Registro SEP-CONOCER: CE0059-OC181-25</p>
+    <p>Registro SEP-CONOCER: CE0059-OC181-25</p><p><a class="btn" href="certificacion.html">Acceso a Certificación</a></p>
   </div>
 </section>
 
@@ -286,33 +286,7 @@ const clienteSupabase = window.supabase.createClient(
   </div>
 </section>
 
-<!-- Inscripción formal (EV-LANZAMIENTO-01.2): solo para el alumno con
-     sesión iniciada. La CURP es obligatoria y la constancia documental
-     se sube a un contenedor privado (carpeta propia). La validación
-     definitiva, el almacenamiento privado y los permisos se coordinan
-     con Dirección Técnica; aquí se valida el formato y se previenen
-     duplicidades en el servidor. Datos exclusivamente ficticios en pruebas. -->
-<section id="inscripcionFormal" hidden>
-  <div class="card" style="max-width:600px;margin:auto;">
-    <h2 style="text-align:center;">Inscripción formal</h2>
-    <p>Completa tu inscripción con tu CURP y la constancia documental. Tu constancia es privada: solo tú y la administración pueden verla.</p>
-    <p class="notice">La CURP se valida solo en su formato (18 caracteres, fecha válida, dígito verificador). Eso no prueba tu identidad: la identidad se verifica con tu constancia documental y la revisión de la administración.</p>
-    <p id="estadoInscripcion" class="notice"></p>
-    <form id="formInscripcion">
-      <label for="curp">CURP (18 caracteres)</label>
-      <input type="text" id="curp" maxlength="18" autocomplete="off"
-        placeholder="ABCD000101HDFXXX00"
-        style="width:100%;padding:14px;margin:10px 0;border-radius:6px;text-transform:uppercase;">
-      <label for="constancia">Constancia documental de la CURP (PDF o imagen, máx. 5 MB)</label>
-      <input type="file" id="constancia" accept=".pdf,.png,.jpg,.jpeg"
-        style="width:100%;padding:14px;margin:10px 0;">
-      <button class="btn" type="submit" style="width:100%;margin:10px 0;border:0;">
-        Enviar inscripción formal
-      </button>
-    </form>
-    <p id="mensajeInscripcion" role="status"></p>
-  </div>
-</section>
+
 
 </main>
 
@@ -335,7 +309,6 @@ async function revisarSesion() {
   document.getElementById('accesoAdmin').style.display = 'none';
   document.getElementById('accesoContenidos').hidden = true;
   document.getElementById('accesoContenidos').style.display = 'none';
-  document.getElementById('inscripcionFormal').hidden = true;
   idUsuarioActual = null;
   const { data, error } =
     await clienteSupabase.auth.getUser();
@@ -378,8 +351,7 @@ async function revisarSesion() {
     mensaje.textContent =
       'Bienvenido a Escuela Virtual DRAKON.';
     idUsuarioActual = data.user.id;
-    document.getElementById('inscripcionFormal').hidden = false;
-    cargarInscripcion();
+
   } else {
     mensaje.textContent =
       'Perfil sin acceso habilitado.';
@@ -440,114 +412,6 @@ function esColumnaInexistente(error) {
   const texto = (error && error.message) || '';
   return codigo === 'PGRST204' || /column.*estado.*does not exist/i.test(texto);
 }
-
-// Validación sintáctica de la CURP en el cliente (espejo de
-// public.validar_curp() de la migración 01.12): formato de 18 caracteres,
-// segunda letra vocal, entidad válida, consonantes, fecha válida y dígito
-// verificador (algoritmo RENAPO). NO prueba la identidad.
-const CURP_ESTADOS = ['AS','BC','BS','CC','CL','CM','CS','CH','DF','DG','GR','GT','HG','JC','MC','MN','MS','NT','NL','OC','PL','QR','QT','SL','SP','SR','TC','TL','TS','VZ','YN','ZS','NE'];
-const CURP_DICC = '0123456789ABCDEFGHIJKLMNÑOPQRSTUVWXYZ';
-function validarCurp(texto) {
-  const v = String(texto || '').trim().toUpperCase();
-  if (!/^[A-Z]{4}[0-9]{6}[HM][A-Z]{5}[0-9A-Z][0-9]$/.test(v)) return false;
-  if (!'AEIOUX'.includes(v[1])) return false;
-  if (!CURP_ESTADOS.includes(v.slice(11, 13))) return false;
-  if (/[AEIOU]/.test(v.slice(13, 16))) return false;
-  const anio = Number(v.slice(4, 6));
-  const mes = Number(v.slice(6, 8));
-  const dia = Number(v.slice(8, 10));
-  const siglo = /[0-9]/.test(v[16]) ? 1900 : 2000;
-  const fecha = new Date(siglo + anio, mes - 1, dia);
-  if (fecha.getFullYear() !== siglo + anio || fecha.getMonth() !== mes - 1 || fecha.getDate() !== dia) return false;
-  if (fecha > new Date()) return false;
-  let suma = 0;
-  for (let i = 0; i < 17; i++) {
-    const val = CURP_DICC.indexOf(v[i]);
-    if (val < 0) return false;
-    suma += val * (18 - i);
-  }
-  return String((10 - (suma % 10)) % 10) === v[17];
-}
-
-// Inscripción formal: muestra el estado actual del alumno.
-async function cargarInscripcion() {
-  const estadoEl = document.getElementById('estadoInscripcion');
-  if (!idUsuarioActual) return;
-  const { data, error } = await clienteSupabase
-    .from('inscripciones').select('estado, creado_en, personas(curp)')
-    .eq('perfil_id', idUsuarioActual)
-    .order('creado_en', { ascending: false }).limit(1).maybeSingle();
-  if (error || !data) {
-    estadoEl.textContent = 'Aún no tienes inscripción formal. Complétala aquí con tu CURP y tu constancia.';
-    return;
-  }
-  const curpPersona = (data.personas && data.personas.curp) || '';
-  if (data.estado === 'validado') {
-    estadoEl.textContent = 'Tu inscripción formal está validada. CURP registrada: ' + String(curpPersona).slice(0, 4) + '************' + String(curpPersona).slice(14);
-    document.getElementById('formInscripcion').hidden = true;
-  } else if (data.estado === 'inscrito') {
-    estadoEl.textContent = 'Tu inscripción formal está en revisión por la administración.';
-  } else if (data.estado === 'rechazado') {
-    estadoEl.textContent = 'Tu inscripción formal fue rechazada. Contacta con la escuela por WhatsApp (453 102 5006).';
-  } else {
-    estadoEl.textContent = 'Tienes un pre-registro. Complétalo aquí con tu CURP y tu constancia.';
-  }
-}
-
-// Inscripción formal (EV-LANZAMIENTO-01.2): CURP obligatoria + constancia.
-document.getElementById('formInscripcion').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const mensaje = document.getElementById('mensajeInscripcion');
-  const curp = document.getElementById('curp').value.trim().toUpperCase();
-  const archivo = document.getElementById('constancia').files[0];
-  if (!validarCurp(curp)) {
-    mensaje.textContent = 'La CURP no es válida: debe tener 18 caracteres con el formato correcto y una fecha de nacimiento válida. Revísala y vuelve a intentarlo.';
-    return;
-  }
-  if (!archivo) {
-    mensaje.textContent = 'Sube la constancia documental de tu CURP (PDF o imagen).';
-    return;
-  }
-  if (archivo.size > 5 * 1024 * 1024) {
-    mensaje.textContent = 'La constancia supera los 5 MB permitidos.';
-    return;
-  }
-  if (!['application/pdf', 'image/jpeg', 'image/png'].includes(archivo.type)) {
-    mensaje.textContent = 'La constancia debe ser PDF o imagen (JPG o PNG).';
-    return;
-  }
-  if (!idUsuarioActual) {
-    mensaje.textContent = 'Inicia sesión de nuevo para enviar tu inscripción.';
-    return;
-  }
-  mensaje.textContent = 'Enviando inscripción formal...';
-  const ruta = idUsuarioActual + '/' + Date.now() + '-' + archivo.name.replace(/[^A-Za-z0-9._-]/g, '_');
-  const subida = await clienteSupabase.storage.from('constancias').upload(ruta, archivo, { upsert: false });
-  if (subida.error) {
-    mensaje.textContent = 'No fue posible subir la constancia: ' + (subida.error.message || 'error desconocido');
-    return;
-  }
-  const { data: perfil } = await clienteSupabase.from('perfiles')
-    .select('nombre_completo, correo, telefono').eq('id', idUsuarioActual).single();
-  const { error } = await clienteSupabase.rpc('inscribirse_con_curp', {
-    p_nombre: (perfil && perfil.nombre_completo) || '',
-    p_correo: (perfil && perfil.correo) || '',
-    p_telefono: (perfil && perfil.telefono) || null,
-    p_curp: curp, p_constancia_ruta: ruta
-  });
-  if (error) {
-    const m = error.message || 'error desconocido';
-    if (m.indexOf('ya está registrada por otra cuenta') !== -1 || m.indexOf('ya tienes una inscripción formal activa') !== -1) {
-      mensaje.textContent = 'Ya existe una inscripción formal con esa CURP. Si crees que es un error, contacta con la escuela por WhatsApp (453 102 5006).';
-    } else {
-      mensaje.textContent = 'No fue posible enviar la inscripción: ' + m;
-    }
-    return;
-  }
-  mensaje.textContent = 'Inscripción formal enviada. La administración la revisará y te avisará por correo.';
-  document.getElementById('formInscripcion').reset();
-  cargarInscripcion();
-});
 
 formulario.addEventListener('submit', async (e) => {
   e.preventDefault();

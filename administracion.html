@@ -314,7 +314,7 @@ footer {
     <div id="lista" class="tabla-scroll"></div>
 
     <h2>Inscripciones (pre-registro e inscripción formal)</h2>
-    <p class="notice">Pre-registro: sin CURP. Inscripción formal: con CURP y constancia documental privada. Validar una inscripción la marca como «validado»; rechazarla, como «rechazado». La constancia solo la ve la administración.</p>
+    <p>La inscripción formal se recibe con la CURP y el correo verificado. Para referidos, acepta primero la preinscripción en el panel de asociados.</p><p><a href="certificacion.html">Gestionar accesos de Certificación</a></p>
     <select class="filtro" id="filtroInscripcion">
       <option value="">Todas</option>
       <option value="pre-registro">Pre-registro</option>
@@ -418,6 +418,14 @@ footer {
 
       <div class="card">
         <h3>Preinscripciones</h3>
+<form id="ptCaptacionDirecta">
+<h4>Captación directa de Dirección General</h4>
+<label>Nombre <input name="nombre" maxlength="120" minlength="3" required></label>
+<label>Correo <input name="correo" type="email" maxlength="254" required></label>
+<label>Teléfono <input name="telefono" type="tel" maxlength="30"></label>
+<button type="submit">Registrar aspirante directo</button>
+<p id="ptCaptacionEstado" role="status"></p>
+</form>
         <input type="search" id="ptBuscarPre" aria-label="Buscar preinscripciones" placeholder="Buscar por folio, nombre o correo">
         <select class="filtro" id="ptFiltroSedePre">
           <option value="">Todas las sedes</option>
@@ -1546,7 +1554,7 @@ async function cargarInscripciones() {
   if (!(await verificarAdministrador())) return;
   const filtro = document.getElementById('filtroInscripcion').value;
   let consulta = cliente.from('inscripciones')
-    .select('id, nombre_completo, correo, telefono, constancia_ruta, estado, creado_en, personas(curp, nombre_completo)')
+    .select('id, nombre_completo, correo, telefono, constancia_ruta, estado, creado_en, preinscripcion_partners_id, personas(curp, nombre_completo)')
     .order('creado_en', { ascending: false });
   if (filtro) consulta = consulta.eq('estado', filtro);
   const { data, error } = await consulta;
@@ -1558,16 +1566,19 @@ async function cargarInscripciones() {
     contenedor.innerHTML = '<p>No hay inscripciones con ese filtro.</p>';
     return;
   }
+  const captacion=new Map();
+  const {data:origen,error:falloOrigen}=await cliente.rpc('dg_captacion_inscripciones',{p_ids:data.map(ins=>ins.id)});
+  if(!falloOrigen) for(const fila of origen??[]) captacion.set(fila.inscripcion_id,fila.asociado);
   contenedor.innerHTML = data.map(function (ins) {
     const curpPersona = (ins.personas && ins.personas.curp) || '';
     const curpCorta = curpPersona ? String(curpPersona).slice(0, 4) + '************' + String(curpPersona).slice(14) : '—';
     const constancia = ins.constancia_ruta
-      ? '<button type="button" data-constancia="' + ins.constancia_ruta + '">Ver constancia</button>'
-      : 'Sin constancia';
+      ? '<button type="button" data-constancia="' + escapar(ins.constancia_ruta) + '">Ver constancia</button>'
+      : '';
     const acciones = ins.estado === 'inscrito'
       ? ' <button type="button" data-validar="' + ins.id + '">Validar</button> <button type="button" data-rechazar="' + ins.id + '">Rechazar</button>'
       : '';
-    return '<div class="card" style="margin:10px 0;"><strong>' + ins.nombre_completo + '</strong> — ' + ins.correo + ' — ' + ins.estado +
+    return '<div class="card" style="margin:10px 0;"><strong>' + escapar(ins.nombre_completo) + '</strong> — ' + escapar(ins.correo) + ' — ' + escapar(ins.estado) + (captacion.has(ins.id)?' · '+escapar(captacion.get(ins.id)||'Captación directa, sin comisión'):'') +
       '<br>CURP: ' + curpCorta + ' · ' + constancia + acciones + '</div>';
   }).join('');
   contenedor.querySelectorAll('[data-validar]').forEach(function (b) {
@@ -1612,12 +1623,7 @@ async function cargarInscripciones() {
 
 async function cambiarEstadoInscripcion(id, nuevoEstado) {
   const mensaje = document.getElementById('mensajeInscripciones');
-  const { data: usuario } = await cliente.auth.getUser();
-  const { error } = await cliente.from('inscripciones').update({
-    estado: nuevoEstado,
-    validado_por: usuario && usuario.user ? usuario.user.id : null,
-    validado_en: new Date().toISOString()
-  }).eq('id', id);
+  const { error } = await cliente.rpc('dg_resolver_inscripcion',{p_inscripcion:id,p_estado:nuevoEstado});
   if (error) {
     mensaje.textContent = 'No fue posible actualizar la inscripción: ' + (error.message || 'error desconocido');
     return;
@@ -3307,6 +3313,21 @@ document.getElementById('ptBuscarPre').addEventListener('input', ptCargarPreinsc
 document.getElementById('ptFiltroSedePre').addEventListener('change', ptCargarPreinscripciones);
 document.getElementById('ptFiltroEstadoPre').addEventListener('change', ptCargarPreinscripciones);
 document.getElementById('ptSugerirVencimientos').addEventListener('click', ptSugerirVencimientos);
+document.getElementById('ptCaptacionDirecta').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=event.currentTarget;
+  const mensaje=document.getElementById('ptCaptacionEstado');
+  const liberar=ptBotonOcupado(event.submitter,'Registrando...');
+  try {
+    const {nombre,correo,telefono}=form.elements;
+    const {error}=await cliente.rpc('dg_prerregistrar_aspirante',{p_nombre:nombre.value,p_correo:correo.value,p_telefono:telefono.value});
+    if(error) throw error;
+    form.reset();
+    mensaje.textContent='Aspirante registrado como captación directa, sin comisión. Puede completar la inscripción formal con el mismo correo.';
+    await cargarInscripciones();
+  } catch(error){mensaje.textContent=ptMensajeErrorServidor(error);}
+  finally {liberar();}
+});
 document.getElementById('ptFormAceptar').addEventListener('submit', ptAceptarPreinscripcion);
 document.getElementById('ptFormRechazar').addEventListener('submit', ptRechazarPreinscripcion);
 document.getElementById('ptActualizarObl').addEventListener('click', ptCargarObligaciones);

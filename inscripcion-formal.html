@@ -1,0 +1,9 @@
+<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Inscripción formal · DRAKON</title><style>body{font:1rem/1.55 system-ui,sans-serif;background:#f9f7f0;color:#211b13;margin:0}main{max-width:46rem;margin:2rem auto;padding:0 1rem}form,section{border:1px solid #d7c6a4;border-radius:.5rem;padding:1rem;margin:1rem 0}label{display:block;margin:.5rem 0}input,select,button{font:inherit;padding:.45rem;max-width:100%;box-sizing:border-box}input:not([type=checkbox]){display:block;width:min(100%,26rem)}button{margin:.35rem .35rem 0 0}a{color:#654318}[hidden]{display:none!important}</style></head>
+<body data-portal="inscripcion"><main><nav><a href="index.html">Inicio DRAKON</a></nav><h1>Inscripción formal</h1><p>Usa el mismo correo que registró Dirección General o tu asociado. Confirma el correo antes de enviar la CURP.</p><p id="aviso" role="status"></p>
+<form id="acceso">
+<label>CURP <input name="curp" required minlength="18" maxlength="18" pattern="[A-Za-z0-9]{18}" autocapitalize="characters"></label>
+<label>Correo electrónico <input name="correo" type="email" autocomplete="username" required></label>
+<label>Contraseña <input name="contrasena" type="password" minlength="8" autocomplete="current-password" required></label>
+<button type="submit" value="entrar">Iniciar sesión</button><button type="submit" value="crear">Crear cuenta</button>
+</form><button id="salir" type="button" hidden>Cerrar sesión</button><form id="formal" hidden><label>CURP <input name="curp" required minlength="18" maxlength="18" pattern="[A-Za-z0-9]{18}" autocapitalize="characters"></label><button type="submit">Enviar a Dirección General</button></form>
+</main><script src="supabase-js.min.js"></script><script type="module" src="aula-real/acceso-aspirantes-v1.mjs"></script></body></html>
