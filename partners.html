@@ -179,7 +179,7 @@ th { color: #d4af37; }
     <p class="mensaje error" id="errorClave" hidden></p>
   </div>
 
-  <div id="panel" hidden>
+  <div id="panel" hidden><h2 id="saludoAsociado" hidden></h2>
     <section class="card" aria-labelledby="tituloFichaAsociado">
       <h2 id="tituloFichaAsociado">Mi ficha de asociado</h2>
       <p id="estadoFichaAsociado" role="status" hidden></p>
@@ -446,6 +446,7 @@ async function cargarFichaAsociado() {
   const ficha = $('fichaAsociado');
   const aviso = $('estadoFichaAsociado');
   ficha.hidden = true;
+  $('saludoAsociado').hidden = true;
   aviso.hidden = true;
   try {
     const asociadoId = await rpc('mi_asociado_id');
@@ -458,6 +459,8 @@ async function cargarFichaAsociado() {
     if (asociado.error) throw asociado.error;
     if (contrato.error) throw contrato.error;
     $('nombreFichaAsociado').textContent = asociado.data.nombre;
+    $('saludoAsociado').textContent = 'Te damos la bienvenida, ' + asociado.data.nombre;
+    $('saludoAsociado').hidden = false;
     $('codigoFichaAsociado').textContent = asociado.data.codigo_publico;
     $('estadoRegistroAsociado').textContent = asociado.data.estado;
     $('contratoFichaAsociado').textContent = contrato.data

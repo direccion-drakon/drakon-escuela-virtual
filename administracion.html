@@ -167,7 +167,7 @@ footer {
 <header>
   <img src="logo-drakon.png" alt="DRAKON">
   <h1>DRAKON</h1>
-  <p>Panel de administración escolar</p>
+  <p>Panel de administración escolar</p><p id="saludoAdmin" hidden></p>
 </header>
 
 <main id="contenido">
@@ -178,8 +178,7 @@ footer {
 
 <nav>
   <a href="index.html">Inicio</a>
-  <a href="aula.html">Aula virtual</a>
-  <a href="aula.html">Módulos</a>
+  <a href="cuenta.html">Aula virtual</a>
   <a href="contenidos.html">Contenidos</a>
   <a href="partners.html">Partners</a>
 </nav>
@@ -742,6 +741,8 @@ function limpiarPanel() {
 }
 
 async function verificarAdministrador() {
+  const saludo=document.getElementById('saludoAdmin');
+  saludo.hidden=true;
 
   const { data, error } = await cliente.auth.getUser();
 
@@ -757,7 +758,7 @@ async function verificarAdministrador() {
   const { data: perfil, error: fallo } =
     await cliente
       .from('perfiles')
-      .select('rol, autorizado')
+      .select('rol, autorizado, nombre_completo')
       .eq('id', data.user.id)
       .single();
 
@@ -772,6 +773,9 @@ async function verificarAdministrador() {
     return false;
   }
 
+  const nombre=perfil.nombre_completo?.trim();
+  saludo.textContent='Te damos la bienvenida, '+(nombre&&nombre!=='Usuario nuevo'?nombre:data.user.email);
+  saludo.hidden=false;
   return true;
 }
 
