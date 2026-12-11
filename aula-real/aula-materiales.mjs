@@ -1,4 +1,43 @@
 const fileLimit = 25 * 1024 * 1024;
+const videoLimit = 512 * 1024 * 1024;
+const chunkSize = 6 * 1024 * 1024;
+const resumableVideos = new Set(['video/mp4', 'video/webm']);
+
+async function uploadVideo(supabase, file, mime, path, onProgress) {
+ const {Upload} = await import('https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/+esm');
+ const endpoint = new URL(supabase.supabaseUrl);
+ if (/^[a-z0-9-]+\.supabase\.co$/.test(endpoint.hostname)) {
+  endpoint.hostname = endpoint.hostname.replace('.supabase.co', '.storage.supabase.co');
+ }
+ endpoint.pathname = '/storage/v1/upload/resumable';
+
+ return new Promise((resolve, reject) => {
+  const upload = new Upload(file, {
+   endpoint: endpoint.href,
+   chunkSize,
+   retryDelays: [0, 3000, 5000, 10000, 20000],
+   removeFingerprintOnSuccess: true,
+   fingerprint: async () => JSON.stringify([endpoint.href, path, file.name, file.size, file.lastModified]),
+   metadata: {bucketName: 'aula-recursos', objectName: path, contentType: mime, cacheControl: '60'},
+   async onBeforeRequest(request) {
+    const {data, error} = await supabase.auth.getSession();
+    if (error || !data?.session?.access_token) throw Error('Inicia sesión para reanudar la carga.');
+    request.setHeader('Authorization', 'Bearer ' + data.session.access_token);
+    request.setHeader('apikey', supabase.supabaseKey);
+   },
+   onProgress,
+   onError: reject,
+   onSuccess: resolve
+  });
+
+  upload.findPreviousUploads().then(previous => {
+   // Hosted Supabase expires resumable uploads after 24 hours.
+   const active = previous.find(item => Date.now() - Date.parse(item.creationTime) < 23 * 60 * 60 * 1000);
+   if (active) upload.resumeFromPreviousUpload(active);
+   upload.start();
+  }).catch(reject);
+ });
+}
 const supportedTypes = new Set([
  'application/pdf', 'image/jpeg', 'image/png', 'image/webp',
  'video/mp4', 'video/webm', 'audio/mpeg', 'audio/mp4'
@@ -16,7 +55,7 @@ export function createMaterialesBackend(supabase){
  async function rpc(name,args){await auth();const {data,error}=await supabase.rpc(name,args);if(error)throw Error(error.message||'No se pudo guardar el material.');return data}
  return {
  async list(module,{cursor=null}={}){if(!Number.isInteger(module)||module<1||module>8)throw Error('Selecciona un módulo.');await auth();let q=supabase.from('aula_materiales').select('id,modulo,sesion,titulo,descripcion,formato,mime,bytes,ruta,enlace,estado,creado_en').eq('modulo',module).order('creado_en',{ascending:false}).order('id',{ascending:false}).limit(51);if(cursor){if(!uuid(cursor.id)||!Number.isFinite(Date.parse(cursor.time)))throw Error('Página no válida.');const time=new Date(cursor.time).toISOString();q=q.or('creado_en.lt.'+time+',and(creado_en.eq.'+time+',id.lt.'+cursor.id+')')}const {data,error}=await q;if(error)throw Error('No se pudo consultar el material.');const rows=(data||[]).slice(0,50),last=rows.at(-1);return {rows,next:data?.length>50?{time:last.creado_en,id:last.id}:null}},
- async add({id, eventId, module, session = null, title, description = '', file = null, url = null}) {
+ async add({id, eventId, module, session = null, title, description = '', file = null, url = null, onProgress}) {
   const validSession = session === null || (
    Number.isInteger(session) && session >= 1 && session <= 64 &&
    Math.floor((session - 1) / 8) + 1 === module
@@ -30,8 +69,10 @@ export function createMaterialesBackend(supabase){
   }
 
   const mime = file ? materialMime(file) : null;
-  if (file && (!Number.isInteger(file.size) || file.size < 1 || file.size > fileLimit)) {
-   throw Error('El archivo debe tener contenido y pesar hasta 25 MB.');
+  const isVideo = resumableVideos.has(mime);
+  const limit = isVideo ? videoLimit : fileLimit;
+  if (file && (!Number.isInteger(file.size) || file.size < 1 || file.size > limit)) {
+   throw Error('El archivo debe tener contenido y pesar hasta ' + (isVideo ? '512 MiB.' : '25 MiB.'));
   }
   if (file && !supportedTypes.has(mime)) {
    throw Error('Selecciona un PDF, una imagen, un video MP4 o WebM, o un audio MP3 o M4A.');
@@ -54,10 +95,14 @@ export function createMaterialesBackend(supabase){
   const body = file.type === mime ? file : file.slice(0, file.size, mime);
   let uploadError;
   try {
-   const upload = await supabase.storage.from('aula-recursos').upload(material.ruta, body, {
-    contentType: mime, upsert: false, cacheControl: '60'
-   });
-   uploadError = upload.error;
+   if (isVideo && file.size > chunkSize) {
+    await uploadVideo(supabase, file, mime, material.ruta, onProgress);
+   } else {
+    const upload = await supabase.storage.from('aula-recursos').upload(material.ruta, body, {
+     contentType: mime, upsert: false, cacheControl: '60'
+    });
+    uploadError = upload.error;
+   }
   } catch (error) {
    uploadError = error;
   }
