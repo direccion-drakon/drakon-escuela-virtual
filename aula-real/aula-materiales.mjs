@@ -1,4 +1,6 @@
 const fileLimit = 25 * 1024 * 1024;
+const videoLimit = 500 * 1024 * 1024;
+const isVideo = mime => mime === 'video/mp4' || mime === 'video/webm';
 const supportedTypes = new Set([
  'application/pdf', 'image/jpeg', 'image/png', 'image/webp',
  'video/mp4', 'video/webm', 'audio/mpeg', 'audio/mp4'
@@ -30,8 +32,8 @@ export function createMaterialesBackend(supabase){
   }
 
   const mime = file ? materialMime(file) : null;
-  if (file && (!Number.isInteger(file.size) || file.size < 1 || file.size > fileLimit)) {
-   throw Error('El archivo debe tener contenido y pesar hasta 25 MB.');
+  if (file && (!Number.isInteger(file.size) || file.size < 1 || file.size > (isVideo(mime) ? videoLimit : fileLimit))) {
+   throw Error('El archivo debe tener contenido y respetar el límite: 500 MiB para video, 25 MiB para otros materiales.');
   }
   if (file && !supportedTypes.has(mime)) {
    throw Error('Selecciona un PDF, una imagen, un video MP4 o WebM, o un audio MP3 o M4A.');
