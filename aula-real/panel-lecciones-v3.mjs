@@ -11,12 +11,6 @@ export async function mountLecciones(host,supabase,context){
  const sheet=q('[data-inline-sheet]');
  if(sheet&&s.lamina){
   const {ruta,titulo,consigna}=s.lamina;
-  const brand=document.createElement('img');
-  brand.src='logo-drakon.png';
-  brand.alt='Grupo DRAKON';
-  brand.width=64;
-  brand.height=64;
-  brand.style.cssText='position:absolute;top:2.2%;left:3%;width:11%;height:auto;object-fit:contain';
   const artwork=document.createElement('div');
   artwork.style.cssText='position:relative;width:100%;max-width:620px;margin:0 auto 0.8rem';
   artwork.hidden=true;
@@ -35,7 +29,7 @@ export async function mountLecciones(host,supabase,context){
    img.style.cssText='display:block;width:100%;height:auto;max-width:none!important;margin:0!important';
    img.onerror=()=>{artwork.hidden=true;caption.textContent='No se pudo cargar la lámina. '+consigna;};
    img.src=data.signedUrl;
-   artwork.append(img,brand);
+   artwork.append(img);
    artwork.hidden=false;
   }).catch(()=>{if(live&&seq===generation)caption.textContent='No se pudo cargar la lámina. '+consigna;});
  }
