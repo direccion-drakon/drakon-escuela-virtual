@@ -17,6 +17,22 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
  const status=host.querySelector('[data-final-status]');
  const refresh=host.querySelector('[data-final-refresh]');
  const body=host.querySelector('[data-final-body]');
+ const gradeView=staff&&mode==='teoria';
+ let studentFilter=null, rosterKey='';
+ const roster=document.createElement('select');
+ if(gradeView){
+  const label=document.createElement('label');
+  label.textContent='Alumno';
+  label.append(roster);
+  refresh.before(label);
+  roster.onchange=()=>{
+   studentFilter=roster.value||null;
+   last='';
+   body.replaceChildren();
+   message('Consultando calificaciones…');
+   load();
+  };
+ }
  let live=true,busy=false,last='',snapshot,selected,studentRequest;
  let initialAccess, theoryRace=0;
 
@@ -84,14 +100,49 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
    (mode==='teoria'&&history.length?'<h3>Calificaciones revisadas</h3><ul>'+history.map(d=>'<li>'+escapeHtml(d.nombre)+' · Módulo '+d.modulo+' · '+(d.teoria?formatScore(d.teoria):'sin calificación automática')+' · '+(d.estado==='aprobada'?'Aprobada':'Ajustes solicitados')+'</li>').join('')+'</ul>':'');
  }
 
+ function renderStudentGrades(grades){
+  const student=grades.alumnos.find(s=>s.id===studentFilter);
+  if(!student){body.textContent='Selecciona un alumno asignado.';return;}
+  const statuses={pendiente:'Entregada · por revisar',aprobada:'Aprobada',ajustes:'Ajustes solicitados'};
+  body.innerHTML='<h3>'+escapeHtml(student.nombre||student.correo)+'</h3><table><caption>Última evaluación de conocimientos por módulo</caption>'+
+   '<thead><tr><th scope="col">Módulo</th><th scope="col">Calificación automática</th><th scope="col">Estado de la entrega</th></tr></thead><tbody>'+
+   grades.modulos.map(m=>'<tr><th scope="row">Módulo '+m.modulo+'</th><td>'+
+    (m.teoria?formatScore(m.teoria):'—')+'</td><td>'+escapeHtml(statuses[m.estado]||'Sin entrega en línea')+'</td></tr>').join('')+'</tbody></table>';
+ }
  async function load(passive=false) {
   if(!live||busy)return;
   if(passive&&(document.hidden||body.querySelector('details[open], form[data-final-submit] textarea:focus')||
     body.querySelector('form[data-final-submit] textarea')&&Array.from(body.querySelectorAll('textarea')).some(x=>x.value)))return;
-  busy=true;refresh.disabled=true;
+  busy=true;refresh.disabled=true;if(gradeView)roster.disabled=true;
   try{
-   const data=await rpc('aula_final_unidad_panel_docente');
+   const [data,grades]=await Promise.all([
+    gradeView&&studentFilter?null:rpc('aula_final_unidad_panel_docente'),
+    gradeView?rpc('aula_calificaciones_por_alumno',{p_alumno:studentFilter}):null
+   ]);
    if(!live)return;
+   if(grades){
+    const key=JSON.stringify(grades.alumnos);
+    if(key!==rosterKey){
+     rosterKey=key;
+     roster.innerHTML='<option value="">Todos los alumnos asignados</option>'+grades.alumnos.map(s=>
+      '<option value="'+escapeHtml(s.id)+'">'+escapeHtml((s.nombre||'Alumno')+(s.correo?' · '+s.correo:''))+'</option>').join('');
+     roster.value=studentFilter||'';
+    }
+    if(!grades.alumnos.length){
+     message('Aún no tienes alumnos asignados.');
+     body.replaceChildren();
+     return;
+    }
+    if(studentFilter){
+     const serialized=JSON.stringify(grades.modulos);
+     if(serialized!==last){
+      renderStudentGrades(grades);
+      message('');
+      last=serialized;
+     }
+     return;
+    }
+   }
    if(!staff){
     const accessible=data.unidades.filter(x=>x.disponible).length;
     if(initialAccess!==undefined&&accessible>initialAccess){
@@ -109,7 +160,7 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
     }else renderStudent(data.unidades);
    }
   }catch(error){message(error.message)}
-  finally{busy=false;if(live)refresh.disabled=false}
+  finally{busy=false;if(live){refresh.disabled=false;if(gradeView)roster.disabled=false;}}
  }
 
  body.addEventListener('change',event=>{
