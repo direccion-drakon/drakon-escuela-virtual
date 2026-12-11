@@ -42,6 +42,7 @@ export async function mountMateriales(host,supabase,context){
   return 3;
  }
  function render(){
+  const opened=new Set(Array.from(q('[data-list]').querySelectorAll('details[open]'), item=>item.dataset.group));
   const labels=['Mapas visuales','Videos','PDF','Otros anexos'];
   const groups=new Map();
   for(const m of rows){
@@ -52,7 +53,14 @@ export async function mountMateriales(host,supabase,context){
   const card=m=>'<article class="resource-card"><h5>'+esc(m.titulo)+'</h5>'+(staff?'<p>'+esc(m.estado)+'</p>':'')+(m.descripcion?'<p>'+esc(m.descripcion)+'</p>':'')+(m.formato==='enlace'?'<a href="'+esc(m.enlace)+'" target="_blank" rel="noopener noreferrer">Abrir recurso</a>':m.estado==='subiendo'?'<p>Carga por completar. Vuelve a enviar el mismo archivo para reintentar.</p>':'<button type="button" data-open="'+esc(m.id)+'">Consultar archivo</button>')+(context.direccion_general?'<p><button type="button" data-state="publicado" data-id="'+esc(m.id)+'">Publicar para alumnos</button> <button type="button" data-state="archivado" data-id="'+esc(m.id)+'">Archivar</button></p>':'')+'</article>';
   q('[data-list]').innerHTML=[...groups.entries()].sort(([a],[b])=>a-b).map(([session,items])=>{
    const title=session?'Sesión S'+String(session).padStart(2,'0'):'Anexos generales del módulo';
-   return '<section><h3>'+title+'</h3>'+items.map((group,i)=>group.length?'<section><h4>'+labels[i]+'</h4>'+group.map(card).join('')+'</section>':'').join('')+'</section>';
+   const key='session-'+session;
+   const open=sessionFilter!=='all'||opened.has(key);
+   const categories=items.map((group,i)=>{
+    if(!group.length)return '';
+    const categoryKey=key+'-type-'+i;
+    return '<details class="resource-card" data-group="'+categoryKey+'"'+(opened.has(categoryKey)?' open':'')+'><summary><strong>'+labels[i]+'</strong></summary>'+group.map(card).join('')+'</details>';
+   }).join('');
+   return '<details class="resource-card" data-group="'+key+'"'+(open?' open':'')+'><summary><strong>'+title+'</strong></summary>'+categories+'</details>';
   }).join('')||'<p>No hay anexos disponibles para esta selección.</p>';
   q('[data-more]').hidden=!cursor;
  }
