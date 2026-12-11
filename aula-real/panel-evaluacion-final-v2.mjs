@@ -1,6 +1,7 @@
 import {notifyModuleChange} from './aula-eventos-v1.mjs';
 
 const checklist=[["Organiza la estación y distingue material limpio y usado","Identifica y usa las herramientas según la actividad autorizada","Comprueba y comunica las condiciones de seguridad"],["Recibe al cliente y confirma el servicio","Describe el cabello sin inventar observaciones","Prepara la cabellera y plantea una recomendación coherente"],["Secciona y mantiene una guía","Conecta zonas en el corte básico autorizado","Comprueba simetría, largos y acabado"],["Conserva la estructura del corte clásico","Adapta la ejecución a la referencia acordada","Revisa el resultado y registra lo observado"],["Respeta la altura acordada para el fade","Comprueba la continuidad y la simetría","Revisa el acabado y corrige solo lo autorizado"],["Identifica las condiciones antes de preparar la piel","Organiza la estación y el equipo para las actividades habilitadas","Explica qué observó y qué debe quedar pendiente"],["Confirma una propuesta actual con el cliente","Aplica corte o estilizado según las actividades habilitadas","Comprueba y explica el acabado final"],["Confirma el servicio y documenta su resultado","Reacondiciona la estación según las tareas autorizadas","Organiza registros y comunica pendientes"]];
+const formatScore=({aciertos,total})=>aciertos+' de '+total+' aciertos ('+Math.round(100*aciertos/total)+' %)';
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({
  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
 }[char]));
@@ -44,7 +45,7 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
    '<option value="'+u.modulo+'"'+(u.modulo===selected?' selected':'')+
    (u.disponible?'':' disabled')+'>Módulo '+u.modulo+(u.disponible?'':' · Bloqueado')+'</option>'
   ).join('')+'</select></label><p>'+escapeHtml(info)+'</p>'+
-  (e?.teoria?'<p>Calificación de conocimientos: '+e.teoria.aciertos+' de '+e.teoria.total+' aciertos.</p>':'')+
+  (e?.teoria?'<p>Calificación de conocimientos: '+formatScore(e.teoria)+'.</p>':'')+
   (e?.observacion?'<p><strong>Comentarios del instructor</strong> '+escapeHtml(e.observacion)+'</p>':'')+
   (choice.aprobado&&choice.modulo<8?'<button type="button" data-final-reload>Actualizar acceso a las lecciones</button>':'')+
   (!choice.aprobado&&e?.estado!=='pendiente'&&Array.isArray(choice.preguntas)?
@@ -67,10 +68,11 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
 
  function renderStaff(deliveries,history=[]) {
   const count=deliveries.length;
-  body.innerHTML='<p>'+count+(count===100?' (primeras 100)':'')+' entregas pendientes de revisar.</p>'+
+  const description=mode==='teoria'?'<p>Consulta el puntaje que calcula el Aula al recibir la evaluación final de cada módulo.</p>':'';
+  body.innerHTML=description+(count?'<p>'+count+(count===100?' (primeras 100)':'')+' entregas pendientes de revisar.</p>':'')+
    deliveries.map(d=>'<details class="resource-card" data-final-entry="'+escapeHtml(d.id)+'"><summary>'+
     escapeHtml(d.nombre)+' · Módulo '+d.modulo+'</summary>'+
-    (d.teoria?'<p><strong>Calificación automática</strong> '+d.teoria.aciertos+' de '+d.teoria.total+' aciertos.</p>':'<p>Entrega anterior sin calificación automática.</p>')+
+    (d.teoria?'<p><strong>Calificación automática</strong> '+formatScore(d.teoria)+'.</p>':'<p>Entrega anterior sin calificación automática.</p>')+
     d.preguntas.map((q,i)=>'<p><strong>'+escapeHtml(q)+'</strong></p><p style="white-space:pre-wrap">'+escapeHtml(d.respuestas[i])+'</p>').join('')+
     (mode==='teoria'?'':('<form data-final-review="'+escapeHtml(d.id)+'"><h3>Guía de observación y lista de cotejo</h3>'+
     checklist[d.modulo-1].map((criterion,i)=>'<label>'+escapeHtml(criterion)+'<select name="c'+i+'" required><option value="">Selecciona</option><option value="logrado">Logrado</option><option value="en_proceso">En proceso</option><option value="no_observado">No observado</option></select></label>').join('')+
@@ -79,7 +81,7 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
     '</select></label><label data-final-confirm hidden><input type="checkbox" name="confirm"> Verifiqué los criterios de evaluación y las prácticas que aplican a esta unidad.</label>'+
     '<label>Comentarios para el alumno<textarea name="note" rows="3" minlength="3" maxlength="1000" required></textarea></label>'+
     '<button type="submit">Registrar revisión</button></form>'))+'</details>').join('')+
-   (mode==='teoria'&&history.length?'<h3>Calificaciones revisadas</h3><ul>'+history.map(d=>'<li>'+escapeHtml(d.nombre)+' · Módulo '+d.modulo+' · '+(d.teoria?d.teoria.aciertos+' de '+d.teoria.total+' aciertos':'sin calificación automática')+' · '+(d.estado==='aprobada'?'Aprobada':'Ajustes solicitados')+'</li>').join('')+'</ul>':'');
+   (mode==='teoria'&&history.length?'<h3>Calificaciones revisadas</h3><ul>'+history.map(d=>'<li>'+escapeHtml(d.nombre)+' · Módulo '+d.modulo+' · '+(d.teoria?formatScore(d.teoria):'sin calificación automática')+' · '+(d.estado==='aprobada'?'Aprobada':'Ajustes solicitados')+'</li>').join('')+'</ul>':'');
  }
 
  async function load(passive=false) {
@@ -103,7 +105,7 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
     snapshot=data;last=serialized;
     if(staff){
      renderStaff(data.entregas,data.historial);
-     message(data.entregas.length?'Hay entregas para revisar.':'Todavía no hay entregas pendientes.');
+     message(data.entregas.length?'Hay entregas para revisar.':mode==='teoria'?'Cuando un alumno entregue su evaluación final, aquí aparecerán sus aciertos y su porcentaje.':'Todavía no hay entregas pendientes.');
     }else renderStudent(data.unidades);
    }
   }catch(error){message(error.message)}
