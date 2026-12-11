@@ -4,7 +4,7 @@ import {mountConstancias} from './aula-real/panel-constancias-v5.mjs';
 import {mountLecciones} from './aula-real/panel-lecciones-v3.mjs';
 import {mountDiario} from './aula-real/panel-diario-v2.mjs';
 import {createPasswordActions} from './aula-real/aula-password.mjs';
-import {mountMateriales} from './aula-real/panel-materiales.mjs?v=20261211-video';
+import {mountMateriales} from './aula-real/panel-materiales.mjs?v=20261211-anexos';
 import {mountCierre} from './aula-real/panel-cierre-v2.mjs';
 import {config} from './aula-real/config.mjs';
 import {mountSeguimiento} from './aula-real/panel-seguimiento-v2.mjs';
