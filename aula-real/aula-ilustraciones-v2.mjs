@@ -53,10 +53,10 @@ function drawLines(ctx, value, x, y, width, lineHeight) {
 
 function drawIllustration(ctx,img,x,y,width,height,tile) {
  // Keep complete heads, hands and tools visible. Use the parchment for remaining space.
- const tw=tile===undefined?img.naturalWidth:img.naturalWidth/2;
+ const tw=tile===undefined||tile===-1?img.naturalWidth:img.naturalWidth/2;
  const th=tile===undefined?img.naturalHeight:img.naturalHeight/4;
- const sx=tile===undefined?0:(tile%2)*tw+2;
- const sy=tile===undefined?0:Math.floor(tile/2)*th+2;
+ const sx=tile===undefined?0:tile===-1?2:(tile%2)*tw+2;
+ const sy=tile===undefined?0:tile===-1?2:Math.floor(tile/2)*th+2;
  const sw=tile===undefined?tw:tw-4;
  const sh=tile===undefined?th:th-4;
  const scale=Math.min(width/sw,height/sh);
@@ -97,7 +97,9 @@ function label(ctx, x, y, width, height, title, detail, stacked) {
 export async function renderStudyDiagram(data,module,session) {
  const [emblem,collection]=await Promise.all([logo(),illustrations(module)]);
  const compare=session===33;
- const src=compare?collection.comparison:collection.default;
+ const standalone=compare||session===46;
+ const src=standalone?collection.comparison:collection.default;
+ const tile=module===6?[-1,2,3,4,5,0,6,7][(session-1)%8]:(session-1)%8;
  if(!src) throw Error('No hay ilustración para esta sesión.');
  const img=await loadImage(src);
  const canvas=document.createElement('canvas');
@@ -139,7 +141,7 @@ export async function renderStudyDiagram(data,module,session) {
 
  const y=title.length>1 ? 320 : 273;
  const imageHeight=compare?520:630;
- drawIllustration(ctx,img,60,y,1020,imageHeight,compare?undefined:(session-1)%8);
+ drawIllustration(ctx,img,60,y,1020,imageHeight,standalone?undefined:tile);
 
  if(compare) {
   for(const [i,[heading,detail]] of data.nodos.entries()){
