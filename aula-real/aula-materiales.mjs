@@ -1,3 +1,4 @@
+import { uploadVideo } from './aula-video-tus.mjs';
 const fileLimit = 25 * 1024 * 1024;
 const videoLimit = 500 * 1024 * 1024;
 const isVideo = mime => mime === 'video/mp4' || mime === 'video/webm';
@@ -18,7 +19,7 @@ export function createMaterialesBackend(supabase){
  async function rpc(name,args){await auth();const {data,error}=await supabase.rpc(name,args);if(error)throw Error(error.message||'No se pudo guardar el material.');return data}
  return {
  async list(module,{cursor=null}={}){if(!Number.isInteger(module)||module<1||module>8)throw Error('Selecciona un módulo.');await auth();let q=supabase.from('aula_materiales').select('id,modulo,sesion,titulo,descripcion,formato,mime,bytes,ruta,enlace,estado,creado_en').eq('modulo',module).order('creado_en',{ascending:false}).order('id',{ascending:false}).limit(51);if(cursor){if(!uuid(cursor.id)||!Number.isFinite(Date.parse(cursor.time)))throw Error('Página no válida.');const time=new Date(cursor.time).toISOString();q=q.or('creado_en.lt.'+time+',and(creado_en.eq.'+time+',id.lt.'+cursor.id+')')}const {data,error}=await q;if(error)throw Error('No se pudo consultar el material.');const rows=(data||[]).slice(0,50),last=rows.at(-1);return {rows,next:data?.length>50?{time:last.creado_en,id:last.id}:null}},
- async add({id, eventId, module, session = null, title, description = '', file = null, url = null}) {
+ async add({id, eventId, module, session = null, title, description = '', file = null, url = null, onProgress = ()=>{}}) {
   const validSession = session === null || (
    Number.isInteger(session) && session >= 1 && session <= 64 &&
    Math.floor((session - 1) / 8) + 1 === module
@@ -56,10 +57,12 @@ export function createMaterialesBackend(supabase){
   const body = file.type === mime ? file : file.slice(0, file.size, mime);
   let uploadError;
   try {
+   if (isVideo(mime)) { await uploadVideo(supabase, material.ruta, file, mime, onProgress); } else {
    const upload = await supabase.storage.from('aula-recursos').upload(material.ruta, body, {
     contentType: mime, upsert: false, cacheControl: '60'
    });
    uploadError = upload.error;
+   }
   } catch (error) {
    uploadError = error;
   }
