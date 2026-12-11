@@ -1,4 +1,4 @@
-import {createMaterialesBackend} from './aula-materiales.mjs?v=20261211-anexos';
+import {createMaterialesBackend} from './aula-materiales.mjs?v=20261211-instructor';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export async function mountMateriales(host,supabase,context){
  const api=createMaterialesBackend(supabase),staff=context.rol==='instructor'||context.direccion_general;let live=true,busy=false,module=1,sessionFilter='all',rows=[],cursor=null,generation=0,objectUrl=null,requestId=crypto.randomUUID(),eventId=crypto.randomUUID(),fingerprint='',changeRequest=null;
@@ -64,7 +64,7 @@ export async function mountMateriales(host,supabase,context){
   }).join('')||'<p>No hay anexos disponibles para esta selección.</p>';
   q('[data-more]').hidden=!cursor;
  }
- async function load(append=false){if(!live||busy)return;const seq=++generation;lock(true);say('Consultando material…');try{const d=await api.list(module,{cursor:append?cursor:null,session:sessionFilter==='all'?undefined:sessionFilter==='general'?null:Number(sessionFilter)});if(!live||seq!==generation)return;rows=append?[...rows,...d.rows]:d.rows;cursor=d.next;render();say('Anexos actualizados.')}catch(e){if(live&&seq===generation)say(e.message)}finally{if(live&&seq===generation)lock(false)}}
+ async function load(append=false){if(!live||busy)return;const seq=++generation;lock(true);say('Consultando material…');try{const d=await api.list(module,{publishedOnly:!staff,cursor:append?cursor:null,session:sessionFilter==='all'?undefined:sessionFilter==='general'?null:Number(sessionFilter)});if(!live||seq!==generation)return;rows=append?[...rows,...d.rows]:d.rows;cursor=d.next;render();say('Anexos actualizados.')}catch(e){if(live&&seq===generation)say(e.message)}finally{if(live&&seq===generation)lock(false)}}
  q('[data-module]').onchange=()=>{if(busy)return;module=Number(q('[data-module]').value);sessionFilter='all';rows=[];cursor=null;clearView();sessions();render();load()};q('[data-refresh]').onclick=()=>load();q('[data-more]').onclick=()=>load(true);
  sessions();
  q('[data-session-filter]').onchange=()=>{sessionFilter=q('[data-session-filter]').value;rows=[];cursor=null;clearView();render();load()};
