@@ -80,6 +80,7 @@ export function createMaterialesBackend(supabase){
   }
  },
  state({eventId,id,state}){if(!uuid(eventId)||!uuid(id)||!['borrador','publicado','archivado'].includes(state))throw Error('Cambio de material no válido.');return rpc('aula_estado_material',{p_evento:eventId,p_material:id,p_estado:state})},
+ async videoUrl(path){if(typeof path!=='string'||!path||path.length>300||!path.split('/').every(x=>/^[A-Za-z0-9_.-]+$/.test(x)&&x!=='.'&&x!=='..')||! /\.(mp4|webm)$/i.test(path))throw Error('Video no válido.');await auth();const {data,error}=await supabase.storage.from('aula-recursos').createSignedUrl(path,900);if(error||!data?.signedUrl)throw Error('Video no disponible para tu cuenta.');return data.signedUrl},
  async openFile(path){if(typeof path!=='string'||!path||path.length>300||!path.split('/').every(x=>/^[A-Za-z0-9_.-]+$/.test(x)&&x!=='.'&&x!=='..'))throw Error('Archivo no válido.');await auth();const {data,error}=await supabase.storage.from('aula-recursos').download(path);if(error||!data)throw Error('El archivo no está disponible para tu cuenta.');return data}
  };
 }
