@@ -1,10 +1,79 @@
+const fileLimit = 25 * 1024 * 1024;
+const supportedTypes = new Set([
+ 'application/pdf', 'image/jpeg', 'image/png', 'image/webp',
+ 'video/mp4', 'video/webm', 'audio/mpeg', 'audio/mp4'
+]);
+const videoByExtension = new Map([['mp4', 'video/mp4'], ['webm', 'video/webm']]);
+
+function materialMime(file) {
+ const mime = file.type.toLowerCase();
+ if (mime && mime !== 'application/octet-stream') return mime;
+ return videoByExtension.get(file.name.split('.').pop().toLowerCase()) || mime;
+}
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 export function createMaterialesBackend(supabase){
  async function auth(){const {data,error}=await supabase.auth.getUser();if(error||!data?.user?.id)throw Error('Inicia sesión para consultar material.');return data.user}
  async function rpc(name,args){await auth();const {data,error}=await supabase.rpc(name,args);if(error)throw Error(error.message||'No se pudo guardar el material.');return data}
  return {
  async list(module,{cursor=null}={}){if(!Number.isInteger(module)||module<1||module>8)throw Error('Selecciona un módulo.');await auth();let q=supabase.from('aula_materiales').select('id,modulo,sesion,titulo,descripcion,formato,mime,bytes,ruta,enlace,estado,creado_en').eq('modulo',module).order('creado_en',{ascending:false}).order('id',{ascending:false}).limit(51);if(cursor){if(!uuid(cursor.id)||!Number.isFinite(Date.parse(cursor.time)))throw Error('Página no válida.');const time=new Date(cursor.time).toISOString();q=q.or('creado_en.lt.'+time+',and(creado_en.eq.'+time+',id.lt.'+cursor.id+')')}const {data,error}=await q;if(error)throw Error('No se pudo consultar el material.');const rows=(data||[]).slice(0,50),last=rows.at(-1);return {rows,next:data?.length>50?{time:last.creado_en,id:last.id}:null}},
- async add({id,eventId,module,session=null,title,description='',file=null,url=null}){if(!uuid(id)||!uuid(eventId)||!Number.isInteger(module)||module<1||module>8||(session!==null&&(!Number.isInteger(session)||session<1||session>64||Math.floor((session-1)/8)+1!==module))||typeof title!=='string'||title.trim().length<3||title.trim().length>150||typeof description!=='string'||description.length>1500||Boolean(file)===Boolean(url))throw Error('Revisa el módulo, título y material.');if(file&&(!Number.isInteger(file.size)||file.size<1||file.size>26214400||!['application/pdf','image/jpeg','image/png','image/webp','video/mp4','video/webm','audio/mpeg','audio/mp4'].includes(file.type)))throw Error('Usa PDF, imagen, video o audio de hasta 25 MB.');if(url){const u=new URL(url);if(u.protocol!=='https:'||u.username||u.password||url.length>2000)throw Error('Usa un enlace HTTPS sin credenciales.')}let m=await rpc('aula_reservar_material',{p_id:id,p_modulo:module,p_sesion:session,p_titulo:title.trim(),p_descripcion:description,p_formato:file?'archivo':'enlace',p_mime:file?.type||null,p_bytes:file?.size||null,p_enlace:url});if(m.estado!=='subiendo')return m;if(file){await auth();const upload=await supabase.storage.from('aula-recursos').upload(m.ruta,file,{contentType:file.type,upsert:false,cacheControl:'60'});try{return await rpc('aula_estado_material',{p_evento:eventId,p_material:id,p_estado:'borrador'})}catch(e){if(upload.error)throw Error('La carga no se completó. Conserva el archivo y vuelve a intentar.');throw e}}return m},
+ async add({id, eventId, module, session = null, title, description = '', file = null, url = null}) {
+  const validSession = session === null || (
+   Number.isInteger(session) && session >= 1 && session <= 64 &&
+   Math.floor((session - 1) / 8) + 1 === module
+  );
+  if (!uuid(id) || !uuid(eventId) || !Number.isInteger(module) || module < 1 ||
+      module > 8 || !validSession || typeof title !== 'string' ||
+      title.trim().length < 3 || title.trim().length > 150 ||
+      typeof description !== 'string' || description.length > 1500 ||
+      Boolean(file) === Boolean(url)) {
+   throw Error('Revisa el módulo, título y material.');
+  }
+
+  const mime = file ? materialMime(file) : null;
+  if (file && (!Number.isInteger(file.size) || file.size < 1 || file.size > fileLimit)) {
+   throw Error('El archivo debe tener contenido y pesar hasta 25 MB.');
+  }
+  if (file && !supportedTypes.has(mime)) {
+   throw Error('Selecciona un PDF, una imagen, un video MP4 o WebM, o un audio MP3 o M4A.');
+  }
+  if (url) {
+   const u = new URL(url);
+   if (u.protocol !== 'https:' || u.username || u.password || url.length > 2000) {
+    throw Error('Usa un enlace HTTPS sin credenciales.');
+   }
+  }
+
+  const material = await rpc('aula_reservar_material', {
+   p_id: id, p_modulo: module, p_sesion: session, p_titulo: title.trim(),
+   p_descripcion: description, p_formato: file ? 'archivo' : 'enlace',
+   p_mime: mime, p_bytes: file?.size ?? null, p_enlace: url
+  });
+  if (!file || material.estado !== 'subiendo') return material;
+
+  await auth();
+  const body = file.type === mime ? file : file.slice(0, file.size, mime);
+  let uploadError;
+  try {
+   const upload = await supabase.storage.from('aula-recursos').upload(material.ruta, body, {
+    contentType: mime, upsert: false, cacheControl: '60'
+   });
+   uploadError = upload.error;
+  } catch (error) {
+   uploadError = error;
+  }
+
+  // A lost response or duplicate can occur after the object was stored.
+  // The RPC checks the stored size and MIME before accepting the draft.
+  try {
+   return await rpc('aula_estado_material', {
+    p_evento: eventId, p_material: id, p_estado: 'borrador'
+   });
+  } catch (error) {
+   if (!uploadError) throw error;
+   const detail = uploadError.message ? ' (' + uploadError.message + ')' : '';
+   throw Error('No se confirmó la carga. Conserva el archivo y vuelve a intentar.' + detail);
+  }
+ },
  state({eventId,id,state}){if(!uuid(eventId)||!uuid(id)||!['borrador','publicado','archivado'].includes(state))throw Error('Cambio de material no válido.');return rpc('aula_estado_material',{p_evento:eventId,p_material:id,p_estado:state})},
  async openFile(path){if(typeof path!=='string'||!path||path.length>300||!path.split('/').every(x=>/^[A-Za-z0-9_.-]+$/.test(x)&&x!=='.'&&x!=='..'))throw Error('Archivo no válido.');await auth();const {data,error}=await supabase.storage.from('aula-recursos').download(path);if(error||!data)throw Error('El archivo no está disponible para tu cuenta.');return data}
  };
