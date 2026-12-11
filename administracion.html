@@ -183,6 +183,8 @@ footer {
   <a href="partners.html">Partners</a>
 </nav>
 
+  <p id="entradaAdministracion" hidden><a href="cuenta.html?acceso=administracion">Iniciar sesión como administrador</a></p>
+
   <button id="salir" hidden>
     Cerrar sesión
   </button>
@@ -709,6 +711,7 @@ function iniciarAdmin() {
 
 const panel = document.getElementById('panel');
 const estado = document.getElementById('estado');
+const entradaAdministracion = document.getElementById('entradaAdministracion');
 const lista = document.getElementById('lista');
 const salir = document.getElementById('salir');
 const buscador = document.getElementById('buscador');
@@ -749,10 +752,12 @@ async function verificarAdministrador() {
   if (error || !data.user) {
     salir.hidden = true;
     limpiarPanel();
+    entradaAdministracion.hidden = false;
     estado.textContent = 'Debes iniciar sesión.';
     return false;
   }
 
+  entradaAdministracion.hidden = true;
   salir.hidden = false;
 
   const { data: perfil, error: fallo } =
@@ -769,6 +774,7 @@ async function verificarAdministrador() {
     perfil.autorizado !== true
   ) {
     limpiarPanel();
+    entradaAdministracion.hidden = false;
     estado.textContent = 'Acceso administrativo denegado.';
     return false;
   }
@@ -1424,7 +1430,7 @@ salir.addEventListener('click', async () => {
 
     if (error) throw error;
 
-    window.location.href = 'index.html#login';
+    window.location.href = 'index.html#accesos';
 
   } catch {
 
@@ -1444,6 +1450,7 @@ if (cliente) { cliente.auth.onAuthStateChange((evento) => {
     revision++;
     limpiarPanel();
     salir.hidden = true;
+    entradaAdministracion.hidden = false;
     estado.textContent = 'Sesión cerrada.';
 
   }
