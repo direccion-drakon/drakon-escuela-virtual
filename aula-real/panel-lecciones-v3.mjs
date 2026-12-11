@@ -1,4 +1,4 @@
-import {renderStudyDiagram} from './aula-diagramas-v1.mjs';
+import {renderStudyDiagram} from './aula-ilustraciones-v2.mjs';
 import {renderVisualReview} from './aula-visuales-v1.mjs';
 import {notifyModuleChange} from './aula-eventos-v1.mjs';
 import {createLeccionesBackend} from './aula-lecciones.mjs';import {createSeguimientoBackend} from './aula-seguimiento.mjs';
