@@ -1,10 +1,76 @@
-<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Certificación de competencias laborales · DRAKON</title><style>body{font:1rem/1.55 system-ui,sans-serif;background:#f9f7f0;color:#211b13;margin:0}main{max-width:46rem;margin:2rem auto;padding:0 1rem}form,section{border:1px solid #d7c6a4;border-radius:.5rem;padding:1rem;margin:1rem 0}label{display:block;margin:.5rem 0}input,select,button{font:inherit;padding:.45rem;max-width:100%;box-sizing:border-box}input:not([type=checkbox]){display:block;width:min(100%,26rem)}button{margin:.35rem .35rem 0 0}a{color:#654318}[hidden]{display:none!important}</style></head>
-<body data-portal="certificacion"><main><nav><a href="index.html">Inicio DRAKON</a></nav><h1>Certificación de competencias laborales</h1><p>EC1136 · Prestación de servicios de barbería. El acceso al proceso se habilita por autorización de Dirección General.</p><p id="aviso" role="status"></p>
-<form id="acceso">
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Certificación de competencias laborales · DRAKON</title>
+  <link rel="stylesheet" href="cuenta.css">
+  <style>
+    [hidden] { display: none !important; }
+    .etapas, .interesados { padding: 0; list-style: none; }
+    .etapas li, .interesados li { padding: .75rem; margin-block: .5rem; border: 1px solid #8a764a; border-radius: .5rem; overflow-wrap: anywhere; }
+    .etapas [aria-current="step"] { border: 2px solid #d4af37; }
+    .interesados button { display: block; margin-top: .4rem; }
+    main { max-width: 58rem !important; }
+    #gestion > label { display: block; margin-block: .75rem; }
+    #buscar { max-width: 100%; }
+    .acciones { display: flex; flex-wrap: wrap; gap: .5rem; }
+  </style>
+</head>
+<body>
+  <header class="mast">
+    <img src="logo-drakon.png" alt="">
+    <div><strong>DRAKON</strong><p>Centro de Evaluación</p></div>
+    <nav><a href="index.html">Inicio</a></nav>
+  </header>
+  <main class="wrap">
+    <h1>Certificación de competencias laborales</h1>
+    <p>EC1136 · Prestación de servicios de barbería</p>
+    <p id="aviso" role="status"></p>
+    <form id="acceso" class="entry" hidden>
+      <p>Usa el correo que registraste con Dirección General.</p>
+      <label>Correo electrónico <input name="correo" type="email" maxlength="254" autocomplete="username" required></label>
+      <label>Contraseña <input name="contrasena" type="password" minlength="8" autocomplete="current-password" required></label>
+      <div class="acciones">
+        <button type="submit" value="entrar">Iniciar sesión</button>
+        <button type="submit" value="crear">Crear cuenta</button>
+      </div>
+      <a href="cuenta.html">Crear o recuperar mi contraseña</a>
+    </form>
+    <button id="salir" type="button" hidden>Cerrar sesión</button>
 
-<label>Correo electrónico <input name="correo" type="email" autocomplete="username" required></label>
-<label>Contraseña <input name="contrasena" type="password" minlength="8" autocomplete="current-password" required></label>
-<button type="submit" value="entrar">Iniciar sesión</button><button type="submit" value="crear">Crear cuenta</button>
-</form><button id="salir" type="button" hidden>Cerrar sesión</button><section id="proceso" hidden><h2 id="bienvenida"></h2><p id="etapa"></p><ul><li>Alineación</li><li>Capacitación</li><li>Evaluación</li></ul></section>
-<section id="gestion" hidden><h2>Autorizar interesados</h2><form id="guardarCert"><label>Nombre <input name="nombre" minlength="3" maxlength="120" required></label><label>Correo <input name="correo" type="email" required></label><label>Etapa <select name="etapa"><option value="alineacion">Alineación</option><option value="capacitacion">Capacitación</option><option value="evaluacion">Evaluación</option><option value="concluido">Concluido</option></select></label><label><input name="activo" type="checkbox" checked> Acceso autorizado</label><button type="submit">Guardar acceso</button></form><ul id="interesados"></ul></section>
-</main><script src="supabase-js.min.js"></script><script type="module" src="aula-real/acceso-aspirantes-v1.mjs"></script></body></html>
+    <section id="proceso" hidden>
+      <h2 id="bienvenida"></h2>
+      <p id="etapa"></p>
+      <ol id="etapas" class="etapas">
+        <li data-etapa="alineacion"><strong>Alineación</strong><p>Conoce los criterios del estándar y revisa tu experiencia frente a ellos.</p></li>
+        <li data-etapa="capacitacion"><strong>Capacitación</strong><p>Practica las técnicas y refuerza los puntos que necesitas mejorar.</p></li>
+        <li data-etapa="evaluacion"><strong>Evaluación</strong><p>Confirma con el Centro de Evaluación la fecha y las evidencias que deberás presentar.</p></li>
+      </ol>
+    </section>
+
+    <section id="gestion" hidden>
+      <h2>Gestión de interesados</h2>
+      <form id="guardarCert" class="entry">
+        <h3 id="tituloFormulario">Registrar interesado</h3>
+        <label>Nombre <input name="nombre" minlength="3" maxlength="120" required></label>
+        <label>Correo <input name="correo" type="email" maxlength="254" required></label>
+        <label>Etapa <select name="etapa"><option value="alineacion">Alineación</option><option value="capacitacion">Capacitación</option><option value="evaluacion">Evaluación</option><option value="concluido">Concluido</option></select></label>
+        <label><input name="activo" type="checkbox" checked> Acceso autorizado</label>
+        <div class="acciones">
+          <button type="submit">Guardar acceso</button>
+          <button id="cancelar" type="button" hidden>Cancelar edición</button>
+        </div>
+        <p id="avisoGestion" role="status"></p>
+      </form>
+      <h3>Expedientes</h3>
+      <label>Buscar por nombre o correo <input id="buscar" type="search"></label>
+      <label>Estado <select id="filtro"><option value="">Todos</option><option value="activo">Autorizados</option><option value="suspendido">Suspendidos</option></select></label>
+      <p id="resultado" role="status"></p>
+      <ul id="interesados" class="interesados"></ul>
+    </section>
+  </main>
+  <script src="supabase-js.min.js"></script>
+  <script type="module" src="aula-real/panel-certificacion.mjs"></script>
+</body>
+</html>
