@@ -18,7 +18,7 @@ export async function mountLecciones(host,supabase,context){
   brand.height=64;
   brand.style.cssText='position:absolute;top:2.2%;left:3%;width:11%;height:auto;object-fit:contain';
   const artwork=document.createElement('div');
-  artwork.style.cssText='position:relative;max-width:720px;margin:0 auto 0.8rem';
+  artwork.style.cssText='position:relative;width:100%;max-width:620px;margin:0 auto 0.8rem';
   artwork.hidden=true;
   const label=document.createElement('h4');
   label.textContent=titulo;
@@ -32,7 +32,7 @@ export async function mountLecciones(host,supabase,context){
    const img=document.createElement('img');
    img.alt=titulo;
    img.decoding='async';
-   img.style.cssText='display:block;width:100%;height:auto';
+   img.style.cssText='display:block;width:100%;height:auto;max-width:none!important;margin:0!important';
    img.onerror=()=>{artwork.hidden=true;caption.textContent='No se pudo cargar la lámina. '+consigna;};
    img.src=data.signedUrl;
    artwork.append(img,brand);
