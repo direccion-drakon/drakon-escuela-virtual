@@ -16,12 +16,15 @@ export async function mountLecciones(host,supabase,context){
   brand.alt='Grupo DRAKON';
   brand.width=64;
   brand.height=64;
-  brand.style.objectFit='contain';
+  brand.style.cssText='position:absolute;top:2.2%;left:3%;width:11%;height:auto;object-fit:contain';
+  const artwork=document.createElement('div');
+  artwork.style.cssText='position:relative;max-width:720px;margin:0 auto 0.8rem';
+  artwork.hidden=true;
   const label=document.createElement('h4');
   label.textContent=titulo;
   const caption=document.createElement('figcaption');
   caption.textContent=consigna;
-  sheet.append(brand,label,caption);
+  sheet.append(label,artwork,caption);
   sheet.hidden=false;
   supabase.storage.from('aula-recursos').createSignedUrl(ruta,3600).then(({data,error})=>{
    if(!live||seq!==generation)return;
@@ -29,10 +32,11 @@ export async function mountLecciones(host,supabase,context){
    const img=document.createElement('img');
    img.alt=titulo;
    img.decoding='async';
-   img.style.cssText='display:block;width:100%;max-width:720px;height:auto;margin:0 auto 0.8rem';
-   img.onerror=()=>{img.remove();caption.textContent='No se pudo cargar la lámina. '+consigna;};
+   img.style.cssText='display:block;width:100%;height:auto';
+   img.onerror=()=>{artwork.hidden=true;caption.textContent='No se pudo cargar la lámina. '+consigna;};
    img.src=data.signedUrl;
-   sheet.insertBefore(img,caption);
+   artwork.append(img,brand);
+   artwork.hidden=false;
   }).catch(()=>{if(live&&seq===generation)caption.textContent='No se pudo cargar la lámina. '+consigna;});
  }
  if(staff&&t?.visualReview){const visualHost=document.createElement('div');q('[data-lesson]').append(visualHost);renderVisualReview(visualHost,t.visualReview);}
