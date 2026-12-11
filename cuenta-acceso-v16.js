@@ -1,12 +1,13 @@
-import {mountEvaluacionFinal} from './aula-real/panel-evaluacion-final-v1.mjs';
+import {mountPanelInstructor} from './aula-real/panel-instructor-v1.mjs';
+import {mountEvaluacionFinal} from './aula-real/panel-evaluacion-final-v2.mjs';
 import {mountInvitaciones} from './aula-real/panel-invitaciones.mjs';
 import {mountIndicaciones} from './aula-real/panel-indicaciones.mjs';
 import {mountConstancias} from './aula-real/panel-constancias-v5.mjs';
-import {mountLecciones} from './aula-real/panel-lecciones-v3.mjs?v=20261211-ilustrados';
-import {mountDiario} from './aula-real/panel-diario-v2.mjs';
+import {mountLecciones} from './aula-real/panel-lecciones-v3.mjs?v=20261211-instructor';
+import {mountDiario} from './aula-real/panel-diario-v2.mjs?v=20261211-instructor';
 import {createPasswordActions} from './aula-real/aula-password.mjs';
-import {mountMateriales} from './aula-real/panel-materiales.mjs?v=20261211-grupos';
-import {mountCierre} from './aula-real/panel-cierre-v2.mjs';
+import {mountMateriales} from './aula-real/panel-materiales.mjs?v=20261211-instructor';
+import {mountCierre} from './aula-real/panel-cierre-v2.mjs?v=20261211-instructor';
 import {config} from './aula-real/config.mjs';
 import {mountSeguimiento} from './aula-real/panel-seguimiento-v2.mjs';
 import {mountTrabajos} from './aula-real/panel-trabajos-v1.mjs';
@@ -60,7 +61,44 @@ if(c.rol==='alumno'&&!c.direccion_general){
  tracking.append(trabajos);
  components.push(mountTrabajos(trabajos,api,c.id));
 }
-if(c.direccion_general){personal.hidden=false;const nav=document.createElement('nav');for(const [href,nombre] of [['administracion.html','Administración'],['certificacion.html','Certificación'],['partners.html','Panel de asociados']]){const link=document.createElement('a');link.href=href;link.textContent=nombre;nav.append(link,document.createTextNode(' · '));}nav.lastChild.remove();personal.append(nav);const inviteHost=document.createElement('section');personal.append(inviteHost);const invitations=await mountInvitaciones(inviteHost,api,c);if(seq!==generation){invitations?.destroy();return}components.push(invitations);const own=document.createElement('section');personal.append(own);const component=await mountPersonal(own,api);if(seq!==generation){component?.destroy();return}components.push(component)}tracking.hidden=false;const lessonHost=document.createElement('section');tracking.append(lessonHost);const lessons=await mountLecciones(lessonHost,api,c);if(seq!==generation){lessons?.destroy();return}components.push(lessons);const finalHost=document.createElement('section');tracking.append(finalHost);const unitFinal=await mountEvaluacionFinal(finalHost,api,c);if(seq!==generation){unitFinal?.destroy();return}components.push(unitFinal);const studentView=c.rol==='alumno'&&!c.direccion_general;const progressHost=document.createElement('section');if(!studentView)tracking.append(progressHost);const progress=await mountSeguimiento(progressHost,api);if(seq!==generation){progress?.destroy();return}components.push(progress);const closeHost=document.createElement('section');tracking.append(closeHost);const close=await mountCierre(closeHost,api);if(seq!==generation){close?.destroy();return}components.push(close);if(c.rol!=='alumno'||c.direccion_general){const materialsHost=document.createElement('section');tracking.append(materialsHost);const materialPanel=await mountMateriales(materialsHost,api,c);if(seq!==generation){materialPanel?.destroy();return}components.push(materialPanel);}const dailyHost=document.createElement('section');tracking.append(dailyHost);const dailyPanel=await mountDiario(dailyHost,api,c);if(seq!==generation){dailyPanel?.destroy();return}components.push(dailyPanel);const messageHost=document.createElement('section');tracking.append(messageHost);const messages=await mountIndicaciones(messageHost,api,c);if(seq!==generation){messages?.destroy();return}components.push(messages);const certHost=document.createElement('section');tracking.append(certHost);const certificates=await mountConstancias(certHost,api,c);if(seq!==generation){certificates?.destroy();return}components.push(certificates);if(studentView)tracking.append(progressHost);
+if(c.direccion_general){personal.hidden=false;const nav=document.createElement('nav');for(const [href,nombre] of [['administracion.html','Administración'],['certificacion.html','Certificación'],['partners.html','Panel de asociados']]){const link=document.createElement('a');link.href=href;link.textContent=nombre;nav.append(link,document.createTextNode(' · '));}nav.lastChild.remove();personal.append(nav);const inviteHost=document.createElement('section');personal.append(inviteHost);const invitations=await mountInvitaciones(inviteHost,api,c);if(seq!==generation){invitations?.destroy();return}components.push(invitations);const own=document.createElement('section');personal.append(own);const component=await mountPersonal(own,api);if(seq!==generation){component?.destroy();return}components.push(component)}tracking.hidden=false;
+if(c.rol==='instructor'&&!c.direccion_general){
+ const panelHost=document.createElement('section');
+ tracking.append(panelHost);
+ const combine=(...mounts)=>async section=>{
+  const mounted=[];
+  let cancelled=false;
+  const controller={destroy(){cancelled=true;for(const part of mounted)part?.destroy();section.replaceChildren();}};
+  for(const mount of mounts){
+   if(seq!==generation||cancelled)break;
+   const child=document.createElement('section');
+   section.append(child);
+   const part=await mount(child);
+   if(seq!==generation||cancelled){part?.destroy();break;}
+   mounted.push(part);
+  }
+  return controller;
+ };
+ const view=await mountPanelInstructor(panelHost,[
+  ['Vista del alumno',combine(
+   child=>mountLecciones(child,api,c,{preview:true}),
+   child=>mountMateriales(child,api,{...c,rol:'alumno',direccion_general:false}))],
+  ['Guía del instructor',combine(
+   child=>mountLecciones(child,api,c,{guide:true}),
+   child=>mountMateriales(child,api,c),
+   child=>mountIndicaciones(child,api,c))],
+  ['Evaluación de conocimientos',child=>mountEvaluacionFinal(child,api,c,{mode:'teoria'})],
+  ['Evaluación práctica del módulo',combine(
+   child=>mountEvaluacionFinal(child,api,c,{mode:'practica'}),
+   child=>mountCierre(child,api,{readOnly:true}),
+   child=>mountSeguimiento(child,api))],
+  ['Asistencia y observación del taller',child=>mountDiario(child,api,c)]
+ ]);
+ if(seq!==generation){view?.destroy();return;}
+ components.push(view);
+ return;
+}
+const lessonHost=document.createElement('section');tracking.append(lessonHost);const lessons=await mountLecciones(lessonHost,api,c);if(seq!==generation){lessons?.destroy();return}components.push(lessons);const finalHost=document.createElement('section');tracking.append(finalHost);const unitFinal=await mountEvaluacionFinal(finalHost,api,c);if(seq!==generation){unitFinal?.destroy();return}components.push(unitFinal);const studentView=c.rol==='alumno'&&!c.direccion_general;const progressHost=document.createElement('section');if(!studentView)tracking.append(progressHost);const progress=await mountSeguimiento(progressHost,api);if(seq!==generation){progress?.destroy();return}components.push(progress);const closeHost=document.createElement('section');tracking.append(closeHost);const close=await mountCierre(closeHost,api);if(seq!==generation){close?.destroy();return}components.push(close);if(c.rol!=='alumno'||c.direccion_general){const materialsHost=document.createElement('section');tracking.append(materialsHost);const materialPanel=await mountMateriales(materialsHost,api,c);if(seq!==generation){materialPanel?.destroy();return}components.push(materialPanel);}const dailyHost=document.createElement('section');tracking.append(dailyHost);const dailyPanel=await mountDiario(dailyHost,api,c);if(seq!==generation){dailyPanel?.destroy();return}components.push(dailyPanel);const messageHost=document.createElement('section');tracking.append(messageHost);const messages=await mountIndicaciones(messageHost,api,c);if(seq!==generation){messages?.destroy();return}components.push(messages);const certHost=document.createElement('section');tracking.append(certHost);const certificates=await mountConstancias(certHost,api,c);if(seq!==generation){certificates?.destroy();return}components.push(certificates);if(studentView)tracking.append(progressHost);
 }catch(e){if(seq===generation)status.textContent='No se pudo comprobar el acceso. Revisa tu conexión y vuelve a intentar.'}}
 async function start(){try{if(!window.supabase?.createClient)throw Error('SDK no disponible');api=window.supabase.createClient(config.url,config.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});passwords=createPasswordActions(api,location.origin);api.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){passwordMode=true;setTimeout(()=>refresh(),0)}if(event==='SIGNED_OUT'||(identity&&session?.user?.id!==identity)){generation++;identity=null;clear();passwordMode=false;passwordForm.hidden=true;choosePassword.hidden=true;login.hidden=false;logout.hidden=true;status.textContent='Sesión cerrada.'}if(event==='USER_UPDATED'&&!changingPassword)setTimeout(()=>refresh(),0)});requestPassword.onclick=async()=>{if(!login.elements.email.reportValidity())return;requestPassword.disabled=true;passwordMessage.textContent='Enviando instrucciones a tu correo…';try{passwordMessage.textContent=await passwords.request(login.elements.email.value)}catch(e){passwordMessage.textContent=e.message}finally{requestPassword.disabled=false}};choosePassword.onclick=()=>{passwordMode=true;refresh()};document.getElementById('cancelPassword').onclick=()=>{passwordMode=false;passwordForm.reset();passwordForm.hidden=true;refresh()};passwordForm.onsubmit=async e=>{e.preventDefault();if(changingPassword||!passwordForm.reportValidity())return;changingPassword=true;passwordForm.querySelectorAll('button').forEach(x=>x.disabled=true);try{passwordMessage.textContent=await passwords.save(passwordForm.elements.newPassword.value,passwordForm.elements.confirmPassword.value);passwordForm.reset();passwordMode=false;passwordForm.hidden=true;await refresh()}catch(err){passwordMessage.textContent=err.message}finally{passwordForm.reset();changingPassword=false;passwordForm.querySelectorAll('button').forEach(x=>x.disabled=false)}};login.onsubmit=async e=>{e.preventDefault();if(!login.reportValidity())return;const button=login.querySelector('button'),password=login.elements.password;button.disabled=true;status.textContent='Entrando…';try{const {error}=await api.auth.signInWithPassword({email:login.elements.email.value.trim(),password:password.value});password.value='';if(error)status.textContent='No se pudo iniciar sesión. Revisa tu correo y contraseña.';else await refresh()}catch{status.textContent='No se pudo conectar. Inténtalo nuevamente.'}finally{password.value='';button.disabled=false}};logout.onclick=async()=>{logout.disabled=true;try{const {error}=await api.auth.signOut({scope:'local'});if(error)throw error;generation++;identity=null;clear();passwordMode=false;passwordForm.hidden=true;choosePassword.hidden=true;login.hidden=false;logout.hidden=true;status.textContent='Sesión cerrada.'}catch{status.textContent='No se pudo cerrar la sesión. Inténtalo nuevamente.'}finally{logout.disabled=false}};await refresh()}catch{status.textContent='No se pudo cargar el acceso. Recarga la página.'}}
 if(document.readyState==='complete')start();else window.addEventListener('load',start,{once:true});
