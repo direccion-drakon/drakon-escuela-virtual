@@ -1,6 +1,7 @@
 import {notifyModuleChange} from './aula-eventos-v1.mjs';
 
 const checklist=[["Organiza la estación y distingue material limpio y usado","Identifica y usa las herramientas según la actividad autorizada","Comprueba y comunica las condiciones de seguridad"],["Recibe al cliente y confirma el servicio","Describe el cabello sin inventar observaciones","Prepara la cabellera y plantea una recomendación coherente"],["Secciona y mantiene una guía","Conecta zonas en el corte básico autorizado","Comprueba simetría, largos y acabado"],["Conserva la estructura del corte clásico","Adapta la ejecución a la referencia acordada","Revisa el resultado y registra lo observado"],["Respeta la altura acordada para el fade","Comprueba la continuidad y la simetría","Revisa el acabado y corrige solo lo autorizado"],["Identifica las condiciones antes de preparar la piel","Organiza la estación y el equipo para las actividades habilitadas","Explica qué observó y qué debe quedar pendiente"],["Confirma una propuesta actual con el cliente","Aplica corte o estilizado según las actividades habilitadas","Comprueba y explica el acabado final"],["Confirma el servicio y documenta su resultado","Reacondiciona la estación según las tareas autorizadas","Organiza registros y comunica pendientes"]];
+const practiceLevels=[['logrado','Logrado','Cumple el criterio durante la práctica observada.'],['en_proceso','En proceso','Lo realiza parcialmente o aún necesita apoyo.'],['no_observado','No observado','La práctica observada no permitió comprobar el criterio.']];
 const formatScore=({aciertos,total})=>aciertos+' de '+total+' aciertos ('+Math.round(100*aciertos/total)+' %)';
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({
  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
@@ -18,6 +19,25 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
  const refresh=host.querySelector('[data-final-refresh]');
  const body=host.querySelector('[data-final-body]');
  const gradeView=staff&&mode==='teoria';
+ if(staff&&mode==='practica'){
+  const guide=document.createElement('section');
+  guide.setAttribute('aria-label','Instrumentos de evaluación práctica');
+  guide.innerHTML='<h3>Guía de observación y lista de cotejo</h3>'+
+   '<label>Módulo<select>'+checklist.map((_,i)=>'<option value="'+i+'">Módulo '+(i+1)+'</option>').join('')+'</select></label>'+
+   '<p>Observa al alumno en el taller después de que aplique lo aprendido en el módulo. Usa los criterios para valorar su desempeño en el conjunto del módulo y anota la fecha o referencia de la práctica.</p>'+
+   '<h4>Criterios de la lista de cotejo</h4><ol></ol>'+
+   '<h4>Cómo marcar cada criterio</h4><dl>'+practiceLevels.map(([,label,description])=>'<dt>'+label+'</dt><dd>'+description+'</dd>').join('')+'</dl>'+
+   '<p>Para aprobar el módulo, los tres criterios deben quedar como Logrado. Cuando el alumno entregue su evaluación de conocimientos, abre su ficha en Entregas para evaluar y registra ahí el resultado.</p>'+
+   '<h3>Entregas para evaluar</h3>';
+  const moduleSelect=guide.querySelector('select');
+  const criteriaList=guide.querySelector('ol');
+  function showCriteria(){
+   criteriaList.innerHTML=checklist[Number(moduleSelect.value)].map(criterion=>'<li>'+escapeHtml(criterion)+'</li>').join('');
+  }
+  moduleSelect.onchange=showCriteria;
+  showCriteria();
+  status.before(guide);
+ }
  let studentFilter=null, rosterKey='';
  const roster=document.createElement('select');
  if(gradeView){
@@ -91,7 +111,7 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
     (d.teoria?'<p><strong>Calificación automática</strong> '+formatScore(d.teoria)+'.</p>':'<p>Entrega anterior sin calificación automática.</p>')+
     d.preguntas.map((q,i)=>'<p><strong>'+escapeHtml(q)+'</strong></p><p style="white-space:pre-wrap">'+escapeHtml(d.respuestas[i])+'</p>').join('')+
     (mode==='teoria'?'':('<form data-final-review="'+escapeHtml(d.id)+'"><h3>Guía de observación y lista de cotejo del módulo completo</h3>'+
-    checklist[d.modulo-1].map((criterion,i)=>'<label>'+escapeHtml(criterion)+'<select name="c'+i+'" required><option value="">Selecciona</option><option value="logrado">Logrado</option><option value="en_proceso">En proceso</option><option value="no_observado">No observado</option></select></label>').join('')+
+    checklist[d.modulo-1].map((criterion,i)=>'<label>'+escapeHtml(criterion)+'<select name="c'+i+'" required><option value="">Selecciona</option>'+practiceLevels.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')+'</select></label>').join('')+
     '<label>Fecha, registro o referencia de la práctica observada<input name="practiceEvidence" minlength="3" maxlength="300" required></label><label>Resultado<select name="outcome" required>'+
     '<option value="">Elige el resultado</option><option value="aprobada">Aprobar unidad</option><option value="ajustes">Pedir ajustes</option>'+
     '</select></label><label data-final-confirm hidden><input type="checkbox" name="confirm"> Verifiqué los criterios de evaluación y las prácticas que aplican a esta unidad.</label>'+
