@@ -84,13 +84,13 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
 
  function renderStaff(deliveries,history=[]) {
   const count=deliveries.length;
-  const description=mode==='teoria'?'<p>Consulta el puntaje que calcula el Aula al recibir la evaluación final de cada módulo.</p>':'';
+  const description=mode==='teoria'?'<p>Consulta el puntaje que calcula el Aula al recibir la evaluación final de cada módulo.</p>':'<p>Evalúa el desempeño del alumno en el conjunto del módulo, después de que aplique lo aprendido en el taller.</p>';
   body.innerHTML=description+(count?'<p>'+count+(count===100?' (primeras 100)':'')+' entregas pendientes de revisar.</p>':'')+
    deliveries.map(d=>'<details class="resource-card" data-final-entry="'+escapeHtml(d.id)+'" data-final-alumno="'+escapeHtml(d.alumno_id)+'"><summary>'+
     escapeHtml(d.nombre)+' · Módulo '+d.modulo+'</summary>'+
     (d.teoria?'<p><strong>Calificación automática</strong> '+formatScore(d.teoria)+'.</p>':'<p>Entrega anterior sin calificación automática.</p>')+
     d.preguntas.map((q,i)=>'<p><strong>'+escapeHtml(q)+'</strong></p><p style="white-space:pre-wrap">'+escapeHtml(d.respuestas[i])+'</p>').join('')+
-    (mode==='teoria'?'':('<form data-final-review="'+escapeHtml(d.id)+'"><h3>Guía de observación y lista de cotejo</h3>'+
+    (mode==='teoria'?'':('<form data-final-review="'+escapeHtml(d.id)+'"><h3>Guía de observación y lista de cotejo del módulo completo</h3>'+
     checklist[d.modulo-1].map((criterion,i)=>'<label>'+escapeHtml(criterion)+'<select name="c'+i+'" required><option value="">Selecciona</option><option value="logrado">Logrado</option><option value="en_proceso">En proceso</option><option value="no_observado">No observado</option></select></label>').join('')+
     '<label>Fecha, registro o referencia de la práctica observada<input name="practiceEvidence" minlength="3" maxlength="300" required></label><label>Resultado<select name="outcome" required>'+
     '<option value="">Elige el resultado</option><option value="aprobada">Aprobar unidad</option><option value="ajustes">Pedir ajustes</option>'+
