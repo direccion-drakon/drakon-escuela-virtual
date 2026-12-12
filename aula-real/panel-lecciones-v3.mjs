@@ -1,10 +1,22 @@
 import {renderStudyDiagram} from './aula-ilustraciones-v2.mjs';
 import {renderVisualReview} from './aula-visuales-v1.mjs';
-import {notifyModuleChange} from './aula-eventos-v1.mjs';
+import {notifyModuleChange, observeModuleChanges} from './aula-eventos-v1.mjs';
 import {createLeccionesBackend} from './aula-lecciones.mjs';import {createSeguimientoBackend} from './aula-seguimiento.mjs';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const prose=x=>esc(String(x??'').replace(/\\n/g,'\n')).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
 export async function mountLecciones(host,supabase,context,{preview=false,guide=false}={}){
  const staff=!preview&&(context.rol==='instructor'||context.direccion_general);if(!staff&&!context.habilitado){host.hidden=true;return {destroy(){host.replaceChildren()}}}const api=createLeccionesBackend(supabase),course=createSeguimientoBackend(supabase);let live=true,busy=false,generation=0,index,module=1,current,attemptId=crypto.randomUUID(),lastAnswer=null,readId=crypto.randomUUID();host.innerHTML='<h2>Lecciones de los ocho módulos</h2><p data-status role="status">Consultando las lecciones…</p><div data-body hidden></div>';const status=host.querySelector('[data-status]'),body=host.querySelector('[data-body]'),q=s=>body.querySelector(s),say=t=>status.textContent=t;
+ let stopObserving;
+ let refreshingAccess=false;
+ async function refreshAccess(){
+  if(!live||refreshingAccess)return;
+  refreshingAccess=true;
+  try{
+   const fresh=await api.index();
+   if(!live)return;
+   index=fresh;
+   if(!busy)lock(false);
+  }catch(error){if(live)say(error.message)}finally{refreshingAccess=false}
+ }
  function lock(v){busy=v;body.querySelectorAll('button,select,input').forEach(x=>x.disabled=v);if(!v&&preview)q('[data-lesson]')?.querySelectorAll('button,input').forEach(x=>x.disabled=true);if(!v&&index){q('[data-module]')?.querySelectorAll('option').forEach(x=>x.disabled=!index.modulos.find(m=>m.modulo===Number(x.value)).disponible);q('[data-session]')?.querySelectorAll('option').forEach(x=>{const s=index.modulos.find(m=>m.modulo===module).sesiones.find(s=>s.sesion===Number(x.value));x.disabled=!staff&&s.estado!=='publicado'})}}
  function sessions(){const m=index.modulos.find(m=>m.modulo===module);q('[data-session]').innerHTML=m.sesiones.map(s=>'<option value="'+s.sesion+'"'+(!staff&&s.estado!=='publicado'?' disabled':'')+'>S'+String(s.sesion).padStart(2,'0')+' · '+esc(s.titulo)+'</option>').join('');const first=m.sesiones.find(s=>staff||s.estado==='publicado');if(first)q('[data-session]').value=first.sesion;return Boolean(first)}
  async function load(){if(!live||busy)return;const seq=++generation;lock(true);say('Consultando la lección…');q('[data-lesson]').replaceChildren();try{current=await api.lesson(Number(q('[data-session]').value));if(!live||seq!==generation)return;attemptId=crypto.randomUUID();readId=crypto.randomUUID();lastAnswer=null;const s=current.alumno,t=current.instructor,p=current.pregunta;
@@ -64,6 +76,6 @@ export async function mountLecciones(host,supabase,context,{preview=false,guide=
  if(!staff&&!preview)q('[data-read]').onclick=async()=>{if(busy)return;lock(true);try{await course.markReading({id:readId,session:current.sesion,version:current.version});if(live){q('[data-read-status]').textContent='Lección marcada como revisada. El módulo sigue requiriendo evaluación y revisión del instructor.';notifyModuleChange(supabase,context.id)}}catch(err){if(live)q('[data-read-status]').textContent=err.message}finally{if(live)lock(false)}};
  say(staff?'Contenido para preparación. Se mantienen las restricciones y decisiones pendientes.':'Lección consultada con tu cuenta.');
  }catch(e){if(live&&seq===generation)say(e.message)}finally{if(live&&seq===generation)lock(false)}}
- try{index=await api.index();if(!live)return {destroy};body.innerHTML='<label>Módulo<select data-module>'+index.modulos.map(m=>'<option value="'+m.modulo+'"'+(!m.disponible?' disabled':'')+'>Módulo '+m.modulo+' · '+esc(m.titulo)+'</option>').join('')+'</select></label><label>Lección<select data-session></select></label><div data-lesson></div>';body.hidden=false;q('[data-module]').onchange=()=>{if(busy)return;module=Number(q('[data-module]').value);if(sessions())load();else{q('[data-lesson]').replaceChildren();say('Las lecciones del módulo siguen en revisión.')}};q('[data-session]').onchange=()=>load();if(sessions())await load();else say('Las lecciones del módulo siguen en revisión.');return {destroy};}catch(e){say(e.message);return {destroy}}
- function destroy(){live=false;generation++;host.replaceChildren()}
+ try{index=await api.index();if(!live)return {destroy};body.innerHTML='<label>Módulo<select data-module>'+index.modulos.map(m=>'<option value="'+m.modulo+'"'+(!m.disponible?' disabled':'')+'>Módulo '+m.modulo+' · '+esc(m.titulo)+'</option>').join('')+'</select></label><label>Lección<select data-session></select></label><div data-lesson></div>';body.hidden=false;q('[data-module]').onchange=()=>{if(busy)return;module=Number(q('[data-module]').value);if(sessions())load();else{q('[data-lesson]').replaceChildren();say('Las lecciones del módulo siguen en revisión.')}};q('[data-session]').onchange=()=>load();if(!staff&&!preview)stopObserving=observeModuleChanges(supabase,id=>{if(id===context.id)refreshAccess()});if(sessions())await load();else say('Las lecciones del módulo siguen en revisión.');return {destroy};}catch(e){say(e.message);return {destroy}}
+ function destroy(){live=false;generation++;stopObserving?.();host.replaceChildren()}
 }
