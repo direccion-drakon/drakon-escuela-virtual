@@ -1,6 +1,54 @@
 import {notifyModuleChange} from './aula-eventos-v1.mjs';
 
 const checklist=[["Organiza la estación y distingue material limpio y usado","Identifica y usa las herramientas según la actividad autorizada","Comprueba y comunica las condiciones de seguridad"],["Recibe al cliente y confirma el servicio","Describe el cabello sin inventar observaciones","Prepara la cabellera y plantea una recomendación coherente"],["Secciona y mantiene una guía","Conecta zonas en el corte básico autorizado","Comprueba simetría, largos y acabado"],["Conserva la estructura del corte clásico","Adapta la ejecución a la referencia acordada","Revisa el resultado y registra lo observado"],["Respeta la altura acordada para el fade","Comprueba la continuidad y la simetría","Revisa el acabado y corrige solo lo autorizado"],["Identifica las condiciones antes de preparar la piel","Organiza la estación y el equipo para las actividades habilitadas","Explica qué observó y qué debe quedar pendiente"],["Confirma una propuesta actual con el cliente","Aplica corte o estilizado según las actividades habilitadas","Comprueba y explica el acabado final"],["Confirma el servicio y documenta su resultado","Reacondiciona la estación según las tareas autorizadas","Organiza registros y comunica pendientes"]];
+const observationGuides=[
+ [
+  "S08 · Preparar la estación completa",
+  "Pide al alumno que recorra y presente su estación. Observa cómo revisa el equipo, separa el material limpio del usado y explica qué está listo, qué falta y a quién avisaría.",
+  "Registra los componentes observados y los pendientes. Una falla crítica de seguridad obliga a detener la práctica. Una foto de la estación no acredita las tareas pendientes."
+ ],
+ [
+  "S16 · Recepción, diagnóstico y preparación",
+  "Observa al alumno con su modelo asignado desde la recepción hasta la propuesta acordada. Comprueba que el diagnóstico, la preparación autorizada y las fichas correspondan al mismo servicio.",
+  "Registra qué componentes ejecutó el alumno y cuáles quedaron pendientes o se interrumpieron. La observación de un compañero no cuenta como ejecución propia."
+ ],
+ [
+  "S24 · Corte completo básico",
+  "Observa un corte individual completo. Comprueba que el alumno mantenga la guía, conecte las zonas y revise los largos, la simetría y el acabado antes de cerrar el servicio.",
+  "Vincula la ficha al alumno y al corte observado. Una foto final solo muestra el resultado. Detén la práctica si detectas una falla crítica de higiene o seguridad."
+ ],
+ [
+  "S32 · Dos cortes clásicos completos",
+  "Observa ambos cortes por separado. Comprueba que cada servicio tenga su propio acuerdo, que el alumno conserve la estructura clásica y que reacondicione la estación entre servicios.",
+  "Registra el resultado de cada corte por separado. Si falta el segundo, déjalo pendiente. La práctica se realiza sin navaja."
+ ],
+ [
+  "S40 · Dos degradados completos",
+  "Observa dos degradados individuales. En cada uno comprueba la altura acordada, la continuidad de la transición y la simetría. Verifica el reacondicionamiento entre servicios y la mejora aplicada en el segundo.",
+  "Anota el resultado de cada servicio y qué mejoró el alumno. El acabado de nuca se hace con detalladora eléctrica. El pase de navaja queda pendiente."
+ ],
+ [
+  "S48 · Integración de rasurado, barba y bigote",
+  "La ejecución presencial de esta integradora está restringida. En la revisión conceptual, pide al alumno que explique cómo distinguiría la preparación, el resultado y el reacondicionamiento del puesto.",
+  "Registra la revisión conceptual y deja la práctica como pendiente por restricción. Una demostración con detalladora no acredita el rasurado completo."
+ ],
+ [
+  "S56 · Servicio completo de corte",
+  "Observa un servicio individual desde la recepción y el diagnóstico hasta el corte, el acabado, la presentación y el reacondicionamiento. Durante la evaluación intervén solo por seguridad y da la devolución al cierre.",
+  "Vincula el resultado a la ficha del servicio. Registra las intervenciones de seguridad y deja las correcciones para una recuperación formativa separada."
+ ],
+ [
+  "S64 · Cierre integrador de dos servicios",
+  "La ejecución presencial de esta integradora está restringida. En la revisión conceptual, pide al alumno que explique qué servicio corresponde a cada modelo y qué evidencia tendría que reunir por separado.",
+  "Conserva la práctica como pendiente por restricción. La asistencia y la revisión conceptual se registran por separado de los resultados prácticos."
+ ]
+];
+const renderObservationGuide=index=>{
+ const [practice,observe,record]=observationGuides[index];
+ return '<h4>Guía de observación</h4><p><strong>'+escapeHtml(practice)+'</strong></p>'+
+  '<p><strong>Qué observar</strong> '+escapeHtml(observe)+'</p>'+
+  '<p><strong>Qué registrar</strong> '+escapeHtml(record)+'</p>';
+};
 const practiceLevels=[['logrado','Logrado','Cumple el criterio durante la práctica observada.'],['en_proceso','En proceso','Lo realiza parcialmente o aún necesita apoyo.'],['no_observado','No observado','La práctica observada no permitió comprobar el criterio.']];
 const formatScore=({aciertos,total})=>aciertos+' de '+total+' aciertos ('+Math.round(100*aciertos/total)+' %)';
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({
@@ -24,15 +72,18 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
   guide.setAttribute('aria-label','Instrumentos de evaluación práctica');
   guide.innerHTML='<h3>Guía de observación y lista de cotejo</h3>'+
    '<label>Módulo<select>'+checklist.map((_,i)=>'<option value="'+i+'">Módulo '+(i+1)+'</option>').join('')+'</select></label>'+
-   '<p>Observa al alumno en el taller después de que aplique lo aprendido en el módulo. Usa los criterios para valorar su desempeño en el conjunto del módulo y anota la fecha o referencia de la práctica.</p>'+
+   '<div data-observation-guide></div>'+
    '<h4>Criterios de la lista de cotejo</h4><ol></ol>'+
    '<h4>Cómo marcar cada criterio</h4><dl>'+practiceLevels.map(([,label,description])=>'<dt>'+label+'</dt><dd>'+description+'</dd>').join('')+'</dl>'+
    '<p>Para aprobar el módulo, los tres criterios deben quedar como Logrado. Cuando el alumno entregue su evaluación de conocimientos, abre su ficha en Entregas para evaluar y registra ahí el resultado.</p>'+
    '<h3>Entregas para evaluar</h3>';
   const moduleSelect=guide.querySelector('select');
   const criteriaList=guide.querySelector('ol');
+  const observation=guide.querySelector('[data-observation-guide]');
   function showCriteria(){
-   criteriaList.innerHTML=checklist[Number(moduleSelect.value)].map(criterion=>'<li>'+escapeHtml(criterion)+'</li>').join('');
+   const index=Number(moduleSelect.value);
+   observation.innerHTML=renderObservationGuide(index);
+   criteriaList.innerHTML=checklist[index].map(criterion=>'<li>'+escapeHtml(criterion)+'</li>').join('');
   }
   moduleSelect.onchange=showCriteria;
   showCriteria();
@@ -110,7 +161,7 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
     escapeHtml(d.nombre)+' · Módulo '+d.modulo+'</summary>'+
     (d.teoria?'<p><strong>Calificación automática</strong> '+formatScore(d.teoria)+'.</p>':'<p>Entrega anterior sin calificación automática.</p>')+
     d.preguntas.map((q,i)=>'<p><strong>'+escapeHtml(q)+'</strong></p><p style="white-space:pre-wrap">'+escapeHtml(d.respuestas[i])+'</p>').join('')+
-    (mode==='teoria'?'':('<form data-final-review="'+escapeHtml(d.id)+'"><h3>Guía de observación y lista de cotejo del módulo completo</h3>'+
+    (mode==='teoria'?'':('<form data-final-review="'+escapeHtml(d.id)+'"><h3>Evaluación práctica del módulo completo</h3>'+renderObservationGuide(d.modulo-1)+'<h4>Lista de cotejo</h4>'+
     checklist[d.modulo-1].map((criterion,i)=>'<label>'+escapeHtml(criterion)+'<select name="c'+i+'" required><option value="">Selecciona</option>'+practiceLevels.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')+'</select></label>').join('')+
     '<label>Fecha, registro o referencia de la práctica observada<input name="practiceEvidence" minlength="3" maxlength="300" required></label><label>Resultado<select name="outcome" required>'+
     '<option value="">Elige el resultado</option><option value="aprobada">Aprobar unidad</option><option value="ajustes">Pedir ajustes</option>'+
