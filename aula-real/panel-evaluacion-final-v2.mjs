@@ -109,10 +109,28 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
   }
   registerButton.onclick=()=>showPracticeSection(false);
   instructionButton.onclick=()=>showPracticeSection(true);
-  showPracticeSection(true);
+  showPracticeSection(false);
  }
  let studentFilter=null, rosterKey='';
  const roster=document.createElement('select');
+ let studentGuide;
+ if(practiceView){
+  studentGuide=document.createElement('section');
+  studentGuide.setAttribute('aria-label','Guía y lista de cotejo del módulo seleccionado');
+  studentGuide.hidden=true;
+  studentGuide.innerHTML='<label>Módulo de la guía<select>'+checklist.map((_,i)=>
+   '<option value="'+i+'">Módulo '+(i+1)+'</option>').join('')+'</select></label>'+
+   '<div data-guide-content></div><h4>Lista de cotejo · Consulta</h4><ol></ol>';
+  const moduleChoice=studentGuide.querySelector('select');
+  function renderStudentGuide(){
+   const index=Number(moduleChoice.value);
+   studentGuide.querySelector('[data-guide-content]').innerHTML=renderObservationGuide(index);
+   studentGuide.querySelector('ol').innerHTML=checklist[index].map(criterion=>'<li>'+escapeHtml(criterion)+'</li>').join('');
+  }
+  moduleChoice.onchange=renderStudentGuide;
+  renderStudentGuide();
+  body.before(studentGuide);
+ }
  if(staff){
   roster.dataset.finalStudent='';
   const label=document.createElement('label');
@@ -121,6 +139,7 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
   status.before(label);
   roster.onchange=()=>{
    studentFilter=roster.value||null;
+   if(studentGuide)studentGuide.hidden=!studentFilter;
    if(practiceView&&snapshot){showStaffDeliveries(snapshot);return;}
    last='';
    body.replaceChildren();
