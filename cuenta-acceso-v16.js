@@ -1,5 +1,5 @@
 import {mountPanelInstructor} from './aula-real/panel-instructor-v1.mjs?v=20261212-avance';
-import {mountEvaluacionFinal} from './aula-real/panel-evaluacion-final-v2.mjs?v=20261212-guia-visible';
+import {mountEvaluacionFinal} from './aula-real/panel-evaluacion-final-v2.mjs?v=20261212-selector-practica';
 import {mountInvitaciones} from './aula-real/panel-invitaciones.mjs';
 import {mountIndicaciones} from './aula-real/panel-indicaciones.mjs';
 import {mountConstancias} from './aula-real/panel-constancias-v5.mjs';
@@ -90,6 +90,11 @@ if(c.rol==='instructor'&&!c.direccion_general){
   ['Evaluación de conocimientos',child=>mountEvaluacionFinal(child,api,c,{mode:'teoria',onPractice:async id=>{
    const section=await view.open(3);
    section?.querySelector('[data-open-evaluation]')?.click();
+   const student=section?.querySelector('[data-final-student]');
+   if(student&&Array.from(student.options).some(option=>option.value===id)){
+    student.value=id;
+    student.dispatchEvent(new Event('change'));
+   }
    const item=Array.from(section?.querySelectorAll('[data-final-alumno]')||[]).find(entry=>entry.dataset.finalAlumno===id);
    if(item){item.open=true;item.querySelector('summary')?.focus();}
   }})],
