@@ -108,7 +108,7 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
   }
   registerButton.onclick=()=>showPracticeSection(false);
   instructionButton.onclick=()=>showPracticeSection(true);
-  showPracticeSection(false);
+  showPracticeSection(true);
  }
  let studentFilter=null, rosterKey='';
  const roster=document.createElement('select');
