@@ -1,9 +1,9 @@
-import {mountPanelInstructor} from './aula-real/panel-instructor-v1.mjs';
-import {mountEvaluacionFinal} from './aula-real/panel-evaluacion-final-v2.mjs?v=20261211-por-alumno';
+import {mountPanelInstructor} from './aula-real/panel-instructor-v1.mjs?v=20261212-avance';
+import {mountEvaluacionFinal} from './aula-real/panel-evaluacion-final-v2.mjs?v=20261212-avance';
 import {mountInvitaciones} from './aula-real/panel-invitaciones.mjs';
 import {mountIndicaciones} from './aula-real/panel-indicaciones.mjs';
 import {mountConstancias} from './aula-real/panel-constancias-v5.mjs';
-import {mountLecciones} from './aula-real/panel-lecciones-v3.mjs?v=20261211-instructor';
+import {mountLecciones} from './aula-real/panel-lecciones-v3.mjs?v=20261212-avance';
 import {mountDiario} from './aula-real/panel-diario-v2.mjs?v=20261211-instructor';
 import {createPasswordActions} from './aula-real/aula-password.mjs';
 import {mountMateriales} from './aula-real/panel-materiales.mjs?v=20261211-instructor';
@@ -87,7 +87,11 @@ if(c.rol==='instructor'&&!c.direccion_general){
    child=>mountLecciones(child,api,c,{guide:true}),
    child=>mountMateriales(child,api,c),
    child=>mountIndicaciones(child,api,c))],
-  ['Evaluación de conocimientos',child=>mountEvaluacionFinal(child,api,c,{mode:'teoria'})],
+  ['Evaluación de conocimientos',child=>mountEvaluacionFinal(child,api,c,{mode:'teoria',onPractice:async id=>{
+   const section=await view.open(3);
+   const item=Array.from(section?.querySelectorAll('[data-final-alumno]')||[]).find(entry=>entry.dataset.finalAlumno===id);
+   if(item){item.open=true;item.querySelector('summary')?.focus();}
+  }})],
   ['Evaluación práctica del módulo',combine(
    child=>mountEvaluacionFinal(child,api,c,{mode:'practica'}),
    child=>mountCierre(child,api,{readOnly:true}),
