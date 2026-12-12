@@ -28,7 +28,7 @@ export async function mountPanelInstructor(host, panels) {
    button.style.outline=i===index?'2px solid #b8872f':'';
    section.hidden=i!==index;
   });
-  if(mounted.has(index))return;
+  if(mounted.has(index))return sections[index].section;
   mounted.set(index,null);
   const {section,mount}=sections[index];
   try{
@@ -38,7 +38,8 @@ export async function mountPanelInstructor(host, panels) {
   }catch(error){
    if(live){section.textContent=error.message;mounted.delete(index);}
   }
+  return section;
  }
  await open(0);
- return {destroy(){live=false;for(const c of mounted.values())c?.destroy();host.replaceChildren();}};
+ return {open,destroy(){live=false;for(const c of mounted.values())c?.destroy();host.replaceChildren();}};
 }
