@@ -6,7 +6,7 @@ const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({
  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
 }[char]));
 
-export async function mountEvaluacionFinal(host, supabase, context, {mode='practica'}={}) {
+export async function mountEvaluacionFinal(host, supabase, context, {mode='practica',onPractice}={}) {
  if(!context.habilitado || !['alumno','instructor'].includes(context.rol) && !context.direccion_general) {
   host.hidden=true;
   return {destroy(){}};
@@ -63,7 +63,7 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
   ).join('')+'</select></label><p>'+escapeHtml(info)+'</p>'+
   (e?.teoria?'<p>Calificación de conocimientos: '+formatScore(e.teoria)+'.</p>':'')+
   (e?.observacion?'<p><strong>Comentarios del instructor</strong> '+escapeHtml(e.observacion)+'</p>':'')+
-  (choice.aprobado&&choice.modulo<8?'<button type="button" data-final-reload>Actualizar acceso a las lecciones</button>':'')+
+
   (!choice.aprobado&&e?.estado!=='pendiente'&&Array.isArray(choice.preguntas)?
    '<form data-final-submit><div data-theory-questions><p>Cargando preguntas de opción múltiple…</p></div>'+choice.preguntas.map((q,i)=>
     '<label>'+escapeHtml(q)+'<textarea name="r'+i+'" rows="3" minlength="3" maxlength="2000" required></textarea></label>'
@@ -86,7 +86,7 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
   const count=deliveries.length;
   const description=mode==='teoria'?'<p>Consulta el puntaje que calcula el Aula al recibir la evaluación final de cada módulo.</p>':'';
   body.innerHTML=description+(count?'<p>'+count+(count===100?' (primeras 100)':'')+' entregas pendientes de revisar.</p>':'')+
-   deliveries.map(d=>'<details class="resource-card" data-final-entry="'+escapeHtml(d.id)+'"><summary>'+
+   deliveries.map(d=>'<details class="resource-card" data-final-entry="'+escapeHtml(d.id)+'" data-final-alumno="'+escapeHtml(d.alumno_id)+'"><summary>'+
     escapeHtml(d.nombre)+' · Módulo '+d.modulo+'</summary>'+
     (d.teoria?'<p><strong>Calificación automática</strong> '+formatScore(d.teoria)+'.</p>':'<p>Entrega anterior sin calificación automática.</p>')+
     d.preguntas.map((q,i)=>'<p><strong>'+escapeHtml(q)+'</strong></p><p style="white-space:pre-wrap">'+escapeHtml(d.respuestas[i])+'</p>').join('')+
@@ -107,7 +107,8 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
   body.innerHTML='<h3>'+escapeHtml(student.nombre||student.correo)+'</h3><table><caption>Última evaluación de conocimientos por módulo</caption>'+
    '<thead><tr><th scope="col">Módulo</th><th scope="col">Calificación automática</th><th scope="col">Estado de la entrega</th></tr></thead><tbody>'+
    grades.modulos.map(m=>'<tr><th scope="row">Módulo '+m.modulo+'</th><td>'+
-    (m.teoria?formatScore(m.teoria):'—')+'</td><td>'+escapeHtml(statuses[m.estado]||'Sin entrega en línea')+'</td></tr>').join('')+'</tbody></table>';
+    (m.teoria?formatScore(m.teoria):'—')+'</td><td>'+escapeHtml(statuses[m.estado]||'Sin entrega en línea')+'</td></tr>').join('')+'</tbody></table>'+
+   (onPractice&&grades.modulos.some(m=>m.estado==='pendiente')?'<button type="button" data-go-practice>Ir a evaluación práctica</button>':'');
  }
  async function load(passive=false) {
   if(!live||busy)return;
@@ -146,7 +147,7 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
    if(!staff){
     const accessible=data.unidades.filter(x=>x.disponible).length;
     if(initialAccess!==undefined&&accessible>initialAccess){
-     message('Tu instructor aprobó la evaluación. Ya tienes acceso a la siguiente unidad. Actualiza las lecciones desde el módulo aprobado.');
+     message('Tu instructor aprobó la evaluación. Ya puedes seleccionar la siguiente unidad en Lecciones.');
      notifyModuleChange(supabase,context.id);
     }
     initialAccess=accessible;
@@ -178,7 +179,7 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
   }
  });
  body.addEventListener('click',event=>{
-  if(event.target.closest('[data-final-reload]'))location.reload();
+  if(event.target.closest('[data-go-practice]'))onPractice?.(studentFilter);
  });
  body.addEventListener('submit',async event=>{
   const form=event.target;
@@ -224,6 +225,9 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
  });
  refresh.onclick=()=>load();
  await load();
- const timer=setInterval(()=>load(true),30000);
- return {destroy(){live=false;clearInterval(timer);host.replaceChildren();}};
+ const refreshWhenVisible=()=>{if(!document.hidden)load(true);};
+ document.addEventListener('visibilitychange',refreshWhenVisible);
+ window.addEventListener('focus',refreshWhenVisible);
+ const timer=setInterval(()=>load(true),staff?30000:10000);
+ return {destroy(){live=false;clearInterval(timer);document.removeEventListener('visibilitychange',refreshWhenVisible);window.removeEventListener('focus',refreshWhenVisible);host.replaceChildren();}};
 }
