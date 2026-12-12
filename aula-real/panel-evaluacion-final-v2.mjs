@@ -67,6 +67,7 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
  const refresh=host.querySelector('[data-final-refresh]');
  const body=host.querySelector('[data-final-body]');
  const gradeView=staff&&mode==='teoria';
+ const practiceView=staff&&mode==='practica';
  if(staff&&mode==='practica'){
   const choices=document.createElement('nav');
   choices.setAttribute('aria-label','Apartados de evaluación práctica');
@@ -112,13 +113,15 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
  }
  let studentFilter=null, rosterKey='';
  const roster=document.createElement('select');
- if(gradeView){
+ if(staff){
+  roster.dataset.finalStudent='';
   const label=document.createElement('label');
   label.textContent='Alumno';
   label.append(roster);
-  refresh.before(label);
+  status.before(label);
   roster.onchange=()=>{
    studentFilter=roster.value||null;
+   if(practiceView&&snapshot){showStaffDeliveries(snapshot);return;}
    last='';
    body.replaceChildren();
    message('Consultando calificaciones…');
@@ -202,15 +205,22 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
     (m.teoria?formatScore(m.teoria):'—')+'</td><td>'+escapeHtml(statuses[m.estado]||'Sin entrega en línea')+'</td></tr>').join('')+'</tbody></table>'+
    (onPractice&&grades.modulos.some(m=>m.estado==='pendiente')?'<button type="button" data-go-practice>Ir a evaluación práctica</button>':'');
  }
+ function showStaffDeliveries(data){
+  const deliveries=practiceView&&studentFilter?data.entregas.filter(entry=>entry.alumno_id===studentFilter):data.entregas;
+  renderStaff(deliveries,data.historial);
+  message(deliveries.length?'Hay entregas para revisar.':gradeView
+   ?'Cuando un alumno entregue su evaluación final, aquí aparecerán sus aciertos y su porcentaje.'
+   :studentFilter?'Este alumno no tiene entregas de conocimientos pendientes de evaluación práctica.':'Selecciona un alumno para consultar sus entregas pendientes.');
+ }
  async function load(passive=false) {
   if(!live||busy)return;
   if(passive&&(document.hidden||body.querySelector('details[open], form[data-final-submit] textarea:focus')||
     body.querySelector('form[data-final-submit] textarea')&&Array.from(body.querySelectorAll('textarea')).some(x=>x.value)))return;
-  busy=true;refresh.disabled=true;if(gradeView)roster.disabled=true;
+  busy=true;refresh.disabled=true;if(staff)roster.disabled=true;
   try{
    const [data,grades]=await Promise.all([
     gradeView&&studentFilter?null:rpc('aula_final_unidad_panel_docente'),
-    gradeView?rpc('aula_calificaciones_por_alumno',{p_alumno:studentFilter}):null
+    staff?rpc('aula_calificaciones_por_alumno',{p_alumno:gradeView?studentFilter:null}):null
    ]);
    if(!live)return;
    if(grades){
@@ -226,7 +236,7 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
      body.replaceChildren();
      return;
     }
-    if(studentFilter){
+    if(gradeView&&studentFilter){
      const serialized=JSON.stringify(grades.modulos);
      if(serialized!==last){
       renderStudentGrades(grades);
@@ -248,12 +258,11 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
    if(serialized!==last){
     snapshot=data;last=serialized;
     if(staff){
-     renderStaff(data.entregas,data.historial);
-     message(data.entregas.length?'Hay entregas para revisar.':mode==='teoria'?'Cuando un alumno entregue su evaluación final, aquí aparecerán sus aciertos y su porcentaje.':'El formulario aparecerá aquí cuando un alumno entregue su evaluación de conocimientos del módulo.');
+     showStaffDeliveries(data);
     }else renderStudent(data.unidades);
    }
   }catch(error){message(error.message)}
-  finally{busy=false;if(live){refresh.disabled=false;if(gradeView)roster.disabled=false;}}
+  finally{busy=false;if(live){refresh.disabled=false;if(staff)roster.disabled=false;}}
  }
 
  body.addEventListener('change',event=>{
