@@ -45,7 +45,7 @@ const observationGuides=[
 ];
 const renderObservationGuide=index=>{
  const [practice,observe,record]=observationGuides[index];
- return '<h4>Guía de observación</h4><p><strong>'+escapeHtml(practice)+'</strong></p>'+
+ return '<h4>Guía de observación del módulo completo</h4><p>Práctica integradora · <strong>'+escapeHtml(practice.replace(/^S\d+ · /,''))+'</strong></p>'+
   '<p><strong>Qué observar</strong> '+escapeHtml(observe)+'</p>'+
   '<p><strong>Qué registrar</strong> '+escapeHtml(record)+'</p>';
 };
@@ -71,12 +71,12 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
   const guide=document.createElement('section');
   guide.setAttribute('aria-label','Instrumentos de evaluación práctica');
   guide.innerHTML='<h3>Guía de observación y lista de cotejo</h3>'+
-   '<label>Módulo<select>'+checklist.map((_,i)=>'<option value="'+i+'">Módulo '+(i+1)+'</option>').join('')+'</select></label>'+
+   '<label>Elige el módulo para consultar su guía y lista de cotejo<select>'+checklist.map((_,i)=>'<option value="'+i+'">Módulo '+(i+1)+'</option>').join('')+'</select></label>'+
    '<div data-observation-guide></div>'+
    '<h4>Criterios de la lista de cotejo</h4><ol></ol>'+
    '<h4>Cómo marcar cada criterio</h4><dl>'+practiceLevels.map(([,label,description])=>'<dt>'+label+'</dt><dd>'+description+'</dd>').join('')+'</dl>'+
-   '<p>Para aprobar el módulo, los tres criterios deben quedar como Logrado. Cuando el alumno entregue su evaluación de conocimientos, abre su ficha en Entregas para evaluar y registra ahí el resultado.</p>'+
-   '<h3>Entregas para evaluar</h3>';
+   '<p>Esta guía es de consulta. Para registrar una evaluación del módulo completo, abre la ficha del alumno en la sección siguiente. Para aprobar, marca los tres criterios como Logrado en su ficha.</p>'+
+   '<h3>Registrar evaluación de un módulo completo</h3>';
   const moduleSelect=guide.querySelector('select');
   const criteriaList=guide.querySelector('ol');
   const observation=guide.querySelector('[data-observation-guide]');
@@ -228,7 +228,7 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
     snapshot=data;last=serialized;
     if(staff){
      renderStaff(data.entregas,data.historial);
-     message(data.entregas.length?'Hay entregas para revisar.':mode==='teoria'?'Cuando un alumno entregue su evaluación final, aquí aparecerán sus aciertos y su porcentaje.':'Todavía no hay entregas pendientes.');
+     message(data.entregas.length?'Hay entregas para revisar.':mode==='teoria'?'Cuando un alumno entregue su evaluación final, aquí aparecerán sus aciertos y su porcentaje.':'El formulario aparecerá aquí cuando un alumno entregue su evaluación de conocimientos del módulo.');
     }else renderStudent(data.unidades);
    }
   }catch(error){message(error.message)}
