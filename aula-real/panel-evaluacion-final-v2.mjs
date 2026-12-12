@@ -68,6 +68,17 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
  const body=host.querySelector('[data-final-body]');
  const gradeView=staff&&mode==='teoria';
  if(staff&&mode==='practica'){
+  const choices=document.createElement('nav');
+  choices.setAttribute('aria-label','Apartados de evaluación práctica');
+  choices.style.cssText='display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0';
+  choices.innerHTML='<button type="button" data-open-evaluation>Registrar evaluación</button>'+
+   '<button type="button" data-open-instructions>Instrucciones del instructor</button>';
+  const registration=document.createElement('section');
+  registration.setAttribute('aria-label','Registrar evaluación de un módulo completo');
+  const title=document.createElement('h3');
+  title.textContent='Registrar evaluación de un módulo completo';
+  status.before(choices,registration);
+  registration.append(title,status,refresh,body);
   const guide=document.createElement('section');
   guide.setAttribute('aria-label','Instrumentos de evaluación práctica');
   guide.innerHTML='<h3>Guía de observación y lista de cotejo</h3>'+
@@ -75,8 +86,7 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
    '<div data-observation-guide></div>'+
    '<h4>Criterios de la lista de cotejo</h4><ol></ol>'+
    '<h4>Cómo marcar cada criterio</h4><dl>'+practiceLevels.map(([,label,description])=>'<dt>'+label+'</dt><dd>'+description+'</dd>').join('')+'</dl>'+
-   '<p>Esta guía es de consulta. Para registrar una evaluación del módulo completo, abre la ficha del alumno en la sección siguiente. Para aprobar, marca los tres criterios como Logrado en su ficha.</p>'+
-   '<h3>Registrar evaluación de un módulo completo</h3>';
+   '<p>Para aprobar el módulo completo, marca los tres criterios como Logrado en la ficha del alumno, en Registrar evaluación.</p>';
   const moduleSelect=guide.querySelector('select');
   const criteriaList=guide.querySelector('ol');
   const observation=guide.querySelector('[data-observation-guide]');
@@ -87,7 +97,18 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
   }
   moduleSelect.onchange=showCriteria;
   showCriteria();
-  status.before(guide);
+  registration.after(guide);
+  const registerButton=choices.querySelector('[data-open-evaluation]');
+  const instructionButton=choices.querySelector('[data-open-instructions]');
+  function showPracticeSection(showInstructions){
+   guide.hidden=!showInstructions;
+   registration.hidden=showInstructions;
+   registerButton.setAttribute('aria-pressed',String(!showInstructions));
+   instructionButton.setAttribute('aria-pressed',String(showInstructions));
+  }
+  registerButton.onclick=()=>showPracticeSection(false);
+  instructionButton.onclick=()=>showPracticeSection(true);
+  showPracticeSection(false);
  }
  let studentFilter=null, rosterKey='';
  const roster=document.createElement('select');
