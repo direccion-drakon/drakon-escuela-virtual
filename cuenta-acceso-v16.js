@@ -7,7 +7,7 @@ import {mountLecciones} from './aula-real/panel-lecciones-v3.mjs?v=20261212-avan
 import {mountDiario} from './aula-real/panel-diario-v2.mjs?v=20261212-cierre-modulo';
 import {createPasswordActions} from './aula-real/aula-password.mjs';
 import {mountMateriales} from './aula-real/panel-materiales.mjs?v=20261211-instructor';
-import {mountCierre} from './aula-real/panel-cierre-v2.mjs?v=20261211-instructor';
+import {mountCierre} from './aula-real/panel-cierre-v2.mjs?v=20261212-recuadro-historial';
 import {config} from './aula-real/config.mjs';
 import {mountSeguimiento} from './aula-real/panel-seguimiento-v2.mjs?v=20261212-cierre-modulo';
 import {mountTrabajos} from './aula-real/panel-trabajos-v1.mjs';
