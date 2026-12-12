@@ -1,5 +1,5 @@
 import {mountPanelInstructor} from './aula-real/panel-instructor-v1.mjs?v=20261212-avance';
-import {mountEvaluacionFinal} from './aula-real/panel-evaluacion-final-v2.mjs?v=20261212-cierre-modulo';
+import {mountEvaluacionFinal} from './aula-real/panel-evaluacion-final-v2.mjs?v=20261212-guias';
 import {mountInvitaciones} from './aula-real/panel-invitaciones.mjs';
 import {mountIndicaciones} from './aula-real/panel-indicaciones.mjs';
 import {mountConstancias} from './aula-real/panel-constancias-v5.mjs';
