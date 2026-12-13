@@ -1,6 +1,6 @@
 import { leerCsv, leerExcel, validarLista } from './batalla-lista.mjs';
 import { crearZip } from './batalla-zip.mjs';
-import { descargarArchivo, generarConstancia } from './descargar-batalla.mjs';
+import { descargarArchivo, generarConstancia } from './descargar-batalla.mjs?v=lote';
 
 export function activarLote(cliente, fondo, crearQr) {
   const panel = document.getElementById('lote');
