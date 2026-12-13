@@ -12,6 +12,7 @@
   label{display:block;margin:.8rem 0}
   input{display:block;box-sizing:border-box;width:100%;padding:.55rem;font:inherit}
   button{padding:.65rem;font:inherit;cursor:pointer}
+  input[type=checkbox]{display:inline;width:auto;margin-right:.4rem}
   #constancia{position:relative;margin:1.25rem 0;container-type:inline-size}
   #fondo{display:block;width:100%}
   #constancia span,#codigoQr{position:absolute}
@@ -42,8 +43,10 @@
     <form id="emitir" autocomplete="off">
       <label>Nombre completo <input id="nombre" required maxlength="90"></label>
       <label>CURP <input id="curp" required minlength="18" maxlength="18" pattern="[A-Za-z0-9]{18}" spellcheck="false"></label>
+      <label><input id="prueba" type="checkbox"> Emisión de prueba sin validez</label>
       <button id="registrar">Registrar folio y generar constancia</button>
     </form>
+    <button id="descargar" type="button" hidden>Descargar PDF</button>
     <button id="imprimir" type="button" hidden>Imprimir o guardar PDF</button>
     <button id="otra" type="button" hidden>Nueva constancia</button>
     <p id="estadoEmision" role="status"></p>
@@ -61,6 +64,7 @@
 <script src="vendor/qrcode-generator-1.4.4.js"></script>
 <script type="module">
 import { config } from './aula-real/config.mjs';
+import { descargarConstancia } from './aula-real/descargar-batalla.mjs';
 
 const element = id => document.getElementById(id);
 const estado = element('estado');
@@ -69,6 +73,7 @@ const patronFolio = /^BB-2026-[0-9A-F]{32}$/;
 const cliente = window.supabase.createClient(config.url, config.publishableKey);
 const formulario = element('emitir');
 let solicitud;
+let datosEmitidos;
 
 async function verificar(entrada) {
   const valor = entrada.trim().toUpperCase();
@@ -79,7 +84,7 @@ async function verificar(entrada) {
   }
   const { data, error } = await cliente.rpc('batalla_verificar_constancia', { p_folio: valor });
   estado.textContent = error ? 'La consulta presentó un error. Intenta de nuevo.'
-    : data ? `Folio verificado: ${data.folio}. Batalla de Barbería, categoría Mid Fade. Fecha de emisión: ${data.fecha}.`
+    : data ? `Folio verificado: ${data.folio}. ${data.prueba ? 'Constancia de prueba sin validez. ' : ''}Batalla de Barbería, categoría Mid Fade. Fecha de emisión: ${data.fecha}.`
     : 'Folio no encontrado.';
 }
 
@@ -109,7 +114,8 @@ formulario.addEventListener('submit', async event => {
   mensaje.textContent = 'Registrando folio…';
   try {
     solicitud ??= crypto.randomUUID();
-    const { data, error } = await cliente.rpc('batalla_emitir_constancia', { p_solicitud: solicitud });
+    const prueba = element('prueba').checked;
+    const { data, error } = await cliente.rpc('batalla_emitir_constancia', { p_solicitud: solicitud, p_prueba: prueba });
     if (error || !patronFolio.test(data ?? '')) throw new Error('Emisión no disponible');
     const url = new URL('constancias-batalla.html', location.href);
     url.searchParams.set('folio', data);
@@ -117,13 +123,16 @@ formulario.addEventListener('submit', async event => {
     qr.addData(url.href);
     qr.make();
 
-    element('nombreImpreso').textContent = nombre;
-    element('nombreImpreso').style.fontSize = `${Math.min(2.8, 115 / nombre.length)}cqw`;
+    const nombreImpreso = prueba ? nombre + ' · PRUEBA SIN VALIDEZ' : nombre;
+    element('nombreImpreso').textContent = nombreImpreso;
+    element('nombreImpreso').style.fontSize = `${Math.min(2.8, 115 / nombreImpreso.length)}cqw`;
     element('curpImpresa').textContent = curp;
     element('folioImpreso').textContent = data;
     element('codigoQr').src = qr.createDataURL(4, 16);
     await element('codigoQr').decode();
+    datosEmitidos = { fondo: element('fondo'), qr: element('codigoQr'), nombre: nombreImpreso, curp, folio: data };
     formulario.reset();
+    element('descargar').hidden = false;
     formulario.hidden = true;
     element('constancia').hidden = false;
     element('imprimir').hidden = false;
@@ -136,10 +145,22 @@ formulario.addEventListener('submit', async event => {
   }
 });
 
+element('descargar').addEventListener('click', async () => {
+  const boton = element('descargar');
+  boton.disabled = true;
+  try {
+    await descargarConstancia(datosEmitidos);
+  } catch {
+    element('estadoEmision').textContent = 'No se pudo descargar el PDF. Intenta de nuevo.';
+  } finally {
+    boton.disabled = false;
+  }
+});
 element('imprimir').addEventListener('click', () => window.print());
 element('otra').addEventListener('click', () => {
   solicitud = undefined;
-  for (const id of ['constancia', 'imprimir', 'otra']) element(id).hidden = true;
+  datosEmitidos = undefined;
+  for (const id of ['constancia', 'descargar', 'imprimir', 'otra']) element(id).hidden = true;
   for (const id of ['nombreImpreso', 'curpImpresa', 'folioImpreso', 'estadoEmision']) element(id).textContent = '';
   element('codigoQr').removeAttribute('src');
   formulario.hidden = false;
