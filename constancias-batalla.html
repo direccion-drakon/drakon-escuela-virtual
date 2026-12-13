@@ -10,7 +10,7 @@
   a{color:#664819}
   form{max-width:36rem}
   label{display:block;margin:.8rem 0}
-  input{display:block;box-sizing:border-box;width:100%;padding:.55rem;font:inherit}
+  input,select{display:block;box-sizing:border-box;width:100%;padding:.55rem;font:inherit}
   button{padding:.65rem;font:inherit;cursor:pointer}
   input[type=checkbox]{display:inline;width:auto;margin-right:.4rem}
   #constancia{position:relative;margin:1.25rem 0;container-type:inline-size}
@@ -18,6 +18,8 @@
   #constancia span,#codigoQr{position:absolute}
   #nombreImpreso{left:12.1%;top:45%;width:75.8%;height:5%;display:grid;place-items:center;text-align:center;font:bold 2.8cqw/1 Georgia,serif;white-space:nowrap}
   #curpImpresa{left:40.9%;top:53.25%;font:bold 1.45cqw/1 system-ui,sans-serif}
+  #constancia[data-reconocimiento] #nombreImpreso{top:50.2%}
+  #constancia[data-reconocimiento] #curpImpresa{top:57.6%}
   #folioImpreso{left:10.1%;top:92.35%;font:bold 1.03cqw/1 system-ui,sans-serif}
   #codigoQr{left:83.5%;top:69.6%;width:9.8%;height:auto}
   @page{size:letter landscape;margin:0}
@@ -41,6 +43,14 @@
   </section>
   <section id="emision" hidden>
     <form id="emitir" autocomplete="off">
+      <label>Documento
+        <select id="lugar">
+          <option value="0">Constancia de participación</option>
+          <option value="1">Reconocimiento de primer lugar</option>
+          <option value="2">Reconocimiento de segundo lugar</option>
+          <option value="3">Reconocimiento de tercer lugar</option>
+        </select>
+      </label>
       <label>Nombre completo <input id="nombre" required maxlength="90"></label>
       <label>CURP <input id="curp" required minlength="18" maxlength="18" pattern="[A-Za-z0-9]{18}" spellcheck="false"></label>
       <label><input id="prueba" type="checkbox"> Emisión de prueba sin validez</label>
@@ -71,7 +81,7 @@
 <script src="vendor/qrcode-generator-1.4.4.js"></script>
 <script type="module">
 import { config } from './aula-real/config.mjs';
-import { descargarConstancia } from './aula-real/descargar-batalla.mjs?v=lote';
+import { descargarConstancia } from './aula-real/descargar-batalla.mjs?v=reconocimientos';
 
 const element = id => document.getElementById(id);
 const estado = element('estado');
@@ -79,6 +89,9 @@ const folio = new URLSearchParams(location.search).get('folio');
 const patronFolio = /^BB-2026-[0-9A-F]{32}$/;
 const cliente = window.supabase.createClient(config.url, config.publishableKey);
 const formulario = element('emitir');
+const lugares = ['', 'Primer lugar', 'Segundo lugar', 'Tercer lugar'];
+const fondoParticipacion = element('fondo').cloneNode();
+fondoParticipacion.removeAttribute('id');
 let solicitud;
 let datosEmitidos;
 
@@ -92,9 +105,10 @@ async function verificar(entrada) {
   const { data, error } = await cliente.rpc('batalla_verificar_constancia', { p_folio: valor });
   estado.textContent = error ? 'La consulta presentó un error. Intenta de nuevo.'
     : data ? [
-      data.prueba ? 'Constancia de prueba sin validez.' : 'Constancia de participación válida, emitida por Grupo Drakon Shop Barber S.A.S.',
+      data.prueba ? (data.lugar ? 'Reconocimiento de prueba sin validez.' : 'Constancia de prueba sin validez.') : data.lugar ? 'Reconocimiento válido, emitido por Grupo Drakon Shop Barber S.A.S.' : 'Constancia de participación válida, emitida por Grupo Drakon Shop Barber S.A.S.',
       `Folio verificado: ${data.folio}.`,
       data.nombre ? `Participante: ${data.nombre}.` : '',
+      data.lugar ? `Lugar obtenido: ${lugares[data.lugar]}.` : '',
       'Batalla de Barbería, categoría Mid Fade.',
       `Fecha de emisión: ${data.fecha}.`
     ].filter(Boolean).join(' ')
@@ -126,7 +140,7 @@ async function abrir() {
     element('emision').hidden = false;
     try {
       const { activarLote } = await import('./aula-real/batalla-lote.mjs?v=lote');
-      activarLote(cliente, element('fondo'), crearQr);
+      activarLote(cliente, fondoParticipacion, crearQr);
     } catch {
       element('lote').querySelector('[role=status]').textContent = 'No se pudo cargar la emisión por lote. Recarga la página.';
     }
@@ -145,7 +159,19 @@ formulario.addEventListener('submit', async event => {
   try {
     solicitud ??= crypto.randomUUID();
     const prueba = element('prueba').checked;
-    const { data, error } = await cliente.rpc('batalla_emitir_constancia', { p_solicitud: solicitud, p_prueba: prueba, p_nombre: nombre });
+    const lugar = Number(element('lugar').value);
+    const fondo = element('fondo');
+    if (lugar) {
+      const { fondos } = await import('./aula-real/batalla-reconocimientos-fondos.mjs');
+      fondo.src = fondos[lugar];
+      await fondo.decode();
+    } else {
+      fondo.src = fondoParticipacion.src;
+    }
+    const parametros = { p_solicitud: solicitud, p_prueba: prueba, p_nombre: nombre };
+    const { data, error } = lugar
+      ? await cliente.rpc('batalla_emitir_reconocimiento', {...parametros, p_lugar: lugar})
+      : await cliente.rpc('batalla_emitir_constancia', parametros);
     if (error || !patronFolio.test(data ?? '')) throw new Error('Emisión no disponible');
 
 
@@ -156,7 +182,10 @@ formulario.addEventListener('submit', async event => {
     element('folioImpreso').textContent = data;
     element('codigoQr').src = crearQr(data);
     await element('codigoQr').decode();
-    datosEmitidos = { fondo: element('fondo'), qr: element('codigoQr'), nombre: nombreImpreso, curp, folio: data };
+    element('constancia').toggleAttribute('data-reconocimiento', Boolean(lugar));
+    fondo.alt = lugar ? `Reconocimiento de ${lugares[lugar].toLowerCase()}. Batalla de Barbería, categoría Mid Fade.`
+      : fondoParticipacion.alt;
+    datosEmitidos = { fondo, qr: element('codigoQr'), nombre: nombreImpreso, curp, folio: data, lugar };
     formulario.reset();
     element('descargar').hidden = false;
     formulario.hidden = true;
