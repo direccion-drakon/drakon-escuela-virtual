@@ -33,7 +33,7 @@ export function crearPdf(jpeg, ancho, alto) {
   return new Blob(partes, { type: 'application/pdf' });
 }
 
-export async function generarConstancia({ fondo, qr, nombre, curp, folio }) {
+export async function generarConstancia({ fondo, qr, nombre, curp, folio, lugar = 0 }) {
   await Promise.all([fondo.decode(), qr.decode()]);
   const lienzo = document.createElement('canvas');
   lienzo.width = 2376;
@@ -44,10 +44,10 @@ export async function generarConstancia({ fondo, qr, nombre, curp, folio }) {
   dibujo.fillStyle = '#171615';
   dibujo.textAlign = 'center';
   dibujo.font = 'bold 23px Georgia, serif';
-  dibujo.fillText(nombre, 396, 294, 590);
+  dibujo.fillText(nombre, 396, lugar ? 325 : 294, 590);
   dibujo.textAlign = 'left';
   dibujo.font = 'bold 11px Arial, sans-serif';
-  dibujo.fillText(curp, 324, 334, 160);
+  dibujo.fillText(curp, 324, lugar ? 359 : 334, 160);
   dibujo.font = 'bold 8px Arial, sans-serif';
   dibujo.fillText(folio, 81, 573, 164);
   dibujo.imageSmoothingEnabled = false;
@@ -67,5 +67,6 @@ export function descargarArchivo(archivo, nombre) {
 }
 
 export async function descargarConstancia(datos) {
-  descargarArchivo(await generarConstancia(datos), `DRAKON-Constancia-${datos.folio}.pdf`);
+  const tipo = datos.lugar ? `Reconocimiento-Lugar-${datos.lugar}` : 'Constancia';
+  descargarArchivo(await generarConstancia(datos), `DRAKON-${tipo}-${datos.folio}.pdf`);
 }
