@@ -33,7 +33,7 @@ export function crearPdf(jpeg, ancho, alto) {
   return new Blob(partes, { type: 'application/pdf' });
 }
 
-export async function generarConstancia({ fondo, qr, nombre, curp, folio, lugar = 0 }) {
+export async function generarConstancia({ fondo, qr, nombre, curp, folio, lugar = 0, instructor = '' }) {
   await Promise.all([fondo.decode(), qr.decode()]);
   const lienzo = document.createElement('canvas');
   lienzo.width = 2376;
@@ -45,6 +45,10 @@ export async function generarConstancia({ fondo, qr, nombre, curp, folio, lugar 
   dibujo.textAlign = 'center';
   dibujo.font = 'bold 23px Georgia, serif';
   dibujo.fillText(nombre, 396, lugar ? 325 : 294, 590);
+  if (instructor) {
+    dibujo.font = 'bold 13px Georgia, serif';
+    dibujo.fillText(instructor, 558, 507, 198);
+  }
   dibujo.textAlign = 'left';
   dibujo.font = 'bold 11px Arial, sans-serif';
   dibujo.fillText(curp, 324, lugar ? 359 : 334, 160);
