@@ -72,7 +72,6 @@
 <script type="module">
 import { config } from './aula-real/config.mjs';
 import { descargarConstancia } from './aula-real/descargar-batalla.mjs?v=lote';
-import { activarLote } from './aula-real/batalla-lote.mjs';
 
 const element = id => document.getElementById(id);
 const estado = element('estado');
@@ -124,8 +123,13 @@ async function abrir() {
     return;
   }
   if (data) {
-    activarLote(cliente, element('fondo'), crearQr);
     element('emision').hidden = false;
+    try {
+      const { activarLote } = await import('./aula-real/batalla-lote.mjs?v=lote');
+      activarLote(cliente, element('fondo'), crearQr);
+    } catch {
+      element('lote').querySelector('[role=status]').textContent = 'No se pudo cargar la emisión por lote. Recarga la página.';
+    }
   }
 }
 
