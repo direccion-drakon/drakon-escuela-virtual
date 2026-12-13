@@ -50,6 +50,13 @@
     <button id="imprimir" type="button" hidden>Imprimir o guardar PDF</button>
     <button id="otra" type="button" hidden>Nueva constancia</button>
     <p id="estadoEmision" role="status"></p>
+    <details id="lote">
+      <summary>Emitir constancias por lote</summary>
+      <p>Usa un Excel (.xlsx) o CSV UTF-8 con las columnas Nombre completo y CURP en la primera fila. En Excel se lee la primera hoja. Puedes emitir hasta 100 constancias por archivo.</p>
+      <label>Lista de participantes <input type="file" accept=".xlsx,.csv"></label>
+      <button type="button" disabled>Emitir y descargar ZIP</button>
+      <p role="status"></p>
+    </details>
   </section>
   <p id="estado" role="status"></p>
   <div id="constancia" hidden>
@@ -64,7 +71,8 @@
 <script src="vendor/qrcode-generator-1.4.4.js"></script>
 <script type="module">
 import { config } from './aula-real/config.mjs';
-import { descargarConstancia } from './aula-real/descargar-batalla.mjs';
+import { descargarConstancia } from './aula-real/descargar-batalla.mjs?v=lote';
+import { activarLote } from './aula-real/batalla-lote.mjs';
 
 const element = id => document.getElementById(id);
 const estado = element('estado');
@@ -94,6 +102,15 @@ async function verificar(entrada) {
     : 'Folio no encontrado.';
 }
 
+function crearQr(folio) {
+    const url = new URL('constancias-batalla.html', location.href);
+    url.searchParams.set('folio', folio);
+    const qr = window.qrcode(0, 'M');
+    qr.addData(url.href);
+    qr.make();
+    return qr.createDataURL(4, 16);
+}
+
 async function abrir() {
   if (folio !== null) {
     await verificar(folio);
@@ -106,7 +123,10 @@ async function abrir() {
     estado.textContent = 'No se pudo comprobar el acceso de Dirección General.';
     return;
   }
-  element('emision').hidden = !data;
+  if (data) {
+    activarLote(cliente, element('fondo'), crearQr);
+    element('emision').hidden = false;
+  }
 }
 
 formulario.addEventListener('submit', async event => {
@@ -123,18 +143,14 @@ formulario.addEventListener('submit', async event => {
     const prueba = element('prueba').checked;
     const { data, error } = await cliente.rpc('batalla_emitir_constancia', { p_solicitud: solicitud, p_prueba: prueba, p_nombre: nombre });
     if (error || !patronFolio.test(data ?? '')) throw new Error('Emisión no disponible');
-    const url = new URL('constancias-batalla.html', location.href);
-    url.searchParams.set('folio', data);
-    const qr = window.qrcode(0, 'M');
-    qr.addData(url.href);
-    qr.make();
+
 
     const nombreImpreso = prueba ? nombre + ' · PRUEBA SIN VALIDEZ' : nombre;
     element('nombreImpreso').textContent = nombreImpreso;
     element('nombreImpreso').style.fontSize = `${Math.min(2.8, 115 / nombreImpreso.length)}cqw`;
     element('curpImpresa').textContent = curp;
     element('folioImpreso').textContent = data;
-    element('codigoQr').src = qr.createDataURL(4, 16);
+    element('codigoQr').src = crearQr(data);
     await element('codigoQr').decode();
     datosEmitidos = { fondo: element('fondo'), qr: element('codigoQr'), nombre: nombreImpreso, curp, folio: data };
     formulario.reset();
