@@ -33,7 +33,7 @@ export function crearPdf(jpeg, ancho, alto) {
   return new Blob(partes, { type: 'application/pdf' });
 }
 
-export async function descargarConstancia({ fondo, qr, nombre, curp, folio }) {
+export async function generarConstancia({ fondo, qr, nombre, curp, folio }) {
   await Promise.all([fondo.decode(), qr.decode()]);
   const lienzo = document.createElement('canvas');
   lienzo.width = 2376;
@@ -55,10 +55,17 @@ export async function descargarConstancia({ fondo, qr, nombre, curp, folio }) {
 
   const jpeg = await new Promise(resolve => lienzo.toBlob(resolve, 'image/jpeg', .98));
   if (!jpeg) throw new Error('No se pudo generar la imagen de la constancia');
-  const pdf = crearPdf(new Uint8Array(await jpeg.arrayBuffer()), lienzo.width, lienzo.height);
+  return crearPdf(new Uint8Array(await jpeg.arrayBuffer()), lienzo.width, lienzo.height);
+}
+
+export function descargarArchivo(archivo, nombre) {
   const enlace = document.createElement('a');
-  enlace.href = URL.createObjectURL(pdf);
-  enlace.download = `DRAKON-Constancia-${folio}.pdf`;
+  enlace.href = URL.createObjectURL(archivo);
+  enlace.download = nombre;
   enlace.click();
   setTimeout(() => URL.revokeObjectURL(enlace.href), 30000);
+}
+
+export async function descargarConstancia(datos) {
+  descargarArchivo(await generarConstancia(datos), `DRAKON-Constancia-${datos.folio}.pdf`);
 }
