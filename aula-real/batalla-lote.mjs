@@ -1,16 +1,18 @@
 import { leerCsv, leerExcel, validarLista } from './batalla-lista.mjs';
 import { crearZip } from './batalla-zip.mjs';
-import { descargarArchivo, generarConstancia } from './descargar-batalla.mjs?v=lote';
+import { descargarArchivo, generarConstancia } from './descargar-batalla.mjs?v=instructor';
 
 export function activarLote(cliente, fondo, crearQr) {
   const panel = document.getElementById('lote');
-  const archivo = panel.querySelector('input');
+  const archivo = panel.querySelector('input[type=file]');
+  const campoInstructor = panel.querySelector('#instructorLote');
   const emitir = panel.querySelector('button');
   const estado = panel.querySelector('[role=status]');
   let lista, folios, zip;
 
   archivo.addEventListener('change', async () => {
     lista = folios = zip = undefined;
+    campoInstructor.disabled = false;
     emitir.disabled = true;
     emitir.textContent = 'Emitir y descargar ZIP';
     const seleccionado = archivo.files[0];
@@ -33,7 +35,7 @@ export function activarLote(cliente, fondo, crearQr) {
 
   emitir.addEventListener('click', async () => {
     if (!lista) return;
-    archivo.disabled = emitir.disabled = true;
+    archivo.disabled = emitir.disabled = campoInstructor.disabled = true;
     try {
       if (!folios) {
         estado.textContent = 'Registrando los folios…';
@@ -46,13 +48,14 @@ export function activarLote(cliente, fondo, crearQr) {
         folios = data;
       }
       if (!zip) {
+        const instructor = campoInstructor.value.trim().replace(/\s+/g, ' ');
         const archivos = [];
         for (const [i, {nombre, curp}] of lista.entries()) {
           estado.textContent = `Generando PDF ${i + 1} de ${lista.length}…`;
           const folio = folios[i];
           const qr = new Image();
           qr.src = crearQr(folio);
-          const pdf = await generarConstancia({fondo, qr, nombre, curp, folio});
+          const pdf = await generarConstancia({fondo, qr, nombre, curp, folio, instructor});
           archivos.push({nombre: `DRAKON-Constancia-${folio}.pdf`, pdf});
         }
         zip = await crearZip(archivos);
@@ -66,6 +69,7 @@ export function activarLote(cliente, fondo, crearQr) {
       estado.textContent = folios ? 'Los folios están registrados. Pulsa el botón de nuevo para completar la descarga.' : error.message;
     } finally {
       archivo.disabled = emitir.disabled = false;
+      campoInstructor.disabled = Boolean(zip);
     }
   });
 }
