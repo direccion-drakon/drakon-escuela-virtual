@@ -1,11 +1,87 @@
----
-layout: null
----
 <!doctype html>
 <html lang="es-MX">
-<head><meta charset="utf-8">
-{% include modulos-drakon.html %}
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Verificar constancia · DRAKON</title>
-<style>body{font:1rem/1.6 system-ui,sans-serif;color:#1e1b15;background:#fbf9f4;margin:0}main{max-width:38rem;margin:4rem auto;padding:0 1.25rem}a{color:#5a4212}dt{font-weight:bold}dd{margin:0 0 .65rem}</style></head>
-<body><main><a href="./index.html">DRAKON</a><h1>Verificar constancia</h1><p id="estado" role="status">Consultando folio…</p><dl id="detalle"></dl><p><a href="./constancias-batalla.html">Verificar folio de la Batalla de Barbería</a></p></main><script type="module" src="./aula-real/verificar-constancia-v1.mjs?v={{ site.github.build_revision }}"></script></body>
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#171612">
+  <title>Verificar constancia · DRAKON</title>
+  <style>
+    :root { color-scheme:light; --oro:#a87a26; --tinta:#201e19; --linea:#e9e2d4; }
+    * { box-sizing:border-box }
+    [hidden] { display:none!important }
+    body { margin:0; background:#f4f1e9; color:var(--tinta); font:1rem/1.45 system-ui,sans-serif }
+    main { width:min(100% - 2rem,34rem); margin:clamp(1.25rem,5vh,3.5rem) auto 6rem }
+    article { background:#fff; overflow:hidden; border-radius:14px; box-shadow:0 6px 28px #30250812,0 0 0 1px #a38a592f }
+    header { background:#171612; color:white; text-align:center; border-bottom:3px solid #c7a453 }
+    header a { display:inline-flex; align-items:center; gap:14px; padding:15px 0; text-decoration:none; color:inherit; vertical-align:middle }
+    header a:focus-visible { outline:3px solid #fff }
+    header img { border-radius:50%; width:68px; height:68px }
+    header span { font: bold 1.66rem/1.1 Georgia,serif; letter-spacing:.15em; color:#f1d28d }
+    header small { display:block; margin-top:.46rem; font:600 .66rem/1.25 system-ui,sans-serif; letter-spacing:.18em; color:#fffaf0; text-transform:uppercase }
+    section { padding:1.55rem 2rem 1.65rem; text-align:center }
+    #estado { display:inline-flex; align-items:center; gap:.4rem; margin:0; font-size:.91rem; font-weight:700; background:#f8f1df; color:#735211; border-radius:99px; padding:6px 14px }
+    #estado svg { width:1.15em; height:1.15em; flex-shrink:0; display:none }
+    [data-estado="vigente"] #estado { background:#e6f4eb; color:#165838 }
+    [data-estado="vigente"] #estado svg { display:block }
+    [data-estado="invalida"] #estado { color:#8a281a; background:#fceeea }
+    h1 { margin:.8rem auto .55rem; font: bold clamp(1.7rem,5vw,2.1rem)/1.09 Georgia,'Times New Roman',serif; text-wrap:balance }
+    #mensaje, noscript { margin:0 auto; max-width:27rem; font-size:.95rem; color:#514e48; text-wrap:pretty }
+    dl, dd { margin:0 }
+    #detalle { margin:1.3rem auto 0; text-align:left; overflow-wrap:anywhere }
+    #detalle div { display:flex; flex-wrap:wrap; align-items:baseline; gap:.1rem .65rem; padding:.7rem 0; border-bottom:1px solid var(--linea) }
+    dt { color:#635e53; font-size:.93rem }
+    dd { font-weight:600; flex:auto; text-align:right; font-size:.97rem; max-width:100% }
+    #detalle .principal { display:block; text-align:center; padding:.7rem; background:#fbf8ef; border:1px solid #e0cca0; border-radius:7px; margin-bottom:.35rem }
+    .principal dt { color:#735115; font-size:.7rem; letter-spacing:.13em; font-weight:750; text-transform:uppercase }
+    .principal dd { margin-top:.17rem; text-align:center; font-size:clamp(1rem,4.8vw,1.22rem); font-weight:750; font-variant-numeric:tabular-nums; letter-spacing:.025em }
+    .identidad { flex-direction:column; align-items:flex-start }
+    .identidad dd { text-align:left }
+    #nota { font-size:.83rem; line-height:1.45; margin:1.05rem auto 0; color:#605b50; text-wrap:balance }
+    button { background:#201e19; color:#fff; border:0; border-radius:6px; font:inherit; padding:.72rem 1.3rem; margin:1.25rem 0 0; cursor:pointer }
+    @media(max-width:480px) {
+      main { width:calc(100% - 1.35rem); margin-top:.8rem }
+      header a { padding:11px 0; gap:11px }
+      header img { width:57px; height:57px }
+      header span { font-size:1.45rem }
+      section { padding:1.05rem 1rem 1.25rem }
+      h1 { margin-top:.65rem }
+      #mensaje { font-size:.89rem }
+      #detalle { margin-top:1rem }
+      #detalle div { padding:.48rem 0 }
+      #detalle .principal { padding:.55rem .25rem }
+      dt { font-size:.865rem }
+      dd { font-size:.91rem }
+      #nota { margin-top:.85rem }
+    }
+    @media(max-width:310px) { #detalle .dato { display:block } .dato dd { text-align:left } }
+    @media print { body { background:white } article { box-shadow:none; border:1px solid #aaa } header a { color:black } header span,header small { color:inherit } main { margin:0 auto } }
+  </style>
+</head>
+<body>
+<main>
+  <article id="consulta" aria-labelledby="titulo">
+    <header>
+      <a href="./" aria-label="Inicio de DRAKON">
+        <img src="./logo-drakon.png" width="68" height="68" alt="">
+        <span>DRAKON<small>Control escolar</small></span>
+      </a>
+    </header>
+    <section aria-live="polite" aria-atomic="true">
+      <p id="estado" role="status">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m7 12 3.4 3.4L17 8.8"/></svg>
+        <span id="resultado">Verificación de folio</span>
+      </p>
+      <h1 id="titulo">Verificar constancia</h1>
+      <p id="mensaje"></p>
+      <dl id="detalle" hidden></dl>
+      <p id="nota" hidden>Coteja estos datos con los de la constancia que tienes a la vista.</p>
+      <button id="reintentar" type="button" hidden>Volver a consultar</button>
+      <noscript>Activa JavaScript para consultar el folio de tu constancia.</noscript>
+    </section>
+  </article>
+</main>
+<script type="module" src="./aula-real/verificar-constancia-v1.mjs?v=20261214-verificacion-2"></script>
+</body>
 </html>
