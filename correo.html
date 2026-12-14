@@ -8,6 +8,18 @@ const $=id=>document.getElementById(id),info=$('info'),folders=$('folders'),redi
 const hash=new URLSearchParams(location.hash.slice(1));
 if(location.hash||location.search)history.replaceState(null,'',location.pathname);
 let token='',offset=1,seq=0,items=[],send=false;
+function folderOptions(rows){
+ const labels=new Map(Object.entries({Inbox:'Entrada',Sent:'Enviados',Drafts:'Borradores',Trash:'Papelera',Spam:'Correo no deseado',Templates:'Plantillas',Snoozed:'Pospuestos',Outbox:'Salida',Archive:'Archivo'}));
+ const primary=rows.find(f=>f.type==='Inbox'&&/^(inbox|entrada|bandeja de entrada)$/i.test(f.name))||rows.find(f=>f.type==='Inbox')||rows[0];
+ const seen=new Set();
+ return [primary,...rows.filter(f=>f!==primary)].map(f=>{
+ const name=f===primary&&f.type==='Inbox'?'Entrada':labels.get(f.name)||f.name||f.type;
+ let label=name,i=1;
+ while(seen.has(label))label=name+' ('+(++i)+')';
+ seen.add(label);
+ return new Option(label,f.id,false,f===primary);
+ });
+}
 function login(withSend){
  const state=crypto.randomUUID();
  sessionStorage.setItem('drakon.oauth',JSON.stringify({state,withSend}));
@@ -86,7 +98,7 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
  const data=await api('folders');
  if(!data.folders.length)throw Error('No hay carpetas disponibles.');
  $('address').textContent=data.address;
- for(const f of data.folders)folders.add(new Option(({Inbox:'Entrada',Sent:'Enviados',Drafts:'Borradores',Trash:'Papelera'})[f.type]||f.name,f.id,false,f.type==='Inbox'));
+ folders.replaceChildren(...folderOptions(data.folders));
  $('write').hidden=!send;$('login').hidden=true;$('box').hidden=false;await list();
  }catch(e){token='';info.textContent=e.message}
 })();</script></html>
