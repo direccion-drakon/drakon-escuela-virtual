@@ -1,9 +1,19 @@
 <!doctype html><html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src https://dhfhkmkzceeclyfostde.supabase.co; base-uri 'none'; form-action 'none'"><title>DRAKON Mail</title>
-<style>*{box-sizing:border-box}body{margin:0;color:#eaecef;background:#101317;font:16px/1.5 system-ui}header,main{max-width:1060px;margin:auto;padding:22px}header{display:flex;align-items:center;gap:15px;border-bottom:1px solid #343940}header img{width:55px}header a{margin-left:auto}a{color:#edcb88}h1,h2{font-family:Georgia,serif;font-weight:400}h1{font-size:25px}h2{font-size:32px;margin:0 0 15px}p,small{color:#bbbfca}#login{max-width:510px;margin:7vh auto}button,input,textarea,select{background:#20252c;color:inherit;border:1px solid #424850;border-radius:9px;padding:12px;font:inherit}button{cursor:pointer}button:hover{border-color:#dfbc73}button:disabled{opacity:.55}#start,.gold{color:#151515;background:#edcb88;font-weight:650}nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:20px}#list button{display:block;text-align:left;width:100%;border-radius:0;background:none;border-width:0 0 1px;overflow-wrap:anywhere}#list button:hover{background:#252a30}small{display:block}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}input,textarea{width:100%;margin:6px 0 15px}#info{max-width:550px;margin:20px auto}#box{overflow-wrap:anywhere}select{max-width:100%}</style><header><img src="/logo-drakon.png" alt=""><h1>DRAKON Mail</h1><a href="/">Inicio</a></header>
-<main><section id="login"><h2>Correo institucional</h2><p>Usa tu cuenta @drakon.com.mx. Zoho te mostrará los permisos antes de continuar.</p><button id="start">Solo lectura</button> <button id="compose">Leer y enviar</button><p>Elige el acceso que necesitas. Para adjuntos y administración utiliza Zoho.</p> <a href="https://mail.zoho.com/" target="_blank" rel="noopener">Ir a Zoho Mail</a></section>
+<style>*{box-sizing:border-box}body{margin:0;color:#eaecef;background:#101317;font:16px/1.5 system-ui}header,main{max-width:1060px;margin:auto;padding:22px}header{display:flex;align-items:center;gap:15px;border-bottom:1px solid #343940}header img{width:55px}header a{margin-left:auto}a{color:#edcb88}h1,h2{font-family:Georgia,serif;font-weight:400}h1{font-size:25px}h2{font-size:32px;margin:0 0 15px}p,small{color:#bbbfca}#login{max-width:510px;margin:7vh auto}button,input,textarea,select{background:#20252c;color:inherit;border:1px solid #424850;border-radius:9px;padding:12px;font:inherit}button{cursor:pointer}button:hover{border-color:#dfbc73}button:disabled{opacity:.55}#start,.gold{color:#151515;background:#edcb88;font-weight:650}nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:20px}#list button{display:block;text-align:left;width:100%;border-radius:0;background:none;border-width:0 0 1px;overflow-wrap:anywhere}#list button:hover{background:#252a30}small{display:block}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}input,textarea{width:100%;margin:6px 0 15px}#info{max-width:550px;margin:20px auto}#box{overflow-wrap:anywhere}select{max-width:100%}article,details{border:1px solid #363d46;border-radius:12px;padding:16px;margin:12px 0;background:#171c22;overflow-wrap:anywhere}article button,details button,#received button{margin:10px 5px 0 0}summary{color:#edcb88;cursor:pointer;font-weight:600}#received button{max-width:100%;overflow-wrap:anywhere}#info{color:#edcb88}#quota{font-weight:bold}input[type=file]{padding:10px}input::file-selector-button{padding:9px;border:0;border-radius:6px;background:#edcb88;margin-right:10px}button{max-width:100%}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}#login button{margin:5px 0}#login h3{margin:26px 0 5px;border-top:1px solid #41444a;padding-top:20px}@media(max-width:600px){.grid{grid-template-columns:1fr}#login{margin:18px auto}#login button{width:100%}main,header{padding:16px}h1{font-size:22px}h2{font-size:27px}}</style><header><img src="/logo-drakon.png" alt=""><h1>DRAKON Mail</h1><a href="/">Inicio</a></header>
+<main><section id="login"><h2>Correo institucional</h2><p>Usa tu cuenta @drakon.com.mx. Zoho te mostrará los permisos antes de continuar.</p><button id="start">Solo lectura</button> <button id="compose">Leer y enviar</button><p>Incluye descarga de adjuntos en ambos modos y envío de archivos al elegir Leer y enviar.</p><h3>Dirección General</h3><p>Solo para la cuenta de Dirección. Estos permisos no incluyen lectura de mensajes.</p><button id="inspect">Consultar cuentas</button> <button id="manage">Gestionar cuentas</button></section>
 <p role="status" id="info"></p>
-<section hidden id="box"><nav><strong id="address"></strong><button id="exit">Desconectar</button></nav><nav><select id="folders" aria-label="Carpeta"></select><button id="reload">Actualizar</button><button id="write" class="gold">Redactar</button></nav><section id="inbox"><input id="search" type="search" placeholder="Buscar en esta página" aria-label="Buscar por asunto o remitente"><div id="list"></div><nav><button id="prev">Anterior</button><button id="next">Siguiente</button></nav></section>
-<section hidden id="reader"><button id="back">Volver a la lista</button><h2 id="subject"></h2><p id="from"></p><pre id="body"></pre></section><section id="draft" hidden><h2>Nuevo mensaje</h2><label>Para<input id="to" type="email" required maxlength="254"></label><label>Asunto<input id="title" maxlength="180"></label><label>Mensaje<textarea id="message" rows="9" maxlength="30000"></textarea></label><button id="submit" class="gold">Enviar</button> <button id="cancel">Volver</button></section><p><a href="https://mail.zoho.com/" target="_blank" rel="noopener">Abrir Zoho para adjuntos y formato completo</a></p></section></main><script>'use strict';
+<section hidden id="accounts">
+<nav><h2>Cuentas institucionales</h2><button id="refreshUsers">Actualizar</button><button id="leave">Desconectar</button></nav>
+<p id="quota"></p><div id="directory"></div>
+<p id="ro">Modo de consulta. Para dar de alta o suspender usuarios, desconéctate y selecciona Gestionar cuentas.</p>
+<details id="addUser" hidden><summary>Crear cuenta institucional</summary>
+<p>Se creará una cuenta de miembro. La persona deberá cambiar su contraseña en el primer acceso.</p>
+<div class="grid"><label>Nombre<input id="firstName" maxlength="60"></label><label>Apellidos<input id="lastName" maxlength="60"></label>
+<label>Identificador de empleado<input id="employeeId" maxlength="32" placeholder="Ej. INS-01"></label>
+<label>Correo · @drakon.com.mx<input id="alias" maxlength="50" autocapitalize="none" placeholder="Ej. academico"></label></div>
+<label>Contraseña temporal de al menos 14 caracteres<input id="password" type="password" autocomplete="new-password" maxlength="100" minlength="14"></label>
+<small>Entrega la contraseña por un canal privado. DRAKON Mail no guarda una copia.</small><button id="create" class="gold">Crear cuenta</button></details></section><section hidden id="box"><nav><strong id="address"></strong><button id="exit">Desconectar</button></nav><nav><select id="folders" aria-label="Carpeta"></select><button id="reload">Actualizar</button><button id="write" class="gold">Redactar</button></nav><section id="inbox"><input id="search" type="search" placeholder="Buscar en esta página" aria-label="Buscar por asunto o remitente"><div id="list"></div><nav><button id="prev">Anterior</button><button id="next">Siguiente</button></nav></section>
+<section hidden id="reader"><button id="back">Volver a la lista</button><h2 id="subject"></h2><p id="from"></p><div id="received"></div><pre id="body"></pre></section><section id="draft" hidden><h2>Nuevo mensaje</h2><label>Para<input id="to" type="email" required maxlength="254"></label><label>Asunto<input id="title" maxlength="180"></label><label>Mensaje<textarea id="message" rows="9" maxlength="30000"></textarea></label><label>Adjuntar archivos<input type="file" multiple id="attach"></label><small>Hasta 10 archivos y 10 MiB en total por mensaje.</small><p id="attachStatus" role="status"></p><div id="chosen"></div><button id="submit" class="gold">Enviar</button> <button id="cancel">Volver</button></section></section></main><script>'use strict';
 const $=id=>document.getElementById(id),info=$('info'),folders=$('folders'),redirect='https://drakon.com.mx/correo.html?oauth=2';
 const hash=new URLSearchParams(location.hash.slice(1));
 if(location.hash||location.search)history.replaceState(null,'',location.pathname);
@@ -20,19 +30,118 @@ function folderOptions(rows){
  return new Option(label,f.id,false,f===primary);
  });
 }
-function login(withSend){
+function login(withSend,mode="mail"){
  const state=crypto.randomUUID();
- sessionStorage.setItem('drakon.oauth',JSON.stringify({state,withSend}));
- const scope='ZohoMail.accounts.READ,ZohoMail.folders.READ,ZohoMail.messages.READ'+(withSend?',ZohoMail.messages.CREATE':'');
+ sessionStorage.setItem('drakon.oauth',JSON.stringify({state,withSend,mode}));
+ const scope=mode!=='mail'?'ZohoMail.accounts.READ,ZohoMail.organization.accounts.READ'+(mode==='manage'?',ZohoMail.organization.accounts.CREATE,ZohoMail.organization.accounts.UPDATE':''):'ZohoMail.accounts.READ,ZohoMail.folders.READ,ZohoMail.messages.READ'+(withSend?',ZohoMail.messages.CREATE':'');
  location.assign('https://accounts.zoho.com/oauth/v2/auth?'+new URLSearchParams({client_id:'1000.3TQ0IDT1X402FCI3DP8JS4W1UMU69B',scope,response_type:'token',redirect_uri:redirect,state}));
 }
 $('start').onclick=()=>login(false);
 $('compose').onclick=()=>login(true);
+$('inspect').onclick=()=>login(false,'inspect');
+$('manage').onclick=()=>login(false,'manage');
 async function api(action,data={}){
- const r=await fetch('https://dhfhkmkzceeclyfostde.supabase.co/functions/v1/drakon-mail',{method:'POST',headers:{Authorization:'Zoho-oauthtoken '+token,'Content-Type':'application/json'},body:JSON.stringify({action,...data}),cache:'no-store',credentials:'omit',redirect:'error'});
+ const multipart=data instanceof FormData;
+ const r=await fetch('https://dhfhkmkzceeclyfostde.supabase.co/functions/v1/drakon-mail',{method:'POST',headers:{Authorization:'Zoho-oauthtoken '+token,...(multipart?{}:{'Content-Type':'application/json'})},body:multipart?data:JSON.stringify({action,...data}),cache:'no-store',credentials:'omit',redirect:'error'});
+ if(action==='download'&&r.ok&&r.headers.get('Content-Type')?.includes('application/octet-stream'))return r.blob();
  const result=await r.json();
+ const errors={owner:'Solo Dirección General puede gestionar cuentas.',duplicate:'Esta dirección ya existe.',protected:'Cuenta protegida o estado desactualizado.',limit:'Se alcanzó el límite de cinco cuentas.',fields:'Revisa los datos de la cuenta.',upload:'No se pudo adjuntar todo. El mensaje no se envió.',size:'Revisa el tamaño y número de archivos.',large:'El adjunto supera los 25 MiB.',directory:'No se pudo verificar el directorio de la organización.'};
+ if(!r.ok&&errors[result.error])throw Error(errors[result.error]);
  if(!r.ok)throw Error('No se pudo completar la operación. Verifica los permisos en Zoho. Código '+(result.code||r.status));
  return result;
+}
+let editing=false,busy=false;
+const fields=['firstName','lastName','employeeId','alias','password'];
+function lock(value){
+ busy=value;
+ document.querySelectorAll('#accounts button,#accounts input').forEach(b=>b.disabled=value);
+}
+async function users(){
+ if(busy)return;
+ lock(true);info.textContent='Consultando las licencias…';
+ $('directory').replaceChildren();$('addUser').hidden=true;$('quota').textContent='';
+ try{
+  const data=await api('users');
+  const free=Math.max(0,data.limit-data.users.length);
+  $('quota').textContent='Mail Free · '+data.users.length+' de '+data.limit+' cuentas registradas · '+free+' disponibles';
+  $('ro').hidden=editing;
+  $('addUser').hidden=!editing||!free;
+  for(const u of data.users){
+   const row=document.createElement('article'),name=document.createElement('strong'),label=document.createElement('small');
+   name.textContent=u.address;
+   label.textContent=[u.name,u.active===null?'Estado sin confirmar':u.active?'Activa':'Suspendida',!u.member?'Protegida':''].filter(Boolean).join(' · ');
+   row.append(name,label);
+   if(editing&&u.member&&u.active!==null){
+    const btn=document.createElement('button');btn.textContent=u.active?'Suspender':'Reactivar';
+    btn.onclick=()=>change(u.active?'disable':'enable',{id:u.id,address:u.address},u.address);
+    row.append(btn);
+   }
+   $('directory').append(row);
+  }
+  info.textContent='';
+ }catch(e){info.textContent=e.message}
+ finally{lock(false)}
+}
+async function change(action,data,address){
+ if(busy)return;
+ const verb={create:'Crear',enable:'Reactivar',disable:'Suspender'}[action];
+ if(!confirm('¿'+verb+' la cuenta '+address+'?'+(action==='disable'?' El usuario perderá acceso. La suspensión no libera la licencia.':'')))return;
+ lock(true);info.textContent='Procesando…';
+ try{
+  const r=await api(action,data);
+  if(!r.ok)throw Error('Zoho no confirmó la operación.');
+  if(action==='create'){fields.forEach(k=>$(k).value='');$('addUser').open=false}
+  lock(false);await users();
+  if(!info.textContent)info.textContent='Zoho confirmó la operación para '+address+'.';
+ }catch(e){info.textContent=e.message+' Actualiza la lista antes de reintentar.'}
+ finally{lock(false)}
+}
+$('create').onclick=()=>{
+ const d=Object.fromEntries(fields.map(k=>[k,k==='password'?$(k).value:$(k).value.trim()]));
+ d.alias=d.alias.toLowerCase();
+ if(!d.firstName||!d.lastName||!/^[a-z0-9][a-z0-9._-]{1,48}[a-z0-9]$/.test(d.alias)||d.alias.includes('..')||!/^[a-zA-Z0-9_-]{1,32}$/.test(d.employeeId)||d.password.length<14){info.textContent='Completa el nombre, los apellidos, un identificador sin espacios, el correo sin dominio y una contraseña de 14 caracteres como mínimo.';return}
+ change('create',d,d.alias+'@drakon.com.mx');
+};
+$('refreshUsers').onclick=users;
+$('leave').onclick=()=>{if(!busy){$('password').value='';$('exit').click()}};
+$('addUser').ontoggle=()=>{if(!$('addUser').open)$('password').value=''};
+function size(bytes){return bytes>=1048576?(bytes/1048576).toFixed(1)+' MiB':Math.ceil(bytes/1024)+' KiB'}
+let files=[];
+function updateFiles(){
+ $('chosen').replaceChildren();
+ files.forEach((f,i)=>{
+  const row=document.createElement('article'),remove=document.createElement('button');
+  row.textContent=f.name+' · '+size(f.size)+' ';remove.textContent='Quitar';
+  remove.onclick=()=>{if(!$('submit').disabled){files.splice(i,1);updateFiles()}};
+  row.append(remove);$('chosen').append(row);
+ });
+}
+$('attach').onchange=()=>{
+ const next=[...files,...$('attach').files];$('attach').value='';
+ if(next.length>10||next.some(f=>!f.size||f.name.length>170)||next.reduce((n,f)=>n+f.size,0)>10485760){$('attachStatus').textContent='Selección rechazada. Revisa el tamaño, el nombre y la cantidad de archivos.';return}
+ files=next;$('attachStatus').textContent='';updateFiles();
+};
+async function attached(folder,id,n){
+ const area=$('received');area.textContent='Buscando adjuntos…';
+ try{
+  const data=await api('files',{folder,id});
+  if(n!==seq)return;
+  area.replaceChildren();
+  for(const file of data.files){
+   const button=document.createElement('button');button.textContent='Descargar '+file.name+' · '+size(file.size);
+   button.onclick=async()=>{
+    button.disabled=true;
+    try{
+     const blob=await api('download',{folder,id,fileId:file.id});
+     if(n!==seq)return;
+     const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=file.name;link.click();
+     setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+    }catch(e){if(n===seq)info.textContent=e.message}
+    finally{button.disabled=false}
+   };
+   area.append(button);
+  }
+ }catch(e){if(n===seq)area.textContent=e.message}
 }
 function show(id){for(const key of ['reader','inbox','draft'])$(key).hidden=key!==id}
 function render(){
@@ -40,7 +149,7 @@ function render(){
  for(const m of items){
  if(![m.from,m.subject].join(' ').toLowerCase().includes($('search').value.toLowerCase()))continue;
  const row=document.createElement('button'),line=document.createElement('small');
- row.textContent=m.subject||'(Sin asunto)';
+ row.textContent=(m.attached?'📎 ':'')+(m.subject||'(Sin asunto)');
  line.textContent=[m.from,Number(m.date)?new Date(Number(m.date)).toLocaleString('es-MX'):''].filter(Boolean).join(' · ');
  row.append(line);row.onclick=()=>read(m);$('list').append(row);
  }
@@ -57,7 +166,7 @@ async function list(){
  if(n===seq)$('prev').disabled=offset===1;
 }
 async function read(m){
- const n=++seq;show('reader');$('subject').textContent=m.subject;$('from').textContent=m.from;$('body').textContent='Cargando…';
+ const n=++seq;show('reader');info.textContent='';$('received').replaceChildren();attached(folders.value,m.id,n);$('subject').textContent=m.subject;$('from').textContent=m.from;$('body').textContent='Cargando…';
  try{
  const data=await api('read',{folder:folders.value,id:m.id});
  if(n!==seq)return;
@@ -76,14 +185,17 @@ $('write').onclick=()=>{seq++;show('draft');info.textContent='';$('to').focus()}
 $('submit').onclick=async()=>{
  const to=$('to').value.trim(),subject=$('title').value.trim(),body=$('message').value;
  if(!send||!$('to').checkValidity()||!to||!subject||!body.trim()){info.textContent='Revisa el destinatario, asunto y mensaje.';return}
- if(!confirm('¿Enviar este mensaje a '+to+'?'))return;
- $('submit').disabled=true;
+ if(!confirm('¿Enviar este mensaje a '+to+' con '+files.length+' adjunto(s)?'))return;
+ $('submit').disabled=true;$('attach').disabled=true;info.textContent='Enviando…';
  try{
- const r=await api('send',{to,subject,body});if(!r.sent)throw Error();
+ const payload=new FormData();
+ payload.append('to',to);payload.append('subject',subject);payload.append('body',body);
+ for(const f of files)payload.append('attach',f,f.name);
+ const r=await api('send',files.length?payload:{to,subject,body});if(!r.sent)throw Error();
  for(const k of ['to','title','message'])$(k).value='';
- info.textContent='Zoho confirmó el envío.';show('inbox');
- }catch{info.textContent='Envío sin confirmar. Revisa Enviados en Zoho antes de reintentar.'}
- finally{$('submit').disabled=false}
+ files=[];updateFiles();$('attachStatus').textContent='';info.textContent='Zoho confirmó el envío.';show('inbox');
+ }catch(e){info.textContent=e.message+' Envío sin confirmar. Revisa Enviados en Zoho antes de reintentar.'}
+ finally{$('submit').disabled=false;$('attach').disabled=false}
 };
 $('exit').onclick=()=>{token='';location.replace('/correo.html?salir=1')};
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
@@ -95,6 +207,9 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
  token=hash.get('access_token');hash.delete('access_token');send=saved.withSend;
  info.textContent='Verificando cuenta…';
  try{
+ if(['inspect','manage'].includes(saved.mode)){
+  editing=saved.mode==='manage';$('login').hidden=true;$('accounts').hidden=false;await users();return;
+ }
  const data=await api('folders');
  if(!data.folders.length)throw Error('No hay carpetas disponibles.');
  $('address').textContent=data.address;
