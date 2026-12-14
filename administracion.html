@@ -265,18 +265,18 @@ const tableroDireccion=(()=>{
  nav.replaceChildren(...tabs.map((name,i)=>{const b=el('button',name);b.type='button';b.setAttribute('aria-pressed',String(view===i));b.onclick=()=>select(i);return b}));
  body.replaceChildren(el('small','Periodo · '+corte+'   /   Los saldos y estados actuales no cambian con el filtro.'));
  if(view===0){
- cards(['Alumnos activos',e.activos,x.inscritos+' con inscripción formal · '+e.total+' perfiles'],['Ingresos',mx(f.ingresos),'Del periodo','good'],['Resultado neto',mx(net),'Ingresos menos egresos',net<0?'warn':''],['Mensualidades vencidas',mx(c.vencido),c.vencidas+' al día de hoy',c.vencidas?'warn':'']);
+ cards(['Alumnos activos',e.activos,'Inscripción formal: '+x.inscritos+' · Perfiles: '+e.total],['Ingresos',mx(f.ingresos),'Del periodo','good'],['Resultado neto',mx(net),'Ingresos menos egresos',net<0?'warn':''],['Mensualidades vencidas',mx(c.vencido),c.vencidas+' al día de hoy',c.vencidas?'warn':'']);
  const g=grid(),b=box('Requiere atención',g);
- if(x.riesgo.length)action(b,x.riesgo.length+' en seguimiento académico','Faltas o evaluación no aprobada',1);
+ if(x.riesgo.length)action(b,'Seguimiento académico: '+x.riesgo.length,'Faltas o evaluación no aprobada',1);
  if(c.vencidas||x.revision)action(b,c.vencidas+' mensualidades vencidas',x.revision+' pagos en revisión',2);
  if(x.porAtender||x.caducadas)action(b,x.porAtender===1?'1 preinscripción por atender':x.porAtender+' preinscripciones por atender',x.caducadas?x.caducadas+' pendientes fuera de plazo':'Sin solicitudes vencidas',3);
  if(alertMail||pend)action(b,alertMail?'Revisar DRAKON Mail':pend+' correos pendientes',m.estado,4);
  if(b.children.length===1)b.append(el('small','No hay alertas con los criterios actuales.'));
  academic(g);graph(f,body);
- cards(['Prospectos',v.prospectos,'Preinscripciones del periodo'],['Conversión',pct(v.convertidos,v.prospectos),v.convertidos+' con inscripción vinculada'],['Constancias',x.curso+x.batalla,'Curso y eventos del periodo'],['Correo escolar',m.automaticos+m.manuales,'Enviados en el periodo']);
+ cards(['Prospectos',v.prospectos,'Preinscripciones del periodo'],['Conversión',pct(v.convertidos,v.prospectos),'Inscripciones vinculadas: '+v.convertidos],['Constancias',x.curso+x.batalla,'Curso y eventos del periodo'],['Correo escolar',m.automaticos+m.manuales,'Enviados en el periodo']);
  }
  if(view===1){
- cards(['Alumnos activos',e.activos,e.total+' perfiles en total'],['Inscritos',x.inscritos,'Inscritos o validados'],['Suspendidos',e.suspendidos,'Cuentas suspendidas'],['Egresados',e.egresados,'8 módulos aprobados']);
+ cards(['Alumnos activos',e.activos,'Perfiles registrados: '+e.total],['Inscritos',x.inscritos,'Inscritos o validados'],['Suspendidos',e.suspendidos,'Cuentas suspendidas'],['Egresados',e.egresados,'8 módulos aprobados']);
  const g=grid();academic(g);const b=box('Asistencia del periodo',g);
  if(total){bar(b,'Asistencia con retardos',a.presentes+a.retardos,total,pct(a.presentes+a.retardos,total),'good');for(const [key,label] of Object.entries({presentes:'Presentes',retardos:'Retardos',faltas:'Faltas',justificadas:'Faltas justificadas'}))bar(b,label,a[key],total,null,key==='faltas'?'warn':'')}else b.append(el('small','Sin registros de asistencia.'));
  const r=box('Seguimiento académico · '+x.riesgo.length);r.append(el('small','Se incluyen alumnos activos con al menos dos faltas sin justificar en 30 días, una última evaluación de módulo no aprobada o un dictamen no favorable vigente.'));
@@ -285,7 +285,7 @@ const tableroDireccion=(()=>{
  }
  if(view===2){
  cards(['Ingresos de hoy',mx(f.hoy),'Día actual'],['Esta semana',mx(f.semana),'Desde el lunes'],['Este mes',mx(f.mes),'Desde el día 1']);
- cards(['Ingresos',mx(f.ingresos),'Del periodo','good'],['Gastos',mx(f.egresos),'Del periodo','warn'],['Resultado neto',mx(net),f.movimientos+' movimientos registrados',net<0?'warn':'good']);
+ cards(['Ingresos',mx(f.ingresos),'Del periodo','good'],['Gastos',mx(f.egresos),'Del periodo','warn'],['Resultado neto',mx(net),'Movimientos registrados: '+f.movimientos,net<0?'warn':'good']);
  graph(f,body);
  cards(['Por vencer',mx(c.pendiente),c.pendientes+' mensualidades, incluye hoy'],['Vencido',mx(c.vencido),c.vencidas+' mensualidades','warn'],['Comisiones pendientes',mx(x.comisiones),'Asociados · Sin liquidar'],['Pagos en revisión',x.revision,'Registrados sin confirmar']);
  const b=box('Cobranza vencida actual');if(!x.morosos.length)b.append(el('small','Sin mensualidades vencidas.'));
@@ -306,8 +306,8 @@ const tableroDireccion=(()=>{
  for(const [key,label] of Object.entries({alineacion:'Alineación',capacitacion:'Capacitación',evaluacion:'Evaluación',concluido:'Proceso concluido'}))bar(ce,label,k[key],n);
  ce.append(el('small','Una etapa concluida no acredita por sí sola una certificación. Se excluyen constancias de prueba y reconocimientos.'));
  mail.append(el('strong',alertMail?'Revisar automatización':'Automatización activa',alertMail?'warn':'good'),el('small',m.ultima?'Último ciclo: '+clock(m.ultima):'Sin ciclo registrado'));
- action(mail,'Enviados · '+(m.automaticos+m.manuales),m.automaticos+' automáticos y '+m.manuales+' desde expedientes en el periodo');
- action(mail,'Pendientes · '+pend,m.listos+' listos, '+m.bloqueados+' sin destinatario válido y '+m.reservados+' por verificar','correo.html?v={{ site.github.build_revision }}&panel=avisos','Ver avisos');
+ action(mail,'Enviados · '+(m.automaticos+m.manuales),'Automáticos: '+m.automaticos+' · Desde expedientes: '+m.manuales);
+ action(mail,'Pendientes · '+pend,'Listos: '+m.listos+' · Sin correo válido: '+m.bloqueados+' · Por verificar: '+m.reservados,'correo.html?v={{ site.github.build_revision }}&panel=avisos','Ver avisos');
  mail.append(el('small','Solo comunicaciones escolares registradas. Se excluyen las pruebas internas y el resto del buzón.'));
  }
  }
