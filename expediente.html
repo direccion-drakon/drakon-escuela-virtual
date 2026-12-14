@@ -148,6 +148,7 @@ function learning(){
 function certs(){
  table('Constancias del curso',x.constancias,{Folio:'folio',Emisión:'@emitido_en',Periodo:'periodo',Instructor:'instructor',Estado:r=>r.prueba?'Prueba':r.vigente?'Vigente':'No vigente',Consulta:r=>link('Verificar','verificar-constancia.html?codigo='+encodeURIComponent(r.id))});
  table('Acceso a certificación EC1136',x.certificacion,{Etapa:'etapa',Activo:'activo',Actualización:'@actualizado_en'},'Sin acceso asociado al correo confirmado del alumno.');
+ table('Historial interno EC1136',x.historial_ec||[],{Fecha:'@fecha',Etapa:'etapa',Registro:'tipo',Resultado:'resultado',Notas:'nota',Evidencia:r=>r.ruta?button('Descargar',e=>download(r,e.currentTarget)):'—'},'Sin registros de seguimiento vinculados.');
  add(el('p','La etapa del proceso no acredita por sí misma la certificación. El certificado emitido se puede incorporar en Documentos.','suave'),link('Abrir certificación','certificacion.html'))
 }
 function mail(){
