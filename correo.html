@@ -1,6 +1,6 @@
-<!doctype html><html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src https://dhfhkmkzceeclyfostde.supabase.co; base-uri 'none'; form-action 'none'"><title>DRAKON Mail</title>
-<style>*{box-sizing:border-box}body{margin:0;color:#eaecef;background:#101317;font:16px/1.5 system-ui}header,main{max-width:1060px;margin:auto;padding:22px}header{display:flex;align-items:center;gap:15px;border-bottom:1px solid #343940}header img{width:55px}header a{margin-left:auto}a{color:#edcb88}h1,h2{font-family:Georgia,serif;font-weight:400}h1{font-size:25px}h2{font-size:32px;margin:0 0 15px}p,small{color:#bbbfca}#login{max-width:510px;margin:7vh auto}button,input,textarea,select{background:#20252c;color:inherit;border:1px solid #424850;border-radius:9px;padding:12px;font:inherit}button{cursor:pointer}button:hover{border-color:#dfbc73}button:disabled{opacity:.55}#start,.gold{color:#151515;background:#edcb88;font-weight:650}nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:20px}#list button{display:block;text-align:left;width:100%;border-radius:0;background:none;border-width:0 0 1px;overflow-wrap:anywhere}#list button:hover{background:#252a30}small{display:block}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}input,textarea{width:100%;margin:6px 0 15px}#info{max-width:550px;margin:20px auto}#box{overflow-wrap:anywhere}select{max-width:100%}article,details{border:1px solid #363d46;border-radius:12px;padding:16px;margin:12px 0;background:#171c22;overflow-wrap:anywhere}article button,details button,#received button{margin:10px 5px 0 0}summary{color:#edcb88;cursor:pointer;font-weight:600}#received button{max-width:100%;overflow-wrap:anywhere}#info{color:#edcb88}#quota{font-weight:bold}input[type=file]{padding:10px}input::file-selector-button{padding:9px;border:0;border-radius:6px;background:#edcb88;margin-right:10px}button{max-width:100%}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}#login button{margin:5px 0}#login h3{margin:26px 0 5px;border-top:1px solid #41444a;padding-top:20px}@media(max-width:600px){.grid{grid-template-columns:1fr}#login{margin:18px auto}#login button{width:100%}main,header{padding:16px}h1{font-size:22px}h2{font-size:27px}}#signed{width:auto}#signature img{vertical-align:middle;margin-right:10px}#contacts select,#filter{max-width:100%}#actions button,#remove,#notify{margin:4px 0}#remove,.danger{color:#ffad99}#notice{color:#edcb88}#signature{border-top:1px solid #b89445;padding:12px 0}#contacts{margin:12px 0}#contacts select{width:100%;margin-top:8px} [hidden]{display:none!important}</style><header><img src="/logo-drakon.png" alt=""><h1>DRAKON Mail</h1><a href="/">Inicio</a></header>
-<main><section id="login"><h2>Correo institucional</h2><p>Usa tu cuenta @drakon.com.mx. Zoho te mostrará los permisos antes de continuar.</p><button id="start">Solo lectura</button> <button id="compose">Leer y enviar</button><p>Leer y enviar incluye firmas, adjuntos, respuestas, reenvíos y organización de mensajes.</p><h3 id="admin" tabindex="-1">Dirección General</h3><p>Solo para la cuenta de Dirección. El directorio completo incluye el correo y la consulta de cuentas institucionales.</p><button id="full">Correo con directorio completo</button><p>Las siguientes opciones solo administran cuentas.</p><button id="inspect">Consultar cuentas</button> <button id="manage">Gestionar cuentas</button> <button id="remove">Eliminar buzón</button></section>
+<!doctype html><html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src https://dhfhkmkzceeclyfostde.supabase.co; base-uri 'none'; form-action 'none'"><title>DRAKON Mail</title>
+<style>*{box-sizing:border-box}body{margin:0;color:#eaecef;background:#101317;font:16px/1.5 system-ui}header,main{max-width:1060px;margin:auto;padding:22px}header{display:flex;align-items:center;gap:15px;border-bottom:1px solid #343940}header img{width:55px}header a{margin-left:auto}a{color:#edcb88}h1,h2{font-family:Georgia,serif;font-weight:400}h1{font-size:25px}h2{font-size:32px;margin:0 0 15px}p,small{color:#bbbfca}#login{max-width:510px;margin:7vh auto}button,input,textarea,select{background:#20252c;color:inherit;border:1px solid #424850;border-radius:9px;padding:12px;font:inherit}button{cursor:pointer}button:hover{border-color:#dfbc73}button:disabled{opacity:.55}#start,.gold{color:#151515;background:#edcb88;font-weight:650}nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:20px}#list button{display:block;text-align:left;width:100%;border-radius:0;background:none;border-width:0 0 1px;overflow-wrap:anywhere}#list button:hover{background:#252a30}small{display:block}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}input,textarea{width:100%;margin:6px 0 15px}#info{max-width:550px;margin:20px auto}#box{overflow-wrap:anywhere}select{max-width:100%}article,details{border:1px solid #363d46;border-radius:12px;padding:16px;margin:12px 0;background:#171c22;overflow-wrap:anywhere}article button,details button,#received button{margin:10px 5px 0 0}summary{color:#edcb88;cursor:pointer;font-weight:600}#received button{max-width:100%;overflow-wrap:anywhere}#info{color:#edcb88}#quota{font-weight:bold}input[type=file]{padding:10px}input::file-selector-button{padding:9px;border:0;border-radius:6px;background:#edcb88;margin-right:10px}button{max-width:100%}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}#login button{margin:5px 0}#login h3{margin:26px 0 5px;border-top:1px solid #41444a;padding-top:20px}@media(max-width:600px){.grid{grid-template-columns:1fr}#login{margin:18px auto}#login button{width:100%}main,header{padding:16px}h1{font-size:22px}h2{font-size:27px}}#signed{width:auto}#signature img{vertical-align:middle;margin-right:10px}#contacts select,#filter{max-width:100%}#actions button,#remove,#notify{margin:4px 0}#remove,.danger{color:#ffad99}#notice{color:#edcb88}#signature{border-top:1px solid #b89445;padding:12px 0}#contacts{margin:12px 0}#contacts select{width:100%;margin-top:8px} [hidden]{display:none!important}#school{border:1px solid #846737;border-radius:12px;padding:16px;margin:16px 0;overflow-wrap:anywhere}#school article{display:block}#school button{margin:4px}#school summary{cursor:pointer;color:#edcb88}#school pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><header><img src="/logo-drakon.png" alt=""><h1>DRAKON Mail</h1><a href="/">Inicio</a></header>
+<main><section id="login"><h2>Correo institucional</h2><p>Usa tu cuenta @drakon.com.mx. Zoho te mostrará los permisos antes de continuar.</p><button id="start">Solo lectura</button> <button id="compose">Leer y enviar</button><p>Leer y enviar incluye firmas, adjuntos, respuestas, reenvíos y organización de mensajes.</p><h3 id="admin" tabindex="-1">Dirección General</h3><p>Solo para la cuenta de Dirección. El directorio completo incluye el correo y la consulta de cuentas institucionales.</p><button id="full">Correo con directorio y avisos escolares</button><p>Las siguientes opciones solo administran cuentas.</p><button id="inspect">Consultar cuentas</button> <button id="manage">Gestionar cuentas</button> <button id="remove">Eliminar buzón</button></section>
 <p role="status" id="info"></p>
 <section hidden id="accounts">
 <nav><h2>Cuentas institucionales</h2><button id="refreshUsers">Actualizar</button><button id="leave">Desconectar</button></nav>
@@ -12,10 +12,17 @@
 <label>Identificador de empleado<input id="employeeId" maxlength="32" placeholder="Ej. INS-01"></label>
 <label>Correo · @drakon.com.mx<input id="alias" maxlength="50" autocapitalize="none" placeholder="Ej. academico"></label></div>
 <label>Contraseña temporal de al menos 14 caracteres<input id="password" type="password" autocomplete="new-password" maxlength="100" minlength="14"></label>
-<small>Entrega la contraseña por un canal privado. DRAKON Mail no guarda una copia.</small><button id="create" class="gold">Crear cuenta</button></details></section><section hidden id="box"><nav><strong id="address"></strong><button id="exit">Desconectar</button></nav><nav><select id="folders" aria-label="Carpeta"></select><button id="reload">Actualizar</button><button id="write" class="gold">Redactar</button></nav><button id="notify">Activar avisos</button> <small id="notice" role="status">Avisos mientras esta página siga abierta.</small><section id="inbox"><select id="filter" aria-label="Mostrar mensajes"><option value="">Todos</option><option value="unread">Sin leer</option><option value="star">Destacados</option></select><input id="search" type="search" placeholder="Buscar en esta página" aria-label="Buscar por asunto o remitente"><div id="list"></div><nav><button id="prev">Anterior</button><button id="next">Siguiente</button></nav></section>
+<small>Entrega la contraseña por un canal privado. DRAKON Mail no guarda una copia.</small><button id="create" class="gold">Crear cuenta</button></details></section><section hidden id="box"><nav><strong id="address"></strong><button id="exit">Desconectar</button></nav><nav><select id="folders" aria-label="Carpeta"></select><button id="reload">Actualizar</button><button id="write" class="gold">Redactar</button></nav><details id="school" hidden><summary>Administración escolar · Correos automáticos</summary>
+<p>Para alumnos autorizados con correo confirmado. Revisa inscripciones, pagos, mensualidades que vencen en los próximos tres días, evaluaciones, dictámenes y constancias del curso con PDF y QR.</p>
+<p>Con el envío activo se procesan también los pendientes. Mantén abierta esta página. Si sales o vence la sesión, vuelve a activar el envío. Los avisos pendientes se conservan mientras sigan vigentes.</p>
+<nav><button id="autoSchool" class="gold">Activar envío automático</button><button id="syncSchool">Actualizar avisos</button><button id="examples">Ver ejemplos sin enviar</button></nav>
+<p id="schoolStatus" role="status"></p><div id="exampleList"></div><h3>Pendientes</h3><div id="queue"></div>
+<details><summary>Historial y envíos por verificar</summary><p>Si se interrumpe un envío, busca su referencia en Enviados. Después de cinco minutos podrás confirmarlo o devolverlo a pendientes.</p><div id="historySchool"></div></details></details><button id="notify">Activar avisos</button> <small id="notice" role="status">Avisos mientras esta página siga abierta.</small><section id="inbox"><select id="filter" aria-label="Mostrar mensajes"><option value="">Todos</option><option value="unread">Sin leer</option><option value="star">Destacados</option></select><input id="search" type="search" placeholder="Buscar en esta página" aria-label="Buscar por asunto o remitente"><div id="list"></div><nav><button id="prev">Anterior</button><button id="next">Siguiente</button></nav></section>
 <section hidden id="reader"><button id="back">Volver a la lista</button><h2 id="subject"></h2><p id="from"></p><nav id="actions" hidden><button id="reply">Responder</button><button id="forward">Reenviar</button><button id="readBtn">Marcar leído</button><button id="unreadBtn">Marcar sin leer</button><button id="star"></button><button id="trash"></button></nav><div id="received"></div><pre id="body"></pre></section><section id="draft" hidden><h2 id="heading">Nuevo mensaje</h2><details hidden id="contacts"><summary>Directorio de Dirección</summary><input id="query" type="search" placeholder="Nombre, correo o grupo" aria-label="Buscar contacto"><select id="people" aria-label="Elegir destinatario"></select></details><label>Para<input id="to" type="email" required maxlength="254"></label><label>Asunto<input id="title" maxlength="180"></label><label>Mensaje<textarea id="message" rows="9" maxlength="30000"></textarea></label><label><input id="signed" type="checkbox" checked> Incluir firma institucional</label><p id="signature"><img src="/logo-drakon.png" width="50" alt="DRAKON"> Grupo DRAKON Shop Barber S.A.S. · <span id="signer"></span></p><label>Adjuntar archivos<input type="file" multiple id="attach"></label><small>Hasta 10 archivos y 10 MiB en total por mensaje.</small><p id="attachStatus" role="status"></p><div id="chosen"></div><button id="submit" class="gold">Enviar</button> <button id="cancel">Volver</button> <button id="discard">Descartar</button></section></section></main><script>'use strict';
 const $=id=>document.getElementById(id),info=$('info'),folders=$('folders'),redirect='https://drakon.com.mx/correo.html?oauth=2';
 if(new URLSearchParams(location.search).get('panel')==='cuentas')$('admin').focus();
+const schoolEntry=new URLSearchParams(location.search).get('panel')==='avisos';
+if(schoolEntry){$('full').classList.add('gold');$('full').focus()}
 const hash=new URLSearchParams(location.hash.slice(1));
 if(location.hash||location.search)history.replaceState(null,'',location.pathname);
 let token='',offset=1,seq=0,items=[],send=false;
@@ -33,7 +40,7 @@ function folderOptions(rows){
 }
 function login(withSend,mode="mail"){
  const state=crypto.randomUUID();
- sessionStorage.setItem('drakon.oauth',JSON.stringify({state,withSend,mode}));
+ sessionStorage.setItem('drakon.oauth',JSON.stringify({state,withSend,mode,schoolEntry}));
  const scope=!['mail','full'].includes(mode)?'ZohoMail.accounts.READ,ZohoMail.organization.accounts.READ'+(mode==='manage'?',ZohoMail.organization.accounts.CREATE,ZohoMail.organization.accounts.UPDATE':mode==='remove'?',ZohoMail.organization.accounts.DELETE':''):'ZohoMail.accounts.READ,ZohoMail.folders.READ,ZohoMail.messages.READ'+(withSend?',ZohoMail.messages.CREATE,ZohoMail.messages.UPDATE':'')+(mode==='full'?',ZohoMail.organization.accounts.READ':'');
  location.assign('https://accounts.zoho.com/oauth/v2/auth?'+new URLSearchParams({client_id:'1000.3TQ0IDT1X402FCI3DP8JS4W1UMU69B',scope,response_type:'token',redirect_uri:redirect,state}));
 }
@@ -155,6 +162,110 @@ async function attached(folder,id,n){
  }catch(e){if(n===seq)area.textContent=e.message}
 }
 function show(id){for(const key of ['reader','inbox','draft'])$(key).hidden=key!==id}
+const schoolApi=(op,k='',extra={})=>api('school',{op,k,...extra});
+const money=new Intl.NumberFormat('es-MX',{currency:'MXN',style:'currency'});
+function noticeFor(x){
+ const d=x.datos,ref=x.clave.split(':')[1],link='https://drakon.com.mx/cuenta.html';
+ let title,body;
+ switch(x.tipo){
+ case 'Inscripción':title='Inscripción confirmada';body='Te damos la bienvenida al curso de Barbería Profesional. Tu inscripción quedó registrada. Consulta tu cuenta para revisar el acceso al aula.';break;
+ case 'Pago':title='Pago confirmado';body='Confirmamos tu pago de '+money.format(d.centavos/100)+' MXN por '+(d.mes?'la mensualidad '+d.mes:'la inscripción')+'. Conserva el recibo oficial que te entregue Administración.';break;
+ case 'Recordatorio':title='Próximo vencimiento';body='Tu mensualidad '+d.mes+' vence el '+d.vence.split('-').reverse().join('/')+'. Si ya realizaste el pago, puedes ignorar este aviso.';break;
+ case 'Evaluación':case 'Dictamen':title=x.tipo+' del módulo '+d.modulo;body='Ya puedes consultar en tu aula '+(x.tipo==='Evaluación'?'la evaluación':'el dictamen')+' del módulo '+d.modulo+'. Revisa el resultado y las indicaciones de tu instructor.';break;
+ case 'Constancia':title='Constancia de Barbería Profesional';body='Adjuntamos tu constancia en PDF con el folio '+d.folio+'. Para verificarla, escanea el QR o abre https://drakon.com.mx/verificar-constancia.html?codigo='+d.id;break;
+ default:throw Error('Tipo de aviso desconocido.');
+ }
+ return {subject:'DRAKON · '+title+' · '+ref,body:'Hola,\n\n'+body+'\n\nMi cuenta: '+link+'\nSi tienes dudas, responde a este correo.\nReferencia: '+x.clave};
+}
+let automatic=false,processingSchool=false,schoolTimer=0;
+function schoolMode(on){
+ automatic=on;clearInterval(schoolTimer);
+ $('autoSchool').textContent=on?'Pausar envíos':'Activar envío automático';
+ if(on)schoolTimer=setInterval(()=>syncSchool(),120000);
+}
+function schoolBtn(row,label,fn){
+ const b=document.createElement('button');b.textContent=label;b.onclick=fn;row.append(b);
+}
+async function certFile(x){
+ const {constanciaPdf}=await import('/aula-real/constancia-pdf-v2.mjs');
+ const blob=await constanciaPdf(x.datos);
+ if(!blob.size||blob.size>10485760)throw Error('PDF fuera del límite permitido.');
+ return new File([blob],'Constancia-'+x.datos.folio.replace(/[^a-zA-Z0-9_-]/g,'_')+'.pdf',{type:'application/pdf'});
+}
+function schoolRender(data){
+ $('queue').replaceChildren();$('historySchool').replaceChildren();
+ for(const x of data.pendientes){
+ const row=document.createElement('article'),details=document.createElement('details'),title=document.createElement('summary'),preview=document.createElement('pre'),msg=noticeFor(x);
+ title.textContent=x.tipo+' · '+(x.destino||'Revisar perfil y correo del alumno');
+ preview.textContent=msg.subject+'\n'+msg.body+(x.tipo==='Constancia'?'\nAdjunto: PDF con QR':'');
+ details.append(title,preview);row.append(details);
+ if(x.destino)schoolBtn(row,'Enviar ahora',()=>{if(!automatic&&confirm('¿Enviar '+x.tipo+' a '+x.destino+'?'))syncSchool(x)});
+ schoolBtn(row,'Omitir',()=>schoolChange(x,'omitir','¿Excluir este aviso del envío?'));
+ $('queue').append(row);
+ }
+ if(!data.pendientes.length)$('queue').textContent='No hay avisos pendientes.';
+ for(const x of data.historial){
+ const row=document.createElement('article');
+ row.textContent=x.tipo+' · '+(x.estado==='reservado'?'Verificar en Enviados':x.estado)+' · '+new Date(x.fecha).toLocaleString('es-MX')+' · '+x.clave+' ';
+ if(x.estado==='reservado'){
+ schoolBtn(row,'Ya se envió',()=>schoolChange(x,'revisado','¿Confirmaste la referencia en Enviados?'));
+ schoolBtn(row,'Devolver a pendientes',()=>schoolChange(x,'liberar','¿Verificaste que NO se envió? Esto permite volver a enviarlo.'));
+ }
+ $('historySchool').append(row);
+ }
+ if(!data.historial.length)$('historySchool').textContent='Todavía no hay movimientos.';
+}
+async function schoolChange(x,op,question){
+ if(processingSchool||automatic){$('schoolStatus').textContent='Pausa los envíos y espera a que termine la operación.';return}
+ if(!confirm(question))return;
+ processingSchool=true;
+ try{const r=await schoolApi(op,x.clave);if(!r.ok&&!r.ticket)throw Error('Sin cambios. Actualiza y comprueba si ya pasaron cinco minutos.');schoolRender(await schoolApi('lista'));$('schoolStatus').textContent='Registro actualizado.'}
+ catch(e){$('schoolStatus').textContent=e.message}finally{processingSchool=false}
+}
+async function deliverSchool(x){
+ const file=x.tipo==='Constancia'?await certFile(x):null;
+ const claim=await schoolApi('reservar',x.clave,{correo:x.destino});
+ if(!claim.ticket)return false;
+ const m=noticeFor(claim.item);
+ if(claim.item.destino!==x.destino||JSON.stringify(claim.item.datos)!==JSON.stringify(x.datos))throw Error('Cambió el aviso. Revisa el historial.');
+ let payload={to:x.destino,...m,signed:true};
+ if(file){const f=new FormData();for(const [k,v] of Object.entries(payload))f.append(k,k==='signed'?'yes':v);f.append('attach',file,file.name);payload=f}
+ const sent=await api('send',payload);
+ if(!sent.sent||!(await schoolApi('confirmar',x.clave,{ticket:claim.ticket})).ok)throw Error('No se pudo verificar el envío.');
+ return true;
+}
+async function syncSchool(one){
+ if(processingSchool)return;
+ processingSchool=true;let count=0;
+ try{
+ $('schoolStatus').textContent='Consultando avisos…';
+ let data=await schoolApi('lista');schoolRender(data);
+ const batch=one?[one]:data.pendientes.filter(x=>x.destino).slice(0,5);
+ for(const x of batch){
+ if(!one&&!automatic)break;
+ $('schoolStatus').textContent='Procesando '+x.tipo+'…';
+ if(await deliverSchool(x))count++;
+ }
+ if(one||count||automatic&&batch.length)schoolRender(await schoolApi('lista'));
+ $('schoolStatus').textContent=(automatic?'Activo · Cada dos minutos':'Envío automático en pausa')+' · '+count+' envíos confirmados en esta revisión · '+new Date().toLocaleTimeString('es-MX');
+ }catch(e){schoolMode(false);$('schoolStatus').textContent=e.message+' Envío pausado. Actualiza el historial y verifica Enviados antes de reintentar.'}
+ finally{processingSchool=false}
+}
+$('syncSchool').onclick=()=>syncSchool();
+$('autoSchool').onclick=()=>{
+ if(automatic){schoolMode(false);$('schoolStatus').textContent='En pausa. El envío en curso puede terminar.';return}
+ if(processingSchool)return;
+ if(confirm('¿Enviar automáticamente los avisos pendientes y nuevos a los alumnos con correo confirmado, incluidas las constancias en PDF? Se enviarán hasta cinco por revisión mientras la sesión esté abierta.')){schoolMode(true);syncSchool()}
+};
+$('examples').onclick=()=>{
+ const area=$('exampleList');if(area.children.length){area.replaceChildren();return}
+ for(const tipo of ['Inscripción','Pago','Recordatorio','Evaluación','Dictamen','Constancia']){
+ const x={tipo,clave:'ejemplo:DEMO',datos:{mes:1,centavos:140000,vence:'2027-01-15',modulo:1,folio:'DEMO',id:'DEMO'}};
+ const p=document.createElement('pre'),m=noticeFor(x);p.textContent=m.subject+'\n'+m.body;area.append(p);
+ }
+};
+$('school').ontoggle=()=>{if($('school').open&&!automatic)syncSchool()};
+
 let types=[],inboxId='',replyTo='',timer=0,latest='',contacts=[],loading=false;
 $('signed').onchange=()=>$('signature').hidden=!$('signed').checked;
 function options(){
@@ -298,7 +409,7 @@ $('submit').onclick=async()=>{
  }catch(e){info.textContent=e.message+' Envío sin confirmar. Revisa Enviados en Zoho antes de reintentar.'}
  finally{document.querySelectorAll('[data-sending]').forEach(b=>{delete b.dataset.sending;b.disabled=false});$('submit').disabled=false;$('attach').disabled=false}
 };
-$('exit').onclick=()=>{token='';location.replace('/correo.html?salir=1')};
+$('exit').onclick=()=>{schoolMode(false);token='';location.replace('/correo.html?salir=1')};
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 (async()=>{
  if(!hash.size)return;
@@ -314,6 +425,8 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
  const data=await api('folders');
  if(!data.folders.length)throw Error('No hay carpetas disponibles.');
  types=data.folders;inboxId=types.find(f=>f.type==='Inbox')?.id;$('notify').hidden=!inboxId;
+ $('school').hidden=!data.director||saved.mode!=='full';
+ if(!$('school').hidden&&saved.schoolEntry)$('school').open=true;
  $('contacts').hidden=!data.director||saved.mode!=='full';$('signer').textContent=data.address;
  $('address').textContent=data.address;
  folders.replaceChildren(...folderOptions(data.folders));
