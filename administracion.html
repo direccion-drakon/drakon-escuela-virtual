@@ -194,11 +194,149 @@ footer {
   </button>
 
   <div id="panel" hidden>
+<section id="dgVista" hidden aria-label="Tablero de Dirección General"></section>
+<script>
+const tableroDireccion=(()=>{
+ const host=document.getElementById('dgVista'),root=host.attachShadow({mode:'open'});
+ root.innerHTML=`<style>
+ :host{display:block;--gold:#f0cb80;--line:#353738;--low:#b9bdc3;--green:#8fd9bd;--amber:#ffb083;font:15px/1.48 system-ui,sans-serif;color:#f8f5ee;margin:16px 0 26px;text-align:left;color-scheme:dark}
+ :host([hidden]),[hidden]{display:none!important}*{box-sizing:border-box}
+ section{border:1px solid var(--line);border-top:3px solid #c9a35a;background:linear-gradient(135deg,#20201e,#131619 55%);padding:clamp(13px,3vw,26px);border-radius:16px}
+ h2,h3,p{margin:0}h2{font:normal clamp(27px,4vw,38px)/1.14 Georgia,serif;margin:6px 0 8px}h3{font-size:17px;margin-bottom:10px}
+ small,.muted,summary{font-size:13px;color:var(--low)}small{display:block}strong{font-variant-numeric:tabular-nums}
+ .kicker{font-size:11px;letter-spacing:2px;font-weight:700;color:var(--gold)}
+ .line,nav,.tools,.legend{display:flex;align-items:center;flex-wrap:wrap;gap:9px}.line{justify-content:space-between}
+ button,select,a{font:inherit;color:inherit;border:1px solid #48494a;border-radius:8px;background:#25282b;cursor:pointer;min-height:42px;display:inline-flex;align-items:center;padding:9px 13px;text-decoration:none}
+ button:disabled{opacity:.6;cursor:wait}button:hover,a:hover,select:hover{border-color:var(--gold)}
+ button[aria-pressed=true],#refresh{background:var(--gold);border-color:var(--gold);color:#201a11;font-weight:650}
+ nav{margin:17px 0 14px;gap:6px}nav button,.tools a{font-size:14px}
+ .cards,.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:10px;margin:12px 0}
+ article,.box{min-width:0;background:#1c2023;border:1px solid var(--line);border-radius:11px;padding:16px;overflow-wrap:anywhere}
+ article span{color:#ddd;font-size:14px}article strong{display:block;font-size:clamp(21px,2.4vw,28px);margin:5px 0;letter-spacing:-.6px;color:var(--gold)}
+ article.good strong,.good{color:var(--green)}article.warn strong,.warn,#err{color:var(--amber)}
+ .split{grid-template-columns:repeat(2,minmax(0,1fr))}.box{margin:12px 0}.split>.box{margin:0}
+ .track{height:10px;background:#353a3f;border-radius:6px;overflow:hidden;margin:5px 0 12px}.fill{height:100%;background:var(--gold);border-radius:6px}.fill.good{background:var(--green)}.fill.warn{background:var(--amber)}
+ .barlabel{display:flex;justify-content:space-between;gap:10px;font-size:14px;flex-wrap:wrap}.barlabel strong{font-size:14px}
+ .item{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:11px 0;flex-wrap:wrap}.item a,.item button{font-size:13px}
+ details{margin:14px 0;color:var(--low);font-size:14px}summary{cursor:pointer;color:var(--gold)}details p{margin-top:9px}
+ .scroller{max-height:345px;overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}th{position:sticky;top:0;background:#1c2023;color:var(--low)}
+ .tools{padding-top:14px;border-top:1px solid var(--line)}.tools a{color:var(--gold)}.legend{margin-bottom:10px;font-size:13px}
+ #err{margin-top:10px}#period{max-width:100%}#body{min-width:0}
+ @media(max-width:700px){.split{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}article,.box{padding:12px}article strong{font-size:20px}nav{display:grid;grid-template-columns:1fr 1fr}nav button{justify-content:center;padding:8px 4px}nav button:first-child{grid-column:span 2}th,td{font-size:12px;padding:8px 3px}.line{align-items:flex-start}.tools a{flex:1 1 auto;justify-content:center}.item{gap:6px}section{padding:12px}}
+ @media(max-width:370px){.cards{grid-template-columns:1fr}}
+ </style>
+ <section><div class="line"><div><div class="kicker">DRAKON &nbsp; / &nbsp; CONTROL INSTITUCIONAL</div><h2>Dirección General</h2><small id="stamp"></small></div>
+ <div class="line"><select aria-label="Periodo del tablero" id="period"><option value="hoy">Hoy</option><option value="semana">Esta semana</option><option value="mes" selected>Este mes</option><option value="90">Últimos 90 días</option><option value="anio">Este año</option></select><button type="button" id="refresh">Actualizar tablero</button></div></div>
+ <p role="status" id="err"></p><nav aria-label="Áreas del tablero"></nav><div id="body"></div>
+ <div class="tools"><a href="#dgAlumnos">Alumnos</a><a href="#dgInscripciones">Inscripciones</a><a href="#ptContable">Contabilidad</a><a href="#dgSocios">Partners</a><a href="certificacion.html">EC1136</a><a href="correo.html?v={{ site.github.build_revision }}&amp;panel=avisos">DRAKON Mail</a></div></section>`;
+ const $=id=>root.getElementById(id),body=$('body'),nav=root.querySelector('nav');
+ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+ const fmt=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}),mx=n=>fmt.format(n/100);
+ const date=s=>s.split('-').reverse().join('/'),clock=s=>new Date(s).toLocaleString('es-MX',{timeZone:'America/Mexico_City',dateStyle:'short',timeStyle:'short'}),pct=(a,b)=>b?Math.round(a*1000/b)/10+' %':'—';
+ const tabs=['Resumen','Control escolar','Finanzas','Comercial','Institución'];
+ let data=null,view=0,generation=0,db=null,busy=false;
+ function box(name,target=body){const part=el('div',null,'box');part.append(el('h3',name));target.append(part);return part}
+ function grid(){const g=el('div',null,'split');body.append(g);return g}
+ function cards(...rows){const g=el('div',null,'cards');for(const [label,value,note,cl] of rows){const a=el('article',null,cl);a.append(el('span',label),el('strong',String(value)),el('small',note));g.append(a)}body.append(g)}
+ function bar(parent,label,n,total,text,cls=''){const line=el('div',null,'barlabel'),track=el('div',null,'track'),fill=el('div',null,'fill '+cls);line.append(el('span',label),el('strong',text??String(n)));fill.style.width=(total?Math.max(0,Math.min(100,n/total*100)):0)+'%';track.append(fill);parent.append(line,track)}
+ function action(parent,caption,detail,to,label){const row=el('div',null,'item'),d=el('div');d.append(el('strong',caption),el('small',detail));row.append(d);if(to!=null){const l=el(typeof to==='number'?'button':'a',label||'Ver');if(typeof to==='number'){l.type='button';l.onclick=()=>select(to)}else l.href=to;row.append(l)}parent.append(row)}
+ function note(summary,txt){const n=el('details');n.append(el('summary',summary),el('p',txt));body.append(n)}
+ function table(parent,heads,rows){if(!rows.length){parent.append(el('small','Sin registros en el periodo.'));return}
+ const w=el('div',null,'scroller'),t=el('table'),tr=t.createTHead().insertRow();w.tabIndex=0;heads.forEach(h=>tr.append(el('th',h)));const b=t.createTBody();for(const cells of rows){const r=b.insertRow();cells.forEach(v=>r.insertCell().textContent=v)}w.append(t);parent.append(w)}
+ const exp=id=>'expediente.html?v={{ site.github.build_revision }}#'+encodeURIComponent(id);
+ function graph(f,parent){const target=box('Ingresos y egresos del periodo',parent);
+ if(!f.movimientos){target.append(el('small','Sin movimientos registrados en este periodo.'));return}
+ const a=el('div',null,'legend');a.append(el('span','● Ingresos','good'),el('span','● Egresos','warn'));target.append(a);
+ const group=f.serie.length>31,tot=new Map();
+ for(const [d,i,e] of f.serie){const k=group?d.slice(0,7):d;if(!tot.has(k))tot.set(k,[0,0]);const z=tot.get(k);z[0]+=i;z[1]+=e}
+ const max=Math.max(1,...[...tot.values()].flat()),wrap=el('div',null,'scroller');target.append(wrap);
+ for(const [d,[i,e]] of [...tot].reverse()){if(!i&&!e)continue;const k=date(d);bar(wrap,k+' · Ingreso',i,max,mx(i),'good');bar(wrap,'Egreso',e,max,mx(e),'warn')}
+ }
+ function academic(target){const b=box('Avance de alumnos activos',target);const n=data.escuela.activos;
+ if(!n){b.append(el('small','Sin alumnos activos.'));return}
+ bar(b,'Promedio de módulos aprobados',data.escuela.avance,100,data.escuela.avance+' %','good');
+ data.grados.forEach((v,i)=>{if(v)bar(b,i===0?'Sin módulos aprobados':i+' de 8 aprobados',v,n,v+' de '+n)})}
+ function select(i){view=i;render()}
+ function render(){
+ if(!data)return;const x=data,f=x.finanzas,c=x.cobranza,e=x.escuela,a=x.asistencia,m=x.mail,k=x.certificacion,v=x.comercial,total=a.presentes+a.retardos+a.faltas+a.justificadas,net=f.ingresos-f.egresos;
+ const corte=date(x.desde)+' – '+date(x.hoy),pend=m.listos+m.bloqueados+m.reservados;
+ const alertMail=!m.activo||!m.ultima||Date.parse(x.hora)-Date.parse(m.ultima)>15*60000;
+ $('stamp').textContent='Actualizado '+clock(x.hora)+' · Ciudad de México';
+ nav.replaceChildren(...tabs.map((name,i)=>{const b=el('button',name);b.type='button';b.setAttribute('aria-pressed',String(view===i));b.onclick=()=>select(i);return b}));
+ body.replaceChildren(el('small','Periodo · '+corte+'   /   Los saldos y estados actuales no cambian con el filtro.'));
+ if(view===0){
+ cards(['Alumnos activos',e.activos,x.inscritos+' con inscripción formal · '+e.total+' perfiles'],['Ingresos',mx(f.ingresos),'Del periodo','good'],['Resultado neto',mx(net),'Ingresos menos egresos',net<0?'warn':''],['Mensualidades vencidas',mx(c.vencido),c.vencidas+' al día de hoy',c.vencidas?'warn':'']);
+ const g=grid(),b=box('Requiere atención',g);
+ if(x.riesgo.length)action(b,x.riesgo.length+' en seguimiento académico','Faltas o evaluación no aprobada',1);
+ if(c.vencidas||x.revision)action(b,c.vencidas+' mensualidades vencidas',x.revision+' pagos en revisión',2);
+ if(x.porAtender||x.caducadas)action(b,x.porAtender===1?'1 preinscripción por atender':x.porAtender+' preinscripciones por atender',x.caducadas?x.caducadas+' pendientes fuera de plazo':'Sin solicitudes vencidas',3);
+ if(alertMail||pend)action(b,alertMail?'Revisar DRAKON Mail':pend+' correos pendientes',m.estado,4);
+ if(b.children.length===1)b.append(el('small','No hay alertas con los criterios actuales.'));
+ academic(g);graph(f,body);
+ cards(['Prospectos',v.prospectos,'Preinscripciones del periodo'],['Conversión',pct(v.convertidos,v.prospectos),v.convertidos+' con inscripción vinculada'],['Constancias',x.curso+x.batalla,'Curso y eventos del periodo'],['Correo escolar',m.automaticos+m.manuales,'Enviados en el periodo']);
+ }
+ if(view===1){
+ cards(['Alumnos activos',e.activos,e.total+' perfiles en total'],['Inscritos',x.inscritos,'Inscritos o validados'],['Suspendidos',e.suspendidos,'Cuentas suspendidas'],['Egresados',e.egresados,'8 módulos aprobados']);
+ const g=grid();academic(g);const b=box('Asistencia del periodo',g);
+ if(total){bar(b,'Asistencia con retardos',a.presentes+a.retardos,total,pct(a.presentes+a.retardos,total),'good');for(const [key,label] of Object.entries({presentes:'Presentes',retardos:'Retardos',faltas:'Faltas',justificadas:'Faltas justificadas'}))bar(b,label,a[key],total,null,key==='faltas'?'warn':'')}else b.append(el('small','Sin registros de asistencia.'));
+ const r=box('Seguimiento académico · '+x.riesgo.length);r.append(el('small','Se incluyen alumnos activos con al menos dos faltas sin justificar en 30 días, una última evaluación de módulo no aprobada o un dictamen no favorable vigente.'));
+ for(const y of x.riesgo)action(r,y.nombre||'Alumno',y.aprobados+'/8 módulos · '+y.faltas+' faltas'+(y.revisar?' · Revisar evaluación o dictamen':''),exp(y.id),'Expediente');
+ note('Cómo se calcula el avance','Cada módulo requiere evaluación aprobada y dictamen favorable del instructor. Los egresados se cuentan por conclusión académica y pueden seguir teniendo acceso activo. La asistencia descarta registros sustituidos y sesiones no realizadas. Una alerta no cambia la situación del alumno.');
+ }
+ if(view===2){
+ cards(['Ingresos de hoy',mx(f.hoy),'Día actual'],['Esta semana',mx(f.semana),'Desde el lunes'],['Este mes',mx(f.mes),'Desde el día 1']);
+ cards(['Ingresos',mx(f.ingresos),'Del periodo','good'],['Gastos',mx(f.egresos),'Del periodo','warn'],['Resultado neto',mx(net),f.movimientos+' movimientos registrados',net<0?'warn':'good']);
+ graph(f,body);
+ cards(['Por vencer',mx(c.pendiente),c.pendientes+' mensualidades, incluye hoy'],['Vencido',mx(c.vencido),c.vencidas+' mensualidades','warn'],['Comisiones pendientes',mx(x.comisiones),'Asociados · Sin liquidar'],['Pagos en revisión',x.revision,'Registrados sin confirmar']);
+ const b=box('Cobranza vencida actual');if(!x.morosos.length)b.append(el('small','Sin mensualidades vencidas.'));
+ for(const y of x.morosos)action(b,y.nombre||'Sin perfil vinculado',mx(y.saldo)+' · Desde '+date(y.vence),y.id?exp(y.id):'#dgPagos',y.id?'Expediente':'Pagos');
+ note('Qué incluye el resultado neto','Importes en MXN. Es el resultado del control contable registrado, no una utilidad fiscal. Se consideran movimientos manuales, pagos confirmados y liquidaciones pagadas. Los cargos cancelados quedan fuera de los saldos. Los pagos registrados descuentan saldo mientras se revisan, pero se reconocen como ingreso al confirmarse. Las comisiones incluyen ajustes aplicados y liquidaciones aún no pagadas.');
+ }
+ if(view===3){
+ cards(['Preinscripciones',v.prospectos,'Recibidas en el periodo'],['Aceptadas',v.aceptados,'Del mismo grupo'],['Conversión',pct(v.convertidos,v.prospectos),v.convertidos+' inscripciones vinculadas'],['Altas formales',x.altas,'Registros creados en el periodo']);
+ cards(['Por atender',x.porAtender,'Pendientes en plazo'],['Fuera de plazo',x.caducadas,'Pendientes vencidas'],['Asociados activos',x.asociados,'Actualmente']);
+ const g=grid();for(const [rows,label] of [[x.porSocio,'Asociado'],[x.porSede,'Sede']]){
+ const b=box('Por '+label.toLowerCase(),g);table(b,[label,'Prospectos','Inscritos','%'],rows.map(y=>[y.nombre,y.prospectos,y.inscritos,pct(y.inscritos,y.prospectos)]))}
+ addInfo('La conversión mide las preinscripciones recibidas en el periodo que ya tienen una inscripción formal vinculada. Las altas directas se incluyen en altas formales. Sin prospectos, la tasa queda sin calcular.');
+ }
+ if(view===4){
+ cards(['Instructores activos',x.instructores,'Autorizados actualmente'],['Constancias del curso',x.curso,'Emitidas en el periodo'],['Batalla de Barbería',x.batalla,'Constancias del periodo'],['EC1136 en proceso',k.alineacion+k.capacitacion+k.evaluacion,'Accesos activos']);
+ const g=grid(),ce=box('Certificación EC1136',g),mail=box('DRAKON Mail',g);
+ const n=Object.values(k).reduce((s,i)=>s+i,0);
+ for(const [key,label] of Object.entries({alineacion:'Alineación',capacitacion:'Capacitación',evaluacion:'Evaluación',concluido:'Proceso concluido'}))bar(ce,label,k[key],n);
+ ce.append(el('small','Una etapa concluida no acredita por sí sola una certificación. Se excluyen constancias de prueba y reconocimientos.'));
+ mail.append(el('strong',alertMail?'Revisar automatización':'Automatización activa',alertMail?'warn':'good'),el('small',m.ultima?'Último ciclo: '+clock(m.ultima):'Sin ciclo registrado'));
+ action(mail,'Enviados · '+(m.automaticos+m.manuales),m.automaticos+' automáticos y '+m.manuales+' desde expedientes en el periodo');
+ action(mail,'Pendientes · '+pend,m.listos+' listos, '+m.bloqueados+' sin destinatario válido y '+m.reservados+' por verificar','correo.html?v={{ site.github.build_revision }}&panel=avisos','Ver avisos');
+ mail.append(el('small','Solo comunicaciones escolares registradas. Se excluyen las pruebas internas y el resto del buzón.'));
+ }
+ }
+ function addInfo(s){body.append(el('p',s,'muted'))}
+ function clear(){generation++;busy=false;data=null;db=null;body.replaceChildren();nav.replaceChildren();$('stamp').textContent='';$('err').textContent='';host.hidden=true;$('refresh').disabled=false}
+ async function load(client=db,force=false){
+ if(!client||busy&&!force)return;
+ db=client;const id=++generation;busy=true;$('refresh').disabled=true;
+ const period=$('period').value;
+ if(force){body.replaceChildren();nav.replaceChildren();$('stamp').textContent='';$('err').textContent='Consultando indicadores…'}
+ try{
+ const r=await client.rpc('drakon_tablero_dg',{periodo:period});if(generation!==id)return;
+ if(r.error?.code==='42501'){clear();return}
+ if(r.error||!r.data)throw Error();
+ data=r.data;host.hidden=false;$('err').textContent='';render();
+ }catch{if(id===generation){host.hidden=false;body.replaceChildren();nav.replaceChildren();$('stamp').textContent='';$('err').textContent='No se pudo actualizar el tablero. Vuelve a intentarlo. Los demás controles siguen disponibles.'}}
+ finally{if(id===generation){busy=false;$('refresh').disabled=false}}
+ }
+ $('period').onchange=()=>load(db,true);$('refresh').onclick=()=>load();
+ setInterval(()=>{if(!document.hidden&&!host.hidden)load()},300000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!host.hidden)load()});
+ return {load,clear};
+})();
+</script>
     <p><a href="correo.html?v={{ site.github.build_revision }}&amp;panel=cuentas" target="_blank" rel="noopener noreferrer">Administrar cuentas en DRAKON Mail</a></p>
     <p><a href="correo.html?v={{ site.github.build_revision }}&amp;panel=avisos" target="_blank" rel="noopener noreferrer">Avisos escolares automáticos · DRAKON Mail</a></p>
     <p>Conecta Dirección y activa los envíos para procesar inscripciones, pagos, evaluaciones y constancias con PDF.</p>
 
-    <h2>Control de alumnos</h2>
+    <h2 id="dgAlumnos">Control de alumnos</h2>
     <p><a href="expediente.html?v={{ site.github.build_revision }}">Expediente digital del alumno</a> · Dirección General</p>
 
     <div class="grid">
@@ -322,7 +460,7 @@ footer {
 
     <div id="lista" class="tabla-scroll"></div>
 
-    <h2>Inscripciones (pre-registro e inscripción formal)</h2>
+    <h2 id="dgInscripciones">Inscripciones (pre-registro e inscripción formal)</h2>
     <p>La inscripción formal se recibe con la CURP y el correo verificado. Para referidos, acepta primero la preinscripción en el panel de asociados.</p><p><a href="certificacion.html">Gestionar accesos de Certificación</a></p>
     <select class="filtro" id="filtroInscripcion">
       <option value="">Todas</option>
@@ -346,7 +484,7 @@ footer {
     <div id="listaProgreso" class="tabla-scroll"></div>
     <div id="detalleProgreso" class="tabla-scroll"></div>
 
-    <h2>DRAKON Partners</h2>
+    <h2 id="dgSocios">DRAKON Partners</h2>
     <p><a href="constancias-batalla.html">Emitir constancias de la Batalla de Barbería</a></p>
     <p class="notice">Gestión de asociados, preinscripciones, finanzas y campañas. Solo Dirección General. Los importes se muestran en pesos mexicanos (MXN); el servidor guarda centavos enteros y la página convierte en ambos sentidos.</p>
 
@@ -486,7 +624,7 @@ footer {
       </div>
 
       <div class="card">
-        <h3>Pagos de alumnos</h3>
+        <h3 id="dgPagos">Pagos de alumnos</h3>
         <select class="filtro" id="ptFiltroTipoObl">
           <option value="">Todos los tipos</option>
           <option value="inscripcion">Inscripción</option>
@@ -737,6 +875,7 @@ let columnasNuevas = false;
 
 function limpiarPanel() {
   panel.hidden = true;
+  tableroDireccion.clear();
   alumnos = [];
   lista.replaceChildren();
   registro.hidden = true;
@@ -847,6 +986,7 @@ async function cargarAlumnos() {
     mostrarAlumnos();
 
     panel.hidden = false;
+    tableroDireccion.load(cliente,true);
 
     estado.textContent =
       'Bienvenido al panel administrativo DRAKON.';
@@ -1472,6 +1612,7 @@ if (cliente) { cliente.auth.onAuthStateChange((evento) => {
 }); }
 
 if (iniciarAdmin()) {
+  cliente.auth.onAuthStateChange(ev=>{if(ev==="SIGNED_OUT")tableroDireccion.clear()});
   cargarAlumnos();
   cargarInscripciones();
   cargarProgreso();
