@@ -20,7 +20,19 @@ layout: null
     #gestion > label { display: block; margin-block: .75rem; }
     #buscar { max-width: 100%; }
     .acciones { display: flex; flex-wrap: wrap; gap: .5rem; }
-  </style>
+  #centro{border:1px solid #947436;border-radius:18px;padding:clamp(12px,3vw,26px);margin:1.25rem 0;overflow-wrap:anywhere;background:#17191b;color:#f6f1e9;color-scheme:dark}
+#centro :is(label,small,strong){display:block;margin:10px 0}
+#centro :is(input:not([type=checkbox]),textarea,select){box-sizing:border-box;width:100%;max-width:100%;padding:11px;border-radius:7px;background:#101213;color:#fff;border:1px solid #63666b;font:inherit}
+#centro :is(article,form,details){padding:14px 0;border-top:1px solid #444;margin-top:1rem}
+#centro :is(summary,a,.ceTag){color:#f2ca80;cursor:pointer;font-weight:bold}
+#centro button{cursor:pointer;padding:10px 14px;border-radius:9px;border:1px solid #ae9058;background:#252525;color:#f1d299;max-width:100%;white-space:normal}
+#centro :is(button[aria-pressed=true],button[type=submit]){background:#f1d299;color:#171717}
+#centro .ceBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ceResumen{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin:16px 0}
+.ceResumen div{background:#24272a;padding:0 14px;border-radius:10px}.ceResumen small{color:#ddd}
+#ceStatus{white-space:pre-line}#centro p{line-height:1.55}
+@media print{body.ceImpresion>:not(.ceHoja),.ceHoja button{display:none!important}body.ceImpresion,.ceHoja,.ceHoja *{background:white!important;color:black!important;overflow:visible!important;height:auto!important}.ceHoja{font:12pt/1.4 Arial;overflow-wrap:anywhere}}
+</style>
 </head>
 <body>
   <header class="mast">
@@ -44,6 +56,7 @@ layout: null
     </form>
     <button id="salir" type="button" hidden>Cerrar sesión</button>
 
+    <section id="centro" hidden></section>
     <section id="proceso" hidden>
       <h2 id="bienvenida"></h2>
       <p id="etapa"></p>
