@@ -1,0 +1,183 @@
+---
+layout: null
+---
+<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Gestión · DRAKON</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101213;color:#f2f0eb;font:16px/1.5 system-ui,sans-serif}header,main{max-width:1160px;margin:auto;padding:20px}header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid #383939}header img{width:54px;height:54px;object-fit:contain}header b{letter-spacing:.18em;margin-right:auto}h1,h2,h3,p{margin:.45rem 0}h1{font-size:clamp(1.6rem,5vw,2.6rem);letter-spacing:-.035em}h2{font-size:1.17rem}h3{font-size:1rem}small,.low,th{color:#bbbdb9}small{display:block}a,summary{color:#efce8b;cursor:pointer}summary{font-weight:600;padding:8px 0}nav{margin:18px 0}button,input,select{font:inherit;padding:.62rem .84rem;max-width:100%;background:#121416;border:1px solid #585a59;color:inherit;border-radius:9px;color-scheme:dark}input,select{width:100%;min-height:46px}button{cursor:pointer;font-size:.92rem}button:hover,button:focus-visible{border-color:#efd094}button[aria-pressed=true],button[type=submit],.gold{background:#e9ca8a;color:#171612;font-weight:650;border-color:#e9ca8a}button:disabled{opacity:.6}article,.tile,details{background:#1a1d1f;border:1px solid #34393b;border-radius:14px;padding:16px;margin:14px 0;min-width:0}.grid,form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(214px,100%),1fr));align-items:end}.tile{margin:0;align-self:stretch}.tile b{font-size:1.45rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.good{color:#99d9b2}.warn{color:#f2b693}label{font-size:.92rem;color:#dbdcd8;min-width:0}label>*{margin-top:5px}form{margin:14px 0}input[type=checkbox]{width:auto;vertical-align:middle;min-height:0}.scroll{overflow:auto;max-height:460px}table{border-collapse:collapse;width:100%;font-size:.9rem;text-align:left}th,td{padding:10px;border-bottom:1px solid #373b3c;min-width:86px;max-width:300px;overflow-wrap:anywhere}th{position:sticky;top:0;background:#1a1d1f}td button{margin:3px}#status{white-space:pre-line;overflow-wrap:anywhere;color:#ffdc99}#status:not(:empty){position:sticky;top:0;z-index:3;padding:12px;background:#322d22;border-radius:8px}.card{max-width:440px;margin:18px auto;padding:26px;border:2px solid #dfbd78;background:#151719;border-radius:22px;text-align:center;break-inside:avoid}.card svg{display:block;width:min(100%,240px);height:auto;margin:18px auto;background:white}.card img{width:74px;height:74px;object-fit:contain}.card h2{font-size:1.5rem}.card strong{color:#efce8b;letter-spacing:.1em}.card p{overflow-wrap:anywhere}#month{width:auto}.metric{font-variant-numeric:tabular-nums}.danger{color:#f6a396}
+@media print{body{background:white;color:black}header,nav,form,button,#status,#actions,.noPrint,summary{display:none!important}article,.tile,th,.card{background:white;color:black;border-color:#555}.card *,.tile *,small,.low{color:black!important}.scroll{overflow:visible;max-height:none}body.printCard main>:not(#card){display:none!important}}
+</style></head><body><header><img src="logo-drakon.png" alt=""><b>DRAKON</b><a href="index.html#accesos">Inicio</a><a href="cuenta.html">Mi cuenta</a></header>
+<main><div id="actions"></div><nav id="tabs"></nav><p id="status" role="status">Consultando…</p><div id="card"></div><section id="page"></section></main>
+<script src="supabase-js.min.js?v={{ site.github.build_revision }}"></script>
+<script type="module">
+import {config} from './aula-real/config.mjs';
+import QR from './aula-real/vendor/qrcode-generator-2.0.4.mjs';
+const db=window.supabase.createClient(config.url,config.publishableKey),$=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(n/100);
+const fecha=s=>!s?'—':s.length===10?s.split('-').reverse().join('/'):new Date(s).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Mexico_City'});
+const btn=(act,label,cl='')=>'<button type="button" class="'+cl+'" data-do="'+esc(act)+'">'+esc(label)+'</button>';
+const field=(k,label,type='text',ex='required')=>'<label>'+label+'<input type="'+type+'" name="'+k+'" '+ex+'></label>';
+const sel=(k,label,opts)=>'<label>'+label+'<select required name="'+k+'"><option value="">Selecciona</option>'+opts.map(x=>{let [v,n]=Array.isArray(x)?x:[x,x];return '<option value="'+esc(v)+'">'+esc(n)+'</option>'}).join('')+'</select></label>';
+const form=(op,html,title)=>'<form data-op="'+op+'">'+html+'<button type="submit">'+title+'</button></form>';
+const box=(title,html)=>'<article><h2>'+title+'</h2>'+html+'</article>';
+const tiles=rows=>'<div class="grid">'+rows.map(([label,n,note,cl])=>'<div class="tile"><small>'+label+'</small><b class="'+(cl||'')+'">'+esc(n)+'</b><small>'+esc(note)+'</small></div>').join('')+'</div>';
+const table=(heads,rows)=>rows.length?'<div class="scroll" tabindex="0"><table><thead><tr>'+heads.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+(typeof v==='object'&&v?.html?v.html:esc(v??'—'))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p class="low">Sin registros.</p>';
+const say=t=>$('status').textContent=t;
+let data,tab=location.hash.slice(1)||'resumen',month='',busy=false,epoch=0;
+const api=async(op,d={})=>{const {data,error}=await db.rpc('drakon_gestion',{op,d});if(error)throw Error(error.code==='P0001'?error.message:'No se completó la solicitud. Comprueba el acceso y los datos.');return data};
+const nav={resumen:'Resumen',finanzas:'Finanzas',docentes:'Instructores',tarjetas:'Credenciales',copias:'Respaldos y bitácora'};
+function mostrar(){
+ const keys=data.dg?Object.keys(nav):data.docente?['docentes','tarjetas']:['tarjetas'];if(!keys.includes(tab))tab=keys[0];
+ $('actions').innerHTML='<small>'+ (data.dg?'DIRECCIÓN GENERAL':'MI CUENTA')+'</small><h1>'+nav[tab]+'</h1><div class="row">'+(data.dg||data.docente?'<input aria-label="Mes" type="month" id="month" min="2000-01" max="2100-12" value="'+month+'">':'')+btn('refresh','Actualizar')+(data.dg?'<a href="administracion.html">Administración</a><a href="expediente.html">Expedientes</a><a href="certificacion.html">EC1136</a><a href="partners.html">Partners</a><a href="correo.html?panel=avisos">DRAKON Mail</a>':'')+'</div>';
+ $('tabs').innerHTML=keys.map(k=>'<button type="button" data-do="tab:'+k+'" aria-pressed="'+(tab===k)+'">'+nav[k]+'</button>').join('');
+ $('card').replaceChildren();$('page').innerHTML=({resumen,finanzas,docentes,tarjetas,copias})[tab]();
+}
+
+const sum=(rows,k)=>rows.reduce((n,x)=>n+Number(x[k]||0),0);
+function resumen(){
+ const f=data.fin,b=data.copias[0],h=data.turnos;
+ return tiles([['Resultado del mes',money(f.neto),'Ingresos menos egresos',f.neto>=0?'good':'warn'],['Clases',h.filter(x=>x.estado!=='Cancelada').length,'Del mes seleccionado'],['Credenciales vigentes',data.tarjetas.filter(x=>x.vigente).length,'A la fecha'],['Último respaldo',b?fecha(b.fecha):'Sin copia',b?b.tablas+' tablas':'Revisar',b&&Date.now()-Date.parse(b.fecha)<36*3600000?'good':'warn']])+
+ box('Seguimiento del mes',table(['Concepto','Importe'],[['Mensualidades e inscripciones con saldo y vencimiento en el mes',money(f.porCobrar)],['Clases asistidas con importe por pagar',money(f.porPagar)],['Ingresos EC1136 incluidos en el total',money(sum(f.movimientos.filter(x=>x.concepto.startsWith('EC1136 · ')),'importe'))],['Comisiones de asociados pagadas',money(sum(f.movimientos.filter(x=>x.origen==='Liquidación Partners'),'importe'))]]))+
+ box('DRAKON Mail','<p>'+esc(data.correo?.activo?'Motor activo':'Motor detenido')+' · '+esc(fecha(data.correo?.ultimo))+'</p><p>'+esc(data.correo?.estado)+'</p><a href="correo.html?panel=avisos">Revisar avisos</a>')+
+ box('Centro de operaciones','<p>La contabilidad recibe pagos de alumnos, certificación, liquidaciones y gastos de la escuela. Los horarios y las credenciales usan las cuentas y grupos existentes.</p><a href="administracion.html#ptContable">Registrar otros movimientos</a>');
+}
+const cents=field('importe','Importe MXN','number','required step=".01" min=".01" max="21474836.47"');
+const movimientos=f=>f.movimientos.map(x=>[fecha(x.fecha),x.origen,x.concepto,x.referencia||'—',x.tipo,money(x.importe)]);
+function finanzas(){
+ const f=data.fin,pp=f.presupuesto,pi=sum(pp.filter(x=>x.tipo==='ingreso'),'centavos'),pe=sum(pp.filter(x=>x.tipo==='egreso'),'centavos');
+ const dias=new Map();for(const x of f.movimientos){if(!dias.has(x.fecha))dias.set(x.fecha,{ingreso:0,egreso:0});dias.get(x.fecha)[x.tipo]+=Number(x.importe)}
+ let saldo=0;const flujo=[...dias.keys()].sort().map(d=>{const x=dias.get(d);saldo+=x.ingreso-x.egreso;return [fecha(d),money(x.ingreso),money(x.egreso),money(saldo)]});
+ const c=f.corte;
+ return tiles([['Ingresos',money(f.ingresos),'Previsto '+money(pi)],['Egresos',money(f.egresos),'Previsto '+money(pe)],['Resultado neto',money(f.neto),'Previsto '+money(pi-pe)],['Diferencia',money(f.neto-pi+pe),'Real menos presupuesto']])+
+ box('Presupuesto y gastos recurrentes','<p>Elige el mes de inicio arriba. El presupuesto no genera cobros ni egresos reales. Si el día no existe, se usa el último día del mes.</p>'+form('plan',sel('tipo','Tipo',['ingreso','egreso'])+field('concepto','Concepto','text','required minlength="3" maxlength="120"')+cents+field('dia','Día del mes','number','min="1" max="31" required')+field('mensual','Repetir cada mes','checkbox',''),'Agregar previsión')+table(['Fecha','Tipo','Concepto','Importe','Frecuencia','Acción'],pp.map(p=>[fecha(p.previsto),p.tipo,p.concepto,money(p.centavos),p.mensual?'Mensual':'Única',{html:btn('detener:'+p.id,'Retirar desde este mes')}])) )+
+ box('Flujo de efectivo registrado',table(['Fecha','Ingresos','Egresos','Neto acumulado del mes'],flujo))+
+ box('Corte mensual de Dirección',c?'<p>Guardado el '+esc(fecha(c.fecha))+' · Neto '+money(c.resumen.neto)+' · Variación posterior '+money(f.neto-c.resumen.neto)+'</p>'+btn('corteCSV','Descargar corte original'):'<p>Guarda el estado de los movimientos al momento del corte. Los periodos de Partners y la captura posterior permanecen disponibles.</p>'+btn('corte','Guardar corte del mes'))+
+ box('Movimientos del mes','<div class="row">'+btn('csv','Descargar CSV')+btn('print','Imprimir')+'<a href="administracion.html#ptContable">Control contable</a></div>'+table(['Fecha','Origen','Concepto','Referencia','Tipo','Importe'],movimientos(f)));
+}
+function docentes(){
+ const h=data.turnos,gr=data.grupos||[],doc=data.actividad||[],opts=(data.personas||[]).filter(p=>p.rol==='alumno').map(p=>[p.id,p.nombre]);
+ const asistidos=h.filter(t=>['Presente','Retardo'].includes(t.estado));
+ const hours=arr=>(arr.reduce((s,t)=>s+Date.parse(t.fin)-Date.parse(t.inicio),0)/36e5).toFixed(1);
+ let s=tiles([['Clases previstas',h.filter(t=>t.estado!=='Cancelada').length,'Mes seleccionado'],['Horas de clases asistidas',hours(asistidos),'Según horario'],['Por pagar',money(sum(asistidos.filter(t=>!t.pago),'importe')),'Con importe registrado'],['Pagado',money(sum(h.filter(t=>t.pago),'importe')),'Por mes de clase']]);
+ if(data.dg)s+=box('Actividad por instructor',table(['Instructor','Asignados','Clases asistidas','Retardos','Faltas','Diarios','Dictámenes'],doc.map(x=>{const ts=h.filter(t=>t.docente===x.id);return [x.nombre,x.asignados,asistidos.filter(t=>t.docente===x.id).length,ts.filter(t=>t.estado==='Retardo').length,ts.filter(t=>t.estado==='Falta').length,x.diarios,x.evaluaciones]}))+'<small>Asignaciones actuales. Las demás columnas corresponden al mes seleccionado.</small>')+
+ '<details><summary>Grupos y alumnos del aula</summary>'+form('grupo',field('nombre','Nombre del grupo','text','required minlength="3" maxlength="80"'),'Crear grupo')+form('miembro',sel('grupo','Grupo',gr.map(x=>[x.id,x.nombre]))+sel('persona','Alumno',opts)+sel('activo','Movimiento',[['si','Agregar'],['no','Retirar']]),'Actualizar grupo')+table(['Grupo','Integrantes activos'],gr.map(x=>[x.nombre,x.alumnos.map(id=>opts.find(o=>o[0]===id)?.[1]||'Perfil inactivo').join(', ')||'Sin integrantes']))+'<a href="cuenta.html">Revisar asignaciones en el aula</a></details>'+
+ box('Programar clase · hora de Ciudad de México',form('turno',sel('persona','Instructor',doc.map(x=>[x.id,x.nombre]))+sel('grupo','Grupo',gr.map(x=>[x.id,x.nombre]))+field('sede','Sede','text','required maxlength="100"')+field('inicio','Inicio','datetime-local')+field('fin','Fin','datetime-local')+field('importe','Honorarios MXN · opcional','number','step=".01" min="0" max="21474836.47"'),'Programar'));
+ return s+box('Horario y asistencia',table(['Inicio','Fin','Instructor','Grupo y sede','Asistencia','Honorarios','Estado'],h.map(t=>[fecha(t.inicio),fecha(t.fin),t.nombre,t.grupoNombre+' · '+t.sede,t.estado+(t.observacion?' · '+t.observacion:''),t.importe==null?'Por definir':money(t.importe),t.pago?'Pagado':data.dg?{html:btn('clase:'+t.id,'Gestionar')}:t.estado==='Cancelada'?'Cancelada':'Sin pago registrado'])))+'<div id="edit"></div>';
+}
+function clase(id){
+ const t=data.turnos.find(x=>x.id===id);
+ $('edit').innerHTML=box(esc(t.nombre+' · '+t.grupoNombre+' · '+fecha(t.inicio)),form('asistencia:'+id,sel('tipo','Asistencia',['Presente','Retardo','Falta','Justificada','Cancelada','Programada'])+field('concepto','Observación interna','text','maxlength="500"'),'Guardar asistencia')+form('importe:'+id,cents,'Definir honorarios')+(['Presente','Retardo'].includes(t.estado)&&t.importe>0?'<p>Registra solo pagos ya realizados. Se reflejarán como egreso en la fecha de hoy. No se transfiere dinero.</p>'+form('pagar:'+id,field('concepto','Referencia única del pago','text','required minlength="3" maxlength="120"'),'Registrar pago de '+money(t.importe)):''));
+ $('edit').scrollIntoView({block:'nearest'});
+}
+function tarjetas(){
+ return (data.dg?box('Emitir credencial',form('emitir',sel('titular','Persona habilitada',data.personas.map(p=>[p.rol+'|'+p.id,p.nombre+' · '+p.rol]))+field('vence','Vigencia hasta','date','required min="'+data.hoy+'"'),'Emitir con QR')+'<p>Una nueva emisión sustituye la credencial anterior de esa persona. Para asociados se utiliza el registro de Partners y se requiere una cuenta vinculada.</p>'):'')+
+ box('Credenciales digitales',table(['Titular','Perfil','Folio','Vence','Estado','Opciones'],data.tarjetas.map(t=>[t.nombre,t.rol,t.id.slice(0,8).toUpperCase(),fecha(t.vence),t.vigente?'Vigente':t.baja?'Revocada':'Sin vigencia',{html:(t.vigente?btn('tarjeta:'+t.id,'Ver QR'):'')+(data.dg&&!t.baja?btn('revocar:'+t.id,'Revocar','danger'):'')||'—'}]))+'<p>Al verificar el QR se muestran las iniciales, perfil, folio y vigencia. El nombre completo solo aparece en la credencial privada.</p>');
+}
+function copias(){
+ return box('Respaldo diario · 03:10 CDMX','<p>Se conservan las siete copias más recientes, cifradas en la misma base. Incluyen datos operativos del aula, expedientes, certificación, finanzas, Partners y registro de avisos. El inventario identifica los archivos sin copiar el contenido multimedia. Se excluyen las cuentas de acceso, secretos y configuración privada.</p><p>Para conservar una copia independiente, descárgala con una frase privada. Si pierdes la frase, la descarga no podrá descifrarse.</p>'+btn('respaldo','Crear copia ahora')+
+ table(['Fecha','Tablas','Filas','Archivos','Tamaño','Acciones'],data.copias.map(x=>[fecha(x.fecha),x.tablas,x.filas,x.archivos,Math.ceil(x.bytes/1024)+' KiB',{html:btn('revisar:'+x.id,'Verificar')+btn('exportar:'+x.id,'Descargar cifrada')}]))+'<div id="export"></div>')+
+ box('Recuperación de una descarga','<p>La comprobación se ejecuta dentro de este dispositivo. Permite recuperar una tabla en JSON sin sobrescribir producción.</p>'+form('recuperar',field('file','Copia .drakon','file','accept=".drakon" required')+field('clave','Frase privada','password','autocomplete="off" required'),'Abrir copia')+'<div id="restore"></div>')+
+ box('Bitácora · últimos 100 cambios',table(['Fecha','Responsable','Módulo','Operación','Registro'],data.log.map(x=>[fecha(x.fecha),x.responsable,x.tabla,x.accion,x.registro])));
+}
+
+function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+function csv(f){
+ const quote=x=>{let v=String(x??'');if(/^[\s]*[=+@-]/.test(v))v="'"+v;return '"'+v.replaceAll('"','""')+'"'};
+ const lines=[['Fecha','Origen','Concepto','Referencia','Tipo','Importe MXN'],...f.movimientos.map(x=>[x.fecha,x.origen,x.concepto,x.referencia,x.tipo,(x.importe/100).toFixed(2)])];
+ save(new Blob(['\ufeff'+lines.map(row=>row.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),'DRAKON-'+month+'-'+(f===data.fin?'actual':'corte')+'.csv');
+}
+const encode=x=>new TextEncoder().encode(x);
+async function llave(pass,salt){
+ const base=await crypto.subtle.importKey('raw',encode(pass),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function cifrar(json,pass){
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const bytes=await crypto.subtle.encrypt({name:'AES-GCM',iv},await llave(pass,salt),encode(JSON.stringify(json)));
+ return new Blob(['DRAKON01',salt,iv,bytes],{type:'application/octet-stream'});
+}
+async function recuperar(file,pass){
+ if(file.size>50000000)throw Error('Archivo demasiado grande.');
+ const a=new Uint8Array(await file.arrayBuffer()),dec=new TextDecoder();
+ if(dec.decode(a.slice(0,8))!=='DRAKON01')throw Error('Formato de respaldo incorrecto.');
+ try{
+ const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:a.slice(24,36)},await llave(pass,a.slice(8,24)),a.slice(36));
+ const doc=JSON.parse(dec.decode(bytes));if(doc.version!==1||!doc.tablas)throw Error();return doc;
+ }catch{throw Error('El archivo está alterado o la frase es incorrecta.')}
+}
+async function mostrarQR(id){
+ const n=epoch,t=await api('tarjeta',{id});if(n!==epoch)return;
+ const url=location.origin+location.pathname+'#verificar='+t.codigo;
+ const qr=QR(0,'M');qr.addData(url);qr.make();
+ $('card').innerHTML='<div class="card"><img src="logo-drakon.png" alt="DRAKON"><h2>'+esc(t.nombre)+'</h2><strong>'+esc(t.rol.toUpperCase())+'</strong><p>Grupo DRAKON · '+esc(t.id.slice(0,8).toUpperCase())+'</p>'+qr.createSvgTag({cellSize:5,margin:20,scalable:true})+'<p>Válida hasta '+fecha(t.vence)+'</p><a class="noPrint" href="'+esc(url)+'" target="_blank" rel="noreferrer">Comprobar vigencia</a></div><div class="row">'+btn('printQR','Imprimir o guardar como PDF')+btn('ocultar','Ocultar')+'</div>';
+ $('card').scrollIntoView({block:'start'});
+}
+async function validar(codigo){
+ const {data:v,error}=await db.rpc('drakon_validar_tarjeta',{codigo});
+ if(error)throw Error('No se pudo consultar la vigencia. Reintenta con conexión.');
+ say('');$('page').innerHTML='<div class="card"><img src="logo-drakon.png" alt="DRAKON"><p>Verificación institucional</p>'+(v?.vigente?'<h1 class="good">Vigente</h1><h2>'+esc(v.iniciales)+'</h2><strong>'+esc(v.rol.toUpperCase())+'</strong><p>Folio '+esc(v.folio)+' · Hasta '+fecha(v.vence)+'</p><small>Comprueba que los datos coincidan con la credencial presentada.</small>':'<h1 class="warn">Sin vigencia</h1><p>No se encontró una credencial activa con este código.</p>')+'</div>';
+}
+function clean(){epoch++;data=null;for(const id of ['actions','tabs','card','page'])$(id).replaceChildren()}
+async function iniciar(msg=''){
+ const n=++epoch;$('page').replaceChildren();$('card').replaceChildren();say('Actualizando…');
+ if(location.hash.startsWith('#verificar=')){await validar(location.hash.slice(11));return}
+ const {data:s}=await db.auth.getUser();if(n!==epoch)return;
+ if(!s.user){clean();say('Inicia sesión con tu cuenta de DRAKON y vuelve a esta página.');$('page').innerHTML='<a href="cuenta.html">Acceso escolar</a> · <a href="partners.html">Acceso de asociados</a>';return}
+ const out=await api('inicio',month?{mes:month+'-01'}:{});if(n!==epoch)return;
+ data=out;month=data.mes.slice(0,7);mostrar();say(msg);
+}
+async function ejecutar(fn){
+ if(busy)return;busy=true;try{await fn()}catch(e){say(e.message||'No se completó la operación.')}finally{busy=false}
+}
+document.addEventListener('change',e=>{if(e.target.id==='month'&&e.target.value&&!busy){month=e.target.value;ejecutar(()=>iniciar())}});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-do]');if(!b||!data)return;
+ const [op,id]=b.dataset.do.split(':');
+ ejecutar(async()=>{
+ if(op==='tab'){tab=id;history.replaceState(null,'','#'+tab);mostrar();say('');return}
+ if(op==='refresh')return iniciar();
+ if(op==='clase')return clase(id);
+ if(op==='tarjeta')return mostrarQR(id);
+ if(op==='ocultar')return $('card').replaceChildren();
+ if(op==='csv'||op==='corteCSV')return csv(op==='csv'?data.fin:data.fin.corte.resumen);
+ if(op==='print'||op==='printQR'){document.body.classList.toggle('printCard',op==='printQR');try{window.print()}finally{document.body.classList.remove('printCard')}return}
+ if(op==='exportar'){
+ $('export').innerHTML=form('exportar:'+id,field('clave','Frase privada · 14 caracteres o más','password','autocomplete="new-password" required minlength="14"')+field('otra','Confirma la frase','password','autocomplete="new-password" required'),'Cifrar y descargar');
+ $('export').scrollIntoView({block:'nearest'});return}
+ if(op==='revisar'){say('Validando copia…');const r=await api(op,{id});say('Integridad verificada. Se reconstruyeron '+r.filas+' filas en memoria. Archivos coincidentes con el inventario: '+r.coinciden+' de '+r.archivos+'.');return}
+ const mensajes={revocar:'¿Revocar la credencial? El código dejará de ser válido.',detener:'¿Retirar esta previsión desde '+month+' sin cambiar los meses anteriores?',corte:'¿Guardar el corte único de '+month+' con las cifras actuales?',respaldo:'¿Crear una copia cifrada ahora? Se retienen las siete más recientes.'};
+ if(!mensajes[op]||!confirm(mensajes[op]))return;
+ say('Procesando…');await api(op,{id:id||crypto.randomUUID(),mes:month+'-01'});await iniciar('Operación completada.');
+ });
+});
+document.addEventListener('submit',e=>{
+ e.preventDefault();const f=e.target;if(!f.dataset.op)return;
+ ejecutar(async()=>{
+ const [op,k]=f.dataset.op.split(':'),d=Object.fromEntries(new FormData(f)),id=k||crypto.randomUUID(),n=epoch;
+ if(op==='exportar'){
+ if(d.clave!==d.otra)throw Error('Las frases no coinciden.');
+ f.reset();say('Cifrando en este dispositivo…');const doc=await api('exportar',{id}),blob=await cifrar(doc,d.clave);
+ if(n!==epoch)return;save(blob,'DRAKON-'+doc.fecha.slice(0,10)+'-'+id.slice(0,8)+'.drakon');$('export').replaceChildren();say('Descarga cifrada preparada. Conserva la frase por separado.');return}
+ if(op==='recuperar'){
+ f.reset();$('restore').replaceChildren();say('Comprobando…');const doc=await recuperar(d.file,d.clave);if(n!==epoch)return;
+ const names=Object.keys(doc.tablas);$('restore').innerHTML='<p>'+esc(fecha(doc.fecha))+' · '+names.length+' tablas · '+doc.archivos.length+' archivos en el inventario</p>'+sel('tabla','Recuperar datos',[...names.map(k=>[k,k+' · '+doc.tablas[k].length+' filas']),['inventario','Inventario de archivos']])+'<button type="button">Extraer JSON privado</button>';
+ $('restore').querySelector('button').onclick=()=>{const key=$('restore').querySelector('select').value;if(!key||!confirm('Se descargará esta tabla sin cifrar. ¿Guardar en un dispositivo privado?'))return;save(new Blob([JSON.stringify(key==='inventario'?doc.archivos:doc.tablas[key])],{type:'application/json'}),'DRAKON-'+key+'.json')};say('Copia íntegra. Ningún dato de producción fue modificado.');return}
+ if(op==='pagar'&&!confirm('¿Registrar como egreso el pago ya realizado por '+money(data.turnos.find(x=>x.id===id).importe)+'?'))return;
+ if(op==='emitir'){
+ [d.rol,d.persona]=d.titular.split('|');
+ if(!confirm('¿Emitir credencial para '+data.personas.find(x=>x.id===d.persona&&x.rol===d.rol).nombre+' y sustituir la anterior?'))return;
+ }
+ if(op==='plan')d.mensual=!!d.mensual;
+ if(d.importe)d.centavos=Math.round(Number(d.importe)*100);
+ say('Guardando…');
+ if(op==='grupo'||op==='miembro'){
+ const {error}=await db.rpc(op==='grupo'?'aula_crear_grupo':'aula_miembro_grupo',op==='grupo'?{p_id:id,p_nombre:d.nombre}:{p_id:id,p_grupo:d.grupo,p_alumno:d.persona,p_activo:d.activo==='si'});
+ if(error)throw Error('No se pudo actualizar el grupo. Comprueba los datos y permisos.');
+ }else await api(op,{...d,id,mes:month+'-01'});
+ if(n!==epoch)return;await iniciar('Registro guardado.');if(op==='emitir')await mostrarQR(id);
+ });
+});
+db.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&!location.hash.startsWith('#verificar=')){clean();say('Sesión cerrada.')}});
+window.addEventListener('hashchange',()=>location.reload());
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+ejecutar(()=>iniciar());
+</script></body></html>
