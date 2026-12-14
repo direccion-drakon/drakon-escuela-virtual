@@ -1,0 +1,16 @@
+<script type="importmap">
+{"imports":{
+"/aula-real/descargar-batalla.mjs?v=instructor":"/aula-real/descargar-batalla.mjs?v={{ site.github.build_revision }}",
+"/aula-real/batalla-lote.mjs?v=instructor":"/aula-real/batalla-lote.mjs?v={{ site.github.build_revision }}",
+"/aula-real/batalla-reconocimientos-fondos.mjs?v=direccion":"/aula-real/batalla-reconocimientos-fondos.mjs?v={{ site.github.build_revision }}",
+"/aula-real/panel-instructor-v1.mjs?v=20261212-avance":"/aula-real/panel-instructor-v1.mjs?v={{ site.github.build_revision }}",
+"/aula-real/panel-evaluacion-final-v2.mjs?v=20261212-guia-por-alumno":"/aula-real/panel-evaluacion-final-v2.mjs?v={{ site.github.build_revision }}",
+"/aula-real/panel-lecciones-v3.mjs?v=20261212-avance":"/aula-real/panel-lecciones-v3.mjs?v={{ site.github.build_revision }}",
+"/aula-real/panel-diario-v2.mjs?v=20261212-cierre-modulo":"/aula-real/panel-diario-v2.mjs?v={{ site.github.build_revision }}",
+"/aula-real/panel-materiales.mjs?v=20261211-instructor":"/aula-real/panel-materiales.mjs?v={{ site.github.build_revision }}",
+"/aula-real/panel-cierre-v2.mjs?v=20261212-recuadro-historial":"/aula-real/panel-cierre-v2.mjs?v={{ site.github.build_revision }}",
+"/aula-real/panel-seguimiento-v2.mjs?v=20261212-cierre-modulo":"/aula-real/panel-seguimiento-v2.mjs?v={{ site.github.build_revision }}",
+"/aula-real/aula-materiales.mjs?v=20261211-instructor":"/aula-real/aula-materiales.mjs?v={{ site.github.build_revision }}"
+{% for f in site.static_files %}{% if f.extname == '.mjs' or f.extname == '.js' %},{{ f.path | jsonify }}:{{ f.path | append: '?v=' | append: site.github.build_revision | jsonify }}{% endif %}{% endfor %}
+}}
+</script>

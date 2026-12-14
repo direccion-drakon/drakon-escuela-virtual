@@ -1,3 +1,6 @@
+---
+layout: null
+---
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -45,14 +48,14 @@ th { color: #d4af37; }
   #reciboImprimible button { display: none; }
 }
 </style>
-<link rel="stylesheet" href="estilos.css">
+<link rel="stylesheet" href="estilos.css?v={{ site.github.build_revision }}">
 </head>
 
 <body>
 <a class="skip-link" href="#contenido">Saltar al contenido</a>
 
 <header>
-  <img src="logo-drakon.png" alt="DRAKON">
+  <img src="logo-drakon.png?v={{ site.github.build_revision }}" alt="DRAKON">
   <h1>DRAKON</h1>
   <p>Portal de asociados - Grupo DRAKON SHOP BARBER S.A.S.</p>
   <p>Registro SEP-CONOCER CE0059-OC181-25</p>
@@ -300,9 +303,9 @@ th { color: #d4af37; }
 <!-- OT-DT-PARTNERS-06 Frente A: la configuración de Supabase por entorno
      (config-entorno.js) se carga ANTES de supabase-js y fija los globales
      window.DRAKON_SUPABASE_URL / window.DRAKON_SUPABASE_ANON_KEY. -->
-<script src="config-entorno.js"></script>
+<script src="config-entorno.js?v={{ site.github.build_revision }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<script>if(!window.supabase){document.write('<script src="supabase-js.min.js"><\/script>');}</script>
+<script>if(!window.supabase){document.write('<script src="supabase-js.min.js?v={{ site.github.build_revision }}"><\/script>');}</script>
 <script>
 // Portal de asociados DRAKON PARTNERS (candidato integrado, sin fusionar).
 // REGLAS: solo llama a las RPC del esquema partners y a las Edge Functions

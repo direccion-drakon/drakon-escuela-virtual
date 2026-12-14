@@ -1,3 +1,6 @@
+---
+layout: null
+---
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -158,14 +161,14 @@ footer {
   table { font-size: 14px; }
 }
 </style>
-<link rel="stylesheet" href="estilos.css">
+<link rel="stylesheet" href="estilos.css?v={{ site.github.build_revision }}">
 </head>
 
 <body>
 <a class="skip-link" href="#contenido">Saltar al contenido</a>
 
 <header>
-  <img src="logo-drakon.png" alt="DRAKON">
+  <img src="logo-drakon.png?v={{ site.github.build_revision }}" alt="DRAKON">
   <h1>DRAKON</h1>
   <p>Panel de administración escolar</p><p id="saludoAdmin" hidden></p>
 </header>
@@ -650,14 +653,14 @@ footer {
      (config-entorno.js) se carga ANTES de supabase-js y fija los globales
      window.DRAKON_SUPABASE_URL / window.DRAKON_SUPABASE_ANON_KEY. Antes, la
      URL y la clave publicable estaban escritas en este archivo. -->
-<script src="config-entorno.js"></script>
-<script src="vendor/qrcode-generator-1.4.4.js"></script>
-<script src="recibo-imprimible.js"></script>
+<script src="config-entorno.js?v={{ site.github.build_revision }}"></script>
+<script src="vendor/qrcode-generator-1.4.4.js?v={{ site.github.build_revision }}"></script>
+<script src="recibo-imprimible.js?v={{ site.github.build_revision }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <!-- FRENTE 3 (P-17): reserva local si el CDN falla. La copia local
      (supabase-js.min.js, misma versión 2.119.2) se carga de forma
      síncrona para que el cliente exista antes del siguiente script. -->
-<script>if(!window.supabase){document.write('<script src="supabase-js.min.js"><\/script>');}</script>
+<script>if(!window.supabase){document.write('<script src="supabase-js.min.js?v={{ site.github.build_revision }}"><\/script>');}</script>
 <script>
 if (!window.supabase) {
   document.addEventListener('DOMContentLoaded', function () {

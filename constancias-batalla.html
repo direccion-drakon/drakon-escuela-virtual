@@ -1,6 +1,11 @@
+---
+layout: null
+---
 <!doctype html>
 <html lang="es-MX">
 <meta charset="utf-8">
+{% include modulos-drakon.html %}
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Constancias de la Batalla de Barbería · DRAKON</title>
@@ -81,8 +86,8 @@
     <img id="codigoQr" alt="Código QR para verificar el folio">
   </div>
 </main>
-<script src="supabase-js.min.js"></script>
-<script src="vendor/qrcode-generator-1.4.4.js"></script>
+<script src="supabase-js.min.js?v={{ site.github.build_revision }}"></script>
+<script src="vendor/qrcode-generator-1.4.4.js?v={{ site.github.build_revision }}"></script>
 <script type="module">
 import { config } from './aula-real/config.mjs';
 import { descargarConstancia } from './aula-real/descargar-batalla.mjs?v=instructor';

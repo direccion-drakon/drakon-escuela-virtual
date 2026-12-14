@@ -1,10 +1,15 @@
+---
+layout: null
+---
 <!doctype html>
 <html lang="es-MX">
 <head>
   <meta charset="utf-8">
+{% include modulos-drakon.html %}
+
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Certificación de competencias laborales · DRAKON</title>
-  <link rel="stylesheet" href="cuenta.css">
+  <link rel="stylesheet" href="cuenta.css?v={{ site.github.build_revision }}">
   <style>
     [hidden] { display: none !important; }
     .etapas, .interesados { padding: 0; list-style: none; }
@@ -19,7 +24,7 @@
 </head>
 <body>
   <header class="mast">
-    <img src="logo-drakon.png" alt="">
+    <img src="logo-drakon.png?v={{ site.github.build_revision }}" alt="">
     <div><strong>DRAKON</strong><p>Centro de Evaluación</p></div>
     <nav><a href="index.html">Inicio</a></nav>
   </header>
@@ -70,7 +75,7 @@
       <ul id="interesados" class="interesados"></ul>
     </section>
   </main>
-  <script src="supabase-js.min.js"></script>
-  <script type="module" src="aula-real/panel-certificacion.mjs"></script>
+  <script src="supabase-js.min.js?v={{ site.github.build_revision }}"></script>
+  <script type="module" src="aula-real/panel-certificacion.mjs?v={{ site.github.build_revision }}"></script>
 </body>
 </html>

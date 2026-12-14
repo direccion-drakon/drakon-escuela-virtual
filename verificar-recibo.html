@@ -1,3 +1,6 @@
+---
+layout: null
+---
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -28,14 +31,14 @@ label { font-weight: bold; }
 .dato span { color: #d4af37; font-weight: bold; }
 footer { text-align: center; color: #999; font-size: 13px; padding: 20px; }
 </style>
-<link rel="stylesheet" href="estilos.css">
+<link rel="stylesheet" href="estilos.css?v={{ site.github.build_revision }}">
 </head>
 
 <body>
 <a class="skip-link" href="#contenido">Saltar al contenido</a>
 
 <header>
-  <img src="logo-drakon.png" alt="DRAKON">
+  <img src="logo-drakon.png?v={{ site.github.build_revision }}" alt="DRAKON">
   <h1>DRAKON</h1>
   <p>Verificación pública de recibos - Grupo DRAKON SHOP BARBER S.A.S.</p>
   <p>Registro SEP-CONOCER CE0059-OC181-25</p>
@@ -83,7 +86,7 @@ footer { text-align: center; color: #999; font-size: 13px; padding: 20px; }
      window.DRAKON_SUPABASE_ANON_KEY quedan vacíos y la página ya fallaba
      cerrada (error-config); ahora puede conectar al entorno elegido cuando
      DT defina los valores. -->
-<script src="config-entorno.js"></script>
+<script src="config-entorno.js?v={{ site.github.build_revision }}"></script>
 <script>
 // Verificación pública de recibos (OT-DT-PARTNERS-06, Frente B).
 // Página pública, sin sesión. Llama a la verificación pública
