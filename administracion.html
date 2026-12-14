@@ -702,7 +702,7 @@ const tableroDireccion=(()=>{
         <h3>Periodos de liquidación</h3>
         <button id="ptActualizarPeriodos" type="button">Actualizar periodos</button>
         <div id="ptListaPeriodos" class="tabla-scroll"></div>
-        <p class="notice">El cierre de un periodo abierto (a "en conciliación") lo ejecuta una tarea programada con la clave de servicio; el panel avanza los estados siguientes. Si el botón de cierre responde que falta el permiso, Dirección Técnica debe aplicar la concesión del paquete 23.</p>
+        <p class="notice">Dirección General puede pasar un periodo abierto a conciliación. Revisa las comisiones antes de cerrar. El corte corresponde al último día del mes.</p>
         <h3>Preparar liquidación</h3>
         <form id="ptFormLiquidacion">
           <label for="ptAsociadoLiquidacion">Asociado</label>
@@ -1833,10 +1833,7 @@ async function cambiarEstadoInscripcion(id, nuevoEstado) {
 // - saldo_obligacion y saldo_comision_disponible NO tienen permiso EXECUTE
 //   para el rol autenticado (migración 10). Los saldos se calculan en el
 //   navegador a partir de las lecturas directas (pagos, ajustes, partidas).
-// - cerrar_periodo tampoco tiene EXECUTE para autenticado (migración 10);
-//   su botón muestra el motivo y la vía (paquete 23 para DT).
-// - verificar_credencial_asociado tampoco tiene EXECUTE para autenticado
-//   (migración 15); su verificación muestra el motivo y la vía (paquete 23).
+// Dirección General puede cerrar periodos y verificar credenciales.
 // ============================================================================
 
 function ptPesos(centavos) {
@@ -2464,7 +2461,7 @@ function ptDetalleAsociado(a, detalle) {
     } catch (err) {
       console.error(err);
       mensajeVerificar.textContent = ptEsPermisoDenegado(err)
-        ? 'La verificación de credenciales aún no está habilitada en el servidor (migración 15). Dirección Técnica debe aplicar la concesión del paquete 23.'
+        ? 'Tu sesión no permite verificar credenciales. Comprueba el acceso de Dirección General.'
         : 'No se pudo verificar la credencial: ' + ptMensajeErrorServidor(err);
       mensajeVerificar.className = 'rojo';
     } finally {
@@ -3022,14 +3019,22 @@ async function ptCargarPeriodos() {
     const tabla = document.createElement('table');
     tabla.appendChild(ptFila(['Periodo', 'Estado', 'Fecha de corte', 'Límite de liquidación', '']));
     for (const p of ptPeriodos) {
+      const partes=new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+      const valor=k=>partes.find(a=>a.type===k).value;
+      const hoyMX=valor('year')+'-'+valor('month')+'-'+valor('day');
+      const corteMX=new Date(Date.parse(p.periodo+'-01T00:00:00Z')+32*86400000);
+      corteMX.setUTCDate(0);
+      const anticipado=hoyMX<corteMX.toISOString().slice(0,10);
       const tr = ptFila([p.periodo, p.estado, ptFechaCorta(p.fecha_corte), ptFechaCorta(p.fecha_limite_liquidacion), '']);
       const tdAccion = document.createElement('td');
+      if(anticipado && p.estado==='en_conciliacion')tdAccion.append('Conciliación anticipada. Revisar antes de avanzar. ');
       if (p.estado === 'abierto') {
         const botonCerrar = document.createElement('button');
         botonCerrar.type = 'button';
         botonCerrar.className = 'btn-chico';
         botonCerrar.textContent = 'Cerrar periodo';
         botonCerrar.addEventListener('click', async () => {
+          if(!confirm((anticipado?'Atención, el mes todavía no termina. ':'')+'¿Pasar '+p.periodo+' a conciliación y abrir el siguiente periodo?'))return;
           const liberarCerrar = ptBotonOcupado(botonCerrar, 'Cerrando...');
           try {
             const siguiente = await ptRpc('cerrar_periodo', { p_periodo: p.periodo });
@@ -3038,7 +3043,7 @@ async function ptCargarPeriodos() {
           } catch (err) {
             console.error(err);
             alert(ptEsPermisoDenegado(err)
-              ? 'El cierre de periodo aún no está habilitado para tu sesión en el servidor (migración 10). Dirección Técnica debe aplicar la concesión del paquete 23.'
+              ? 'Tu sesión no permite cerrar este periodo. Comprueba el acceso de Dirección General.'
               : 'No fue posible cerrar el periodo: ' + ptMensajeErrorServidor(err));
           } finally {
             liberarCerrar();
