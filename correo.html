@@ -1,35 +1,92 @@
 <!doctype html><html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src https://dhfhkmkzceeclyfostde.supabase.co; base-uri 'none'; form-action 'none'"><title>DRAKON Mail</title>
-<style>body{margin:0;background:#111418;color:#faf7ef;font:16px/1.55 system-ui}main{max-width:420px;margin:9vh auto;padding:32px}img{width:90px}h1{font: bold 36px Georgia}button,a{color:#e9c478}button{display:block;background:#edca84;color:#151719;border:0;padding:14px 22px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer;margin:24px 0}p{color:#c9cacc}</style>
-<main><img src="/logo-drakon.png" alt="DRAKON"><h1>DRAKON Mail</h1><p id="info" role="status">Conexión institucional · 03. Solo se consulta la información de tu cuenta. Los mensajes permanecen en Zoho.</p><button id="start">Verificar con Zoho</button><a href="/">Volver a DRAKON</a></main>
-<script>
-'use strict';
-const info=document.querySelector('#info'),start=document.querySelector('#start'),redirect='https://drakon.com.mx/correo.html?oauth=1';
+<style>*{box-sizing:border-box}body{margin:0;color:#eaecef;background:#101317;font:16px/1.5 system-ui}header,main{max-width:1060px;margin:auto;padding:22px}header{display:flex;align-items:center;gap:15px;border-bottom:1px solid #343940}header img{width:55px}header a{margin-left:auto}a{color:#edcb88}h1,h2{font-family:Georgia,serif;font-weight:400}h1{font-size:25px}h2{font-size:32px;margin:0 0 15px}p,small{color:#bbbfca}#login{max-width:510px;margin:7vh auto}button,input,textarea,select{background:#20252c;color:inherit;border:1px solid #424850;border-radius:9px;padding:12px;font:inherit}button{cursor:pointer}button:hover{border-color:#dfbc73}button:disabled{opacity:.55}#start,.gold{color:#151515;background:#edcb88;font-weight:650}nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:20px}#list button{display:block;text-align:left;width:100%;border-radius:0;background:none;border-width:0 0 1px;overflow-wrap:anywhere}#list button:hover{background:#252a30}small{display:block}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}input,textarea{width:100%;margin:6px 0 15px}#info{max-width:550px;margin:20px auto}#box{overflow-wrap:anywhere}select{max-width:100%}</style><header><img src="/logo-drakon.png" alt=""><h1>DRAKON Mail</h1><a href="/">Inicio</a></header>
+<main><section id="login"><h2>Correo institucional</h2><p>Usa tu cuenta @drakon.com.mx. Zoho te mostrará los permisos antes de continuar.</p><button id="start">Solo lectura</button> <button id="compose">Leer y enviar</button><p>Elige el acceso que necesitas. Para adjuntos y administración utiliza Zoho.</p> <a href="https://mail.zoho.com/" target="_blank" rel="noopener">Ir a Zoho Mail</a></section>
+<p role="status" id="info"></p>
+<section hidden id="box"><nav><strong id="address"></strong><button id="exit">Desconectar</button></nav><nav><select id="folders" aria-label="Carpeta"></select><button id="reload">Actualizar</button><button id="write" class="gold">Redactar</button></nav><section id="inbox"><input id="search" type="search" placeholder="Buscar en esta página" aria-label="Buscar por asunto o remitente"><div id="list"></div><nav><button id="prev">Anterior</button><button id="next">Siguiente</button></nav></section>
+<section hidden id="reader"><button id="back">Volver a la lista</button><h2 id="subject"></h2><p id="from"></p><pre id="body"></pre></section><section id="draft" hidden><h2>Nuevo mensaje</h2><label>Para<input id="to" type="email" required maxlength="254"></label><label>Asunto<input id="title" maxlength="180"></label><label>Mensaje<textarea id="message" rows="9" maxlength="30000"></textarea></label><button id="submit" class="gold">Enviar</button> <button id="cancel">Volver</button></section><p><a href="https://mail.zoho.com/" target="_blank" rel="noopener">Abrir Zoho para adjuntos y formato completo</a></p></section></main><script>'use strict';
+const $=id=>document.getElementById(id),info=$('info'),folders=$('folders'),redirect='https://drakon.com.mx/correo.html?oauth=2';
 const hash=new URLSearchParams(location.hash.slice(1));
 if(location.hash||location.search)history.replaceState(null,'',location.pathname);
-start.onclick=()=>{
+let token='',offset=1,seq=0,items=[],send=false;
+function login(withSend){
  const state=crypto.randomUUID();
- sessionStorage.setItem('drakon.oauth',state);
- location.assign('https://accounts.zoho.com/oauth/v2/auth?'+new URLSearchParams({client_id:'1000.3TQ0IDT1X402FCI3DP8JS4W1UMU69B',scope:'ZohoMail.accounts.READ',response_type:'token',redirect_uri:redirect,state}));
-};
-(async()=>{
- if(!hash.size){
- try{
- const r=await fetch('https://dhfhkmkzceeclyfostde.supabase.co/functions/v1/drakon-mail',{method:'POST',headers:{Authorization:'none'},cache:'no-store'});
- const j=await r.json();
- if(j.error==='auth')info.textContent='Servidor verificado. Se consulta únicamente la cuenta, sin leer mensajes.';
- else info.textContent='Servidor pendiente. Estado '+r.status;
- }catch(e){info.textContent='Servidor sin conexión. '+e.name}
- return;
+ sessionStorage.setItem('drakon.oauth',JSON.stringify({state,withSend}));
+ const scope='ZohoMail.accounts.READ,ZohoMail.folders.READ,ZohoMail.messages.READ'+(withSend?',ZohoMail.messages.CREATE':'');
+ location.assign('https://accounts.zoho.com/oauth/v2/auth?'+new URLSearchParams({client_id:'1000.3TQ0IDT1X402FCI3DP8JS4W1UMU69B',scope,response_type:'token',redirect_uri:redirect,state}));
+}
+$('start').onclick=()=>login(false);
+$('compose').onclick=()=>login(true);
+async function api(action,data={}){
+ const r=await fetch('https://dhfhkmkzceeclyfostde.supabase.co/functions/v1/drakon-mail',{method:'POST',headers:{Authorization:'Zoho-oauthtoken '+token,'Content-Type':'application/json'},body:JSON.stringify({action,...data}),cache:'no-store',credentials:'omit',redirect:'error'});
+ const result=await r.json();
+ if(!r.ok)throw Error('No se pudo completar la operación. Verifica los permisos en Zoho. Código '+(result.code||r.status));
+ return result;
+}
+function show(id){for(const key of ['reader','inbox','draft'])$(key).hidden=key!==id}
+function render(){
+ $('list').replaceChildren();
+ for(const m of items){
+ if(![m.from,m.subject].join(' ').toLowerCase().includes($('search').value.toLowerCase()))continue;
+ const row=document.createElement('button'),line=document.createElement('small');
+ row.textContent=m.subject||'(Sin asunto)';
+ line.textContent=[m.from,Number(m.date)?new Date(Number(m.date)).toLocaleString('es-MX'):''].filter(Boolean).join(' · ');
+ row.append(line);row.onclick=()=>read(m);$('list').append(row);
  }
- const expected=sessionStorage.getItem('drakon.oauth');
- sessionStorage.removeItem('drakon.oauth');
- if(!expected||expected!==hash.get('state')||!hash.get('access_token')){info.textContent='Conexión cancelada o caducada.';return}
- const token=hash.get('access_token');hash.delete('access_token');
- info.textContent='Consultando la cuenta…';
+ if(!$('list').children.length)$('list').textContent='No hay mensajes en esta vista.';
+}
+async function list(){
+ const n=++seq;show('inbox');items=[];$('list').replaceChildren();info.textContent='Cargando…';
+ $('prev').disabled=$('next').disabled=true;
  try{
- const r=await fetch('https://dhfhkmkzceeclyfostde.supabase.co/functions/v1/drakon-mail',{method:'POST',headers:{Authorization:'Zoho-oauthtoken '+token},cache:'no-store',credentials:'omit',redirect:'error'});
- const j=await r.json();
- info.textContent=r.ok&&j.verified?'Cuenta institucional verificada. API de cuentas disponible.':'Sin confirmación de cuenta institucional. Estado '+(j.code||r.status)+' '+(j.error||'');
- }catch{info.textContent='Conexión al servidor interrumpida.'}
-})();
-</script></html>
+ const data=await api('list',{folder:folders.value,start:offset});
+ if(n!==seq)return;
+ items=data.messages;info.textContent='';render();$('next').disabled=items.length<25;
+ }catch(e){if(n===seq)info.textContent=e.message}
+ if(n===seq)$('prev').disabled=offset===1;
+}
+async function read(m){
+ const n=++seq;show('reader');$('subject').textContent=m.subject;$('from').textContent=m.from;$('body').textContent='Cargando…';
+ try{
+ const data=await api('read',{folder:folders.value,id:m.id});
+ if(n!==seq)return;
+ const t=document.createElement('template');t.innerHTML=data.content||'';
+ t.content.querySelectorAll('style,script,iframe,object,svg').forEach(e=>e.remove());
+ t.content.querySelectorAll('br,p,div,tr').forEach(e=>e.after('\n'));
+ $('body').textContent=t.content.textContent.trim()||'Consulta el contenido gráfico en Zoho.';
+ }catch(e){if(n===seq)$('body').textContent=e.message}
+}
+$('prev').onclick=()=>{offset=Math.max(1,offset-25);list()};
+$('next').onclick=()=>{offset+=25;list()};
+$('reload').onclick=folders.onchange=()=>{offset=1;$('search').value='';list()};
+$('search').oninput=render;
+$('back').onclick=$('cancel').onclick=()=>{seq++;show('inbox')};
+$('write').onclick=()=>{seq++;show('draft');info.textContent='';$('to').focus()};
+$('submit').onclick=async()=>{
+ const to=$('to').value.trim(),subject=$('title').value.trim(),body=$('message').value;
+ if(!send||!$('to').checkValidity()||!to||!subject||!body.trim()){info.textContent='Revisa el destinatario, asunto y mensaje.';return}
+ if(!confirm('¿Enviar este mensaje a '+to+'?'))return;
+ $('submit').disabled=true;
+ try{
+ const r=await api('send',{to,subject,body});if(!r.sent)throw Error();
+ for(const k of ['to','title','message'])$(k).value='';
+ info.textContent='Zoho confirmó el envío.';show('inbox');
+ }catch{info.textContent='Envío sin confirmar. Revisa Enviados en Zoho antes de reintentar.'}
+ finally{$('submit').disabled=false}
+};
+$('exit').onclick=()=>{token='';location.replace('/correo.html?salir=1')};
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+(async()=>{
+ if(!hash.size)return;
+ const saved=JSON.parse(sessionStorage.getItem('drakon.oauth')||'{}');
+ sessionStorage.removeItem('drakon.oauth');
+ if(!saved.state||saved.state!==hash.get('state')||!hash.get('access_token')){info.textContent='Conexión cancelada o caducada.';return}
+ token=hash.get('access_token');hash.delete('access_token');send=saved.withSend;
+ info.textContent='Verificando cuenta…';
+ try{
+ const data=await api('folders');
+ if(!data.folders.length)throw Error('No hay carpetas disponibles.');
+ $('address').textContent=data.address;
+ for(const f of data.folders)folders.add(new Option(({Inbox:'Entrada',Sent:'Enviados',Drafts:'Borradores',Trash:'Papelera'})[f.type]||f.name,f.id,false,f.type==='Inbox'));
+ $('write').hidden=!send;$('login').hidden=true;$('box').hidden=false;await list();
+ }catch(e){token='';info.textContent=e.message}
+})();</script></html>
