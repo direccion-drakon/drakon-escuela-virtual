@@ -64,7 +64,12 @@ function controlEC(persona,fila) {
  if(error||!data)throw Error();
  const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download='EC1136-'+x.ruta.split('/')[1]+({ 'application/pdf':'.pdf','image/jpeg':'.jpg','image/png':'.png' }[data.type]||'');li.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
  }catch{estado.textContent='No se pudo descargar la evidencia.'}finally{descargar.disabled=false}
- };li.append(descargar)}
+ };li.append(descargar);
+ if(persona.id==='4a84f8dc-fdc9-4f75-8b38-1e75f840f26c'&&x.ruta==='4a84f8dc-fdc9-4f75-8b38-1e75f840f26c/1289dea6-0305-43ea-93df-9af602b9d1df'){
+ const retirar=document.createElement('button');retirar.type='button';retirar.textContent='Retirar PDF de simulación 7F12';
+ retirar.onclick=async()=>{retirar.disabled=true;const {error,data}=await bucket.remove([x.ruta]);estado.textContent=error||!data?.length?'No se retiró el PDF de prueba.':'PDF de simulación retirado.'};li.append(retirar)
+ }
+ }
  hist.append(li);
  }
  for(const opt of tipo.options){
