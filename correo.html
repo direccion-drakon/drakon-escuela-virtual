@@ -12,7 +12,7 @@
 <label>Identificador de empleado<input id="employeeId" maxlength="32" placeholder="Ej. INS-01"></label>
 <label>Correo · @drakon.com.mx<input id="alias" maxlength="50" autocapitalize="none" placeholder="Ej. academico"></label></div>
 <label>Contraseña temporal de al menos 14 caracteres<input id="password" type="password" autocomplete="new-password" maxlength="100" minlength="14"></label>
-<small>Entrega la contraseña por un canal privado. DRAKON Mail no guarda una copia.</small><button id="create" class="gold">Crear cuenta</button></details></section><section hidden id="box"><nav><strong id="address"></strong><button id="exit">Desconectar</button></nav><nav><select id="folders" aria-label="Carpeta"></select><button id="reload">Actualizar</button><button id="write" class="gold">Redactar</button></nav><details id="school" hidden><summary>Administración escolar · Correos automáticos</summary>
+<small>Entrega la contraseña por un canal privado. DRAKON Mail no guarda una copia.</small><button id="create" class="gold">Crear cuenta</button></details></section><section hidden id="box"><nav><strong id="address"></strong><button id="exit">Desconectar</button></nav><nav id="mailNav"><select id="folders" aria-label="Carpeta"></select><button id="reload">Actualizar</button><button id="write" class="gold">Redactar</button></nav><details id="school" hidden><summary>Administración escolar · Correos automáticos</summary>
 <p>Para alumnos autorizados con correo confirmado. Revisa inscripciones, pagos, mensualidades que vencen en los próximos tres días, evaluaciones, dictámenes y constancias del curso con PDF y QR.</p>
 <p>El servidor revisa los avisos cada cinco minutos, incluso con la página cerrada. Procesa hasta cuatro por ciclo. Puedes pausar el envío sin desconectar Zoho.</p>
 <p id="engine" role="status">Consultando conexión…</p>
@@ -31,8 +31,11 @@
 const $=id=>document.getElementById(id),info=$('info'),folders=$('folders'),redirect='https://drakon.com.mx/correo.html?oauth=2';
 if(new URLSearchParams(location.search).get('panel')==='cuentas')$('admin').focus();
 const fichaId=new URLSearchParams(location.search).get('alumno');
-let destinatarioFicha='';
+let destinatarioFicha='',soloFicha=false;
 if(fichaId&&/^[a-f0-9-]{36}$/.test(fichaId)){
+ const titleDG=document.createElement('h2');titleDG.textContent='Correo del expediente';
+ const descDG=document.createElement('p');descDG.textContent='Zoho verificará la cuenta de Dirección y permitirá crear mensajes y adjuntos. No se solicita lectura del buzón.';
+ $('login').replaceChildren(titleDG,descDG,$('full'));
  $('full').textContent='Conectar Dirección para escribir al alumno';$('full').classList.add('gold');$('full').focus();
  info.textContent='Elige Conectar Dirección para abrir el borrador del expediente. No se enviará hasta que lo confirmes.';
 }
@@ -55,12 +58,12 @@ function folderOptions(rows){
 }
 function login(withSend,mode="mail"){
  const state=crypto.randomUUID();
- sessionStorage.setItem('drakon.oauth',JSON.stringify({state,withSend,mode,schoolEntry,fichaId:mode==='full'?fichaId:null}));
- const scope=!['mail','full'].includes(mode)?'ZohoMail.accounts.READ,ZohoMail.organization.accounts.READ'+(mode==='manage'?',ZohoMail.organization.accounts.CREATE,ZohoMail.organization.accounts.UPDATE':mode==='remove'?',ZohoMail.organization.accounts.DELETE':''):'ZohoMail.accounts.READ,ZohoMail.folders.READ,ZohoMail.messages.READ'+(withSend?',ZohoMail.messages.CREATE,ZohoMail.messages.UPDATE':'')+(mode==='full'?',ZohoMail.organization.accounts.READ':'');
+ sessionStorage.setItem('drakon.oauth',JSON.stringify({state,withSend,mode,schoolEntry,fichaId:mode==='ficha'?fichaId:null}));
+ const scope=mode==='ficha'?'ZohoMail.accounts.READ,ZohoMail.messages.CREATE':!['mail','full'].includes(mode)?'ZohoMail.accounts.READ,ZohoMail.organization.accounts.READ'+(mode==='manage'?',ZohoMail.organization.accounts.CREATE,ZohoMail.organization.accounts.UPDATE':mode==='remove'?',ZohoMail.organization.accounts.DELETE':''):'ZohoMail.accounts.READ,ZohoMail.folders.READ,ZohoMail.messages.READ'+(withSend?',ZohoMail.messages.CREATE,ZohoMail.messages.UPDATE':'')+(mode==='full'?',ZohoMail.organization.accounts.READ':'');
  location.assign('https://accounts.zoho.com/oauth/v2/auth?'+new URLSearchParams({client_id:'1000.3TQ0IDT1X402FCI3DP8JS4W1UMU69B',scope,response_type:'token',redirect_uri:redirect,state}));
 }
 $('remove').onclick=()=>login(false,'remove');
-$('full').onclick=()=>login(true,'full');
+$('full').onclick=()=>login(true,fichaId?'ficha':'full');
 $('start').onclick=()=>login(false);
 $('compose').onclick=()=>login(true);
 $('inspect').onclick=()=>login(false,'inspect');
@@ -452,7 +455,7 @@ $('submit').onclick=async()=>{
  payload.append('to',to);payload.append('subject',subject);payload.append('body',body);
  for(const f of files)payload.append('attach',f,f.name);
  const r=await api('send',files.length?payload:{to,subject,body,signed,replyTo,alumno:destinatarioFicha});if(!r.sent)throw Error();
- resetDraft();info.textContent=r.registrado===false?'Zoho confirmó el envío, pero no se registró en el expediente. No lo reenvíes.':'Zoho confirmó el envío.';show('inbox');
+ resetDraft();info.textContent=r.registrado===false?'Zoho confirmó el envío, pero no se registró en el expediente. No lo reenvíes.':'Zoho confirmó el envío.';show('inbox');if(soloFicha){token='';$('inbox').hidden=true;$('exit').textContent='Volver al expediente'}
  }catch(e){info.textContent=e.message+' Envío sin confirmar. Revisa Enviados en Zoho antes de reintentar.'}
  finally{document.querySelectorAll('[data-sending]').forEach(b=>{delete b.dataset.sending;b.disabled=false});$('submit').disabled=false;$('attach').disabled=false}
 };
@@ -469,6 +472,19 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
  if(['inspect','manage','remove'].includes(saved.mode)){
   deleting=saved.mode==='remove';editing=saved.mode==='manage';$('login').hidden=true;$('accounts').hidden=false;await users();return;
  }
+ if(saved.mode==='ficha'&&saved.fichaId&&send){
+ const student=await api('destinatario',{alumno:saved.fichaId});
+ if(!student.correo)throw Error('El correo del alumno no está confirmado.');
+ soloFicha=true;destinatarioFicha=saved.fichaId;
+ $('login').hidden=true;$('box').hidden=false;
+ for(const k of ['mailNav','school','notify','notice','contacts','cancel'])$(k).hidden=true;
+ $('address').textContent=$('signer').textContent='direccion@drakon.com.mx';
+ $('exit').textContent='Cerrar redacción';
+ $('exit').onclick=()=>{token='';location.replace('/expediente.html#'+saved.fichaId)};
+ $('discard').onclick=()=>{if(confirm('¿Descartar este borrador?'))$('exit').click()};
+ $('to').value=student.correo;$('to').readOnly=true;$('heading').textContent='Mensaje desde el expediente';
+ show('draft');$('title').focus();info.textContent='El asunto y la fecha de envío se registrarán en el expediente.';return;
+ }
  const data=await api('folders');
  if(!data.folders.length)throw Error('No hay carpetas disponibles.');
  types=data.folders;inboxId=types.find(f=>f.type==='Inbox')?.id;$('notify').hidden=!inboxId;
@@ -478,14 +494,5 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
  $('address').textContent=data.address;
  folders.replaceChildren(...folderOptions(data.folders));
  $('write').hidden=!send;$('login').hidden=true;$('box').hidden=false;await list();
- if(saved.fichaId&&saved.mode==='full'&&send){
- try{
- const student=await api('school',{op:'alumno',alumno:saved.fichaId});
- if(!student.correo)throw Error('Sin destinatario confirmado.');
- await draft();destinatarioFicha=saved.fichaId;$('to').value=student.correo;$('to').readOnly=true;
- $('people').disabled=true;$('heading').textContent='Mensaje desde el expediente';
- info.textContent='El asunto y la fecha de envío se registrarán en la ficha del alumno.';$('title').focus();
- }catch(e){info.textContent=e.message}
- }
  }catch(e){token='';info.textContent=e.message}
 })();</script></html>
