@@ -170,6 +170,7 @@ function mostrarExpedientes() {
 
 async function refrescar() {
   const {data} = await api.auth.getUser();
+  if(recuperando)return;
   const usuario = data?.user;
   acceso.hidden = Boolean(usuario);
   q('salir').hidden = !usuario;
@@ -329,6 +330,7 @@ async function abrirCE(id=null,msg=''){
  if(l.rol!=='candidato'){
  html+='<details><summary>Agenda del centro · '+l.casos.filter(c=>c.cita&&c.activo).length+' citas</summary><p>Hora de Ciudad de México</p>'+l.casos.filter(c=>c.cita&&c.activo).map(c=>ceBtn('abrir:'+c.id,ceFecha(c.cita)+' · '+c.nombre+' · '+c.sede+' · '+(c.evaluador||'Sin asignar'))).join('')+'</details>';
  }
+ if(l.rol!=='candidato')html+=ceVistaPrevia();
  if(!a){CE.innerHTML=html+'<p>'+(dg?'Registra al primer candidato en Gestión de interesados.':l.rol==='candidato'?'Espera la autorización del centro para ingresar a tu expediente.':'No hay candidatos asignados.')+'</p>';return}
  html+='<label>Expediente<select id="cePersona">'+ceOps(l.casos.map(c=>[c.id,c.nombre+(c.correo?' · '+c.correo:'')+(c.activo?'':' · Suspendido')]),a.id)+'</select></label><div class="ceResumen"><div><small>Etapa</small><strong>'+ceEsc(etiquetas[a.etapa])+'</strong></div><div><small>Evaluador</small><strong>'+ceEsc(a.evaluador||'Sin asignar')+'</strong></div><div><small>Cita · CDMX</small><strong>'+ceEsc(ceFecha(a.cita))+'</strong></div></div>';
  const tabs=['Ficha','Preparación','Agenda','Portafolio','Evaluación',...(a.rol==='evaluador'?[]:['Pagos','Trámite']),'Historial'];
@@ -348,7 +350,7 @@ const cePreguntas=[
  ['¿Cómo cierras el servicio?',['Guardando todo inmediatamente','Confirmando el resultado y reacondicionando la estación','Pasando a la siguiente cita sin revisar'],1,'E3575 · Incluye el cierre y la preparación para el siguiente servicio.']
 ];
 function ceManual(){
- return '<h3>Manual del candidato · EC1136</h3><p>Este recorrido admite candidatos con experiencia previa. No requiere inscripción al curso de barbería. El diagnóstico orienta tu preparación y no determina tu certificación.</p><h4>1 · Prepara tu expediente</h4><p>Comprueba con el centro los documentos que corresponden a tu trámite. Revisa el aviso de privacidad antes de entregar datos. Agrega los archivos autorizados en Portafolio y revisa tu cita y el plan de evaluación en Agenda.</p><h4>2 · E3574 · Estación de trabajo</h4><p>Repasa la revisión del equipo, el mantenimiento conforme a sus indicaciones, la higiene y desinfección, y la preparación de la mesa y la zona de lavado. Distingue qué se observa durante el proceso y qué puede comprobarse al terminar.</p><p>Ejercicio. Dibuja tu estación e identifica dónde colocarías insumos limpios, equipo y material usado. Explica qué señal te impediría empezar.</p><h4>3 · E3575 · Atención y servicio</h4><p>Practica cómo consultar las expectativas del cliente, observar la cabellera y explicar una propuesta de corte, barba y bigote. Repasa cómo comprobar la transición del degradado, el acabado y el estilizado. Al cierre, contrasta el resultado con lo acordado y revisa el acondicionamiento de la estación.</p><p>Ejercicio. Dos clientes muestran la misma referencia y tienen texturas distintas. Describe qué adaptarías para cada uno y cómo comprobarías el resultado.</p><h4>4 · El día de la evaluación</h4><p>Confirma hora, sede, evaluador y evidencias solicitadas. Presenta solo materiales propios y autorizados. Al concluir, consulta la retroalimentación y registra tus dudas. El organismo correspondiente determina la emisión del certificado.</p><a href="https://www.conocer.gob.mx/contenido/publicaciones_dof/2018/EC1136.pdf" target="_blank" rel="noopener">Consultar estándar EC1136 · CONOCER</a>'+ceBtn('imprimir','Imprimir manual');
+ return '<h3>Manual del candidato · EC1136</h3><p>Este recorrido admite candidatos con experiencia previa. No requiere inscripción al curso de barbería. El diagnóstico orienta tu preparación y no determina tu certificación.</p><h4>1 · Prepara tu expediente</h4><p>Comprueba con el centro los documentos que corresponden a tu trámite. Revisa el aviso de privacidad antes de entregar datos. Agrega los archivos autorizados en Portafolio y revisa tu cita y el plan de evaluación en Agenda.</p><h4>2 · E3574 · Estación de trabajo</h4><p>Repasa la revisión del equipo, el mantenimiento conforme a sus indicaciones, la higiene y desinfección, y la preparación de la mesa y la zona de lavado. Distingue qué se observa durante el proceso y qué puede comprobarse al terminar.</p><p>Ejercicio. Dibuja tu estación e identifica dónde colocarías insumos limpios, equipo y material usado. Explica qué señal te impediría empezar.</p><h4>3 · E3575 · Atención y servicio</h4><p>Practica cómo consultar las expectativas del cliente, observar la cabellera y explicar una propuesta de corte, barba y bigote. Repasa cómo comprobar la transición del degradado, el acabado y el estilizado. Al cierre, contrasta el resultado con lo acordado y revisa el acondicionamiento de la estación.</p><p>Ejercicio. Dos clientes muestran la misma referencia y tienen texturas distintas. Describe qué adaptarías para cada uno y cómo comprobarías el resultado.</p><h4>4 · El día de la evaluación</h4><p>Confirma hora, sede, evaluador y evidencias solicitadas. Presenta solo materiales propios y autorizados. Al concluir, consulta la retroalimentación y registra tus dudas. El organismo correspondiente determina la emisión del certificado.</p><a href="https://www.conocer.gob.mx/contenido/publicaciones_dof/2018/EC1136.pdf" target="_blank" rel="noopener">Consultar estándar EC1136 · CONOCER</a>'+ceBtn('manual','Imprimir manual');
 }
 function pintarCE(){
  liberarCE();
@@ -384,7 +386,7 @@ function pintarCE(){
  }
  if(vistaCE==='Evaluación'){
  s+='<p>La cédula interna documenta el seguimiento. La evaluación oficial debe aplicar el instrumento autorizado por el organismo.</p>';
- if(!can)s+=ceForm('nota',ceSel('tipo','Registro',['Retroalimentación','Cédula'])+ceSel('elemento','Elemento',['E3574','E3575','E3574 y E3575'])+ceSel('resultado','Valoración interna',['Pendiente','Requiere refuerzo','Cumple'])+ceCampo('nota','Observaciones y evidencia revisada','area','','required minlength="5" maxlength="1100"')+ceCampo('mejora','Acuerdos y próximos pasos','area','','required maxlength="600"'),'Publicar en expediente');
+ if(!can)s+=ceForm('nota',ceSel('tipo','Registro',['Retroalimentación','Cédula'])+ceSel('elemento','Elemento',['E3574','E3575','E3574 y E3575'])+ceSel('resultado','Valoración interna',['Pendiente','Requiere refuerzo','Cumple'])+'<div data-guia hidden></div>'+ceCampo('nota','Observaciones y evidencia revisada','area','','required minlength="5" maxlength="650"')+ceCampo('mejora','Acuerdos y próximos pasos','area','','required maxlength="600"'),'Publicar en expediente');
  s+=seccion(['Instrumento','Evidencia','Retroalimentación','Cédula']);
  }
  if(vistaCE==='Pagos'){
@@ -399,14 +401,16 @@ function pintarCE(){
  }
  if(vistaCE==='Historial')s+=mostrar(ev);
  q('ceBody').innerHTML=s;
+ const obs=q('ceBody').querySelector('form[data-ce="nota"]');
+ if(obs)obs.elements.tipo.onchange=()=>{const box=obs.querySelector('[data-guia]');box.hidden=obs.elements.tipo.value!=='Cédula';box.innerHTML=box.hidden?'':guiaEvaluador();obs.elements.mejora.maxLength=box.hidden?600:300};
  for(const el of q('ceTabs').children)el.setAttribute('aria-pressed',String(el.dataset.cmd==='tab:'+vistaCE));
  if(!a.activo)q('ceBody').querySelectorAll('form').forEach(f=>f.remove());
 }
 function cePrint(e){
- const a=actualCE,f=datosCE.ficha;
+ const a=actualCE||{nombre:'Preparación EC1136'},f=datosCE?.ficha||{};
  const wrap=document.createElement('section');wrap.className='ceHoja';
  wrap.innerHTML='<h1>DRAKON · Centro de Evaluación</h1><p>EC1136 · Prestación de servicios de barbería</p>'+
- (e?'<h2>'+ceEsc(e.tipo==='Pago'?'Recibo interno de pago':e.tipo)+'</h2><p>EC-'+ceEsc(e.id)+'</p><p>'+ceEsc(a.nombre)+'</p><p>'+ceEsc(ceFecha(e.fecha))+' · '+ceEsc(e.responsable)+'</p><p style="white-space:pre-wrap">'+ceEsc(e.nota)+'</p>'+(e.importe?'<h2>'+ceDinero(e.importe)+' MXN</h2><p>Referencia · '+ceEsc(e.ref)+'</p><p>Comprobante interno sin efectos fiscales.</p>':'<p>Registro interno del Centro de Evaluación.</p>'):'<h2>'+ceEsc(a.nombre)+'</h2>'+(vistaCE==='Preparación'?ceManual():'<p>Ficha de registro · '+ceEsc(a.id)+'</p><p>'+ceEsc([f.curp,f.telefono,a.correo].filter(Boolean).join(' · '))+'</p><p>'+ceEsc(etiquetas[a.etapa])+'</p><p>Evaluador · '+ceEsc(a.evaluador||'Por asignar')+'</p><p>'+ceEsc(ceFecha(a.cita))+'</p>'))+'<p style="margin-top:4rem">_______________________ &nbsp; &nbsp; _______________________</p><p>Candidato &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; Responsable del centro</p>';
+ (e&&e!=='manual'?'<h2>'+ceEsc(e.tipo==='Pago'?'Recibo interno de pago':e.tipo)+'</h2><p>EC-'+ceEsc(e.id)+'</p><p>'+ceEsc(a.nombre)+'</p><p>'+ceEsc(ceFecha(e.fecha))+' · '+ceEsc(e.responsable)+'</p><p style="white-space:pre-wrap">'+ceEsc(e.nota)+'</p>'+(e.importe?'<h2>'+ceDinero(e.importe)+' MXN</h2><p>Referencia · '+ceEsc(e.ref)+'</p><p>Comprobante interno sin efectos fiscales.</p>':'<p>Registro interno del Centro de Evaluación.</p>'):'<h2>'+ceEsc(a.nombre)+'</h2>'+((vistaCE==='Preparación'||!actualCE||e==='manual')?ceManual():'<p>Ficha de registro · '+ceEsc(a.id)+'</p><p>'+ceEsc([f.curp,f.telefono,a.correo].filter(Boolean).join(' · '))+'</p><p>'+ceEsc(etiquetas[a.etapa])+'</p><p>Evaluador · '+ceEsc(a.evaluador||'Por asignar')+'</p><p>'+ceEsc(ceFecha(a.cita))+'</p>'))+'<p style="margin-top:4rem">_______________________ &nbsp; &nbsp; _______________________</p><p>Candidato &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; Responsable del centro</p>';
  document.body.append(wrap);document.body.classList.add('ceImpresion');
  try{window.print()}finally{document.body.classList.remove('ceImpresion');wrap.remove()}
 }
@@ -418,6 +422,7 @@ CE.onclick=async ev=>{
  try{
  if(op==='tab'){vistaCE=k;q('ceStatus').textContent='';pintarCE()}
  if(op==='abrir'){vistaCE='Agenda';await abrirCE(k)}
+ if(op==='manual')cePrint('manual');
  if(op==='print'||op==='imprimir')cePrint(item);
  if(op==='acuse'&&confirm('¿Confirmas que recibiste este documento? El acuse no sustituye la firma.')){
  await llamarCE('acuse',a.id,{ref:k,id:crypto.randomUUID()});if(rev===sesionCE)await abrirCE(a.id,'Recepción confirmada.');
@@ -451,6 +456,12 @@ CE.onsubmit=async ev=>{
  const pendientes=preguntas.filter((x,i)=>Number(d['q'+i])!==x[2]);
  d.nota='Aciertos '+(preguntas.length-pendientes.length)+' de '+preguntas.length+' · Práctica interna.\n'+(pendientes.map(x=>x[3]).join('\n')||'Repaso completo.');
  }
+ if(op==='nota'&&d.tipo==='Cédula'){
+ const filas=matrizCE.flatMap(([grupo,criterios],i)=>criterios.map((texto,j)=>[texto,d['e'+i+'_'+j]]));
+ if(d.resultado==='Cumple'&&filas.some(([,v])=>v!=='Cumple')){status.textContent='Revisa los criterios pendientes antes de marcar Cumple.';return}
+ d.nota+='\n'+filas.map(([k,v])=>k+' · '+v).join('\n');
+ if(d.nota.length>2000){status.textContent='Acorta las observaciones para guardar la guía.';return}
+ }
  const doc=d.doc;delete d.doc;
  const forma=JSON.stringify(d);
  if(!f.envio||f.envio.forma!==forma||f.envio.doc!==doc)f.envio={forma,doc,id:crypto.randomUUID()};
@@ -472,6 +483,35 @@ CE.onsubmit=async ev=>{
  finally{delete f.dataset.busy;if(f.isConnected)for(const el of CE.querySelectorAll('button,select,input,textarea'))el.disabled=false}
 };
 
+let recuperando=false;
+api.auth.onAuthStateChange(event=>{
+ if(event==='PASSWORD_RECOVERY'&&q('ceClave')){
+ recuperando=true;cerrarCE();q('gestion').hidden=q('proceso').hidden=acceso.hidden=true;q('ceClave').hidden=false;q('salir').hidden=false;
+ }
+ if(event==='SIGNED_OUT'&&q('ceClave')){recuperando=false;q('ceClave').reset();q('ceClave').hidden=true}
+});
+if(q('ceRecuperar'))q('ceRecuperar').onclick=async ev=>{
+ const correo=acceso.elements.correo;
+ if(!correo.reportValidity())return;
+ ev.target.disabled=true;
+ try{
+ const {error}=await api.auth.resetPasswordForEmail(correo.value.trim(),{redirectTo:location.origin+location.pathname});
+ if(error)throw error;aviso.textContent='Si la cuenta existe, recibirás un enlace para cambiar tu contraseña.';
+ }catch{aviso.textContent='No se pudo solicitar la recuperación. Inténtalo más tarde.'}finally{ev.target.disabled=false}
+};
+if(q('ceClave'))q('ceClave').onsubmit=async ev=>{
+ ev.preventDefault();const f=ev.target;
+ if(!recuperando||f.elements.nueva.value!==f.elements.otra.value){aviso.textContent='Comprueba que las contraseñas coincidan.';return}
+ const b=f.querySelector('button');b.disabled=true;
+ try{const {error}=await api.auth.updateUser({password:f.elements.nueva.value});if(error)throw error;
+ f.reset();f.hidden=true;recuperando=false;aviso.textContent='Contraseña actualizada.';await refrescar()
+ }catch{aviso.textContent='No se pudo guardar la contraseña. Verifica el enlace y vuelve a intentarlo.'}finally{b.disabled=false}
+};
+const matrizCE=[["E3574 · Preparación",["Equipo en condiciones seguras","Cuidado de herramientas","Higiene de estación y mobiliario","Desinfección de herramientas","Mesa e insumos en orden","Área de lavado lista","Presentación e higiene personal"]],["E3575 · Servicio",["Recepción y trato","Revisión del cabello y cuero cabelludo","Preparación para el servicio","Recomendación según rostro y preferencias","Ejecución del degradado","Trabajo de barba y bigote","Peinado y acabado","Limpieza al terminar","Resultado del corte","Acabado de barba y bigote","Explicación de la forma del rostro y cráneo","Recomendaciones de cuidado"]]];
+function guiaEvaluador(){return '<fieldset style="min-width:0"><legend>Guía de observación interna · 19 criterios</legend>'+matrizCE.map(([grupo,criterios],i)=>'<h4>'+grupo+'</h4>'+criterios.map((texto,j)=>ceSel('e'+i+'_'+j,texto,[['','Selecciona'],'Cumple','Reforzar','Sin observar'])).join('')).join('')+'</fieldset>'}
+function ceVistaPrevia(){
+ return '<details><summary>Revisar manual y simulador de preparación</summary>'+ceManual()+'<h3>Simulador · Vista del equipo</h3>'+cePreguntas.map(([preg,opts,k,exp],i)=>'<details><summary>'+String(i+1)+'. '+ceEsc(preg)+'</summary><p>'+ceEsc(opts[k])+'</p><p>'+ceEsc(exp)+'</p></details>').join('')+'</details>';
+}
 refrescar().catch(() => {
   aviso.textContent = 'No se pudo comprobar el acceso a Certificación. Recarga la página.';
 });
