@@ -189,6 +189,7 @@ function noticeFor(x){
  const d=x.datos,ref=x.clave.split(':')[1],link='https://drakon.com.mx/cuenta.html';
  let title,body;
  switch(x.tipo){
+ case 'EC1136':return {subject:'DRAKON · Actualización de certificación EC1136 · '+ref,body:'Hola,\n\nHay una actualización en tu expediente de Certificación EC1136. Entra con tu cuenta para consultar el detalle.\nhttps://drakon.com.mx/certificacion.html\n\nSi tienes dudas, responde a este correo.\nReferencia: '+x.clave};
  case 'Inscripción':title='Inscripción confirmada';body='Te damos la bienvenida al curso de Barbería Profesional. Tu inscripción quedó registrada. Consulta tu cuenta para revisar el acceso al aula.';break;
  case 'Pago':title='Pago confirmado';body='Confirmamos tu pago de '+money.format(d.centavos/100)+' MXN por '+(d.mes?'la mensualidad '+d.mes:'la inscripción')+'. Conserva el recibo oficial que te entregue Administración.';break;
  case 'Recordatorio':title='Próximo vencimiento';body='Tu mensualidad '+d.mes+' vence el '+d.vence.split('-').reverse().join('/')+'. Si ya realizaste el pago, puedes ignorar este aviso.';break;
