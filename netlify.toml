@@ -1,0 +1,8 @@
+# Despliegue en Netlify (14 dic 2026, autorizado por DG).
+# Las paginas traen front matter de Jekyll (--- layout: null ---) que
+# GitHub Pages procesaba y Netlify mostraba como texto. Este comando lo
+# retira solo en la copia desplegada; el repositorio no cambia.
+# Tambien sustituye la variable de Jekyll en las URLs de recursos.
+[build]
+  command = "for f in *.html; do awk 'NR==1 && $0==\"---\" {fm=1; next} fm && $0==\"---\" {fm=0; next} fm {next} {print}' \"$f\" > \"$f.tmp\" && mv \"$f.tmp\" \"$f\"; sed -i 's/{{ site.github.build_revision }}/20261214/g' \"$f\"; done"
+  publish = "."
