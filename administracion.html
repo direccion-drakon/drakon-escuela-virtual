@@ -1093,9 +1093,10 @@ function filtrarAlumnos(todos, texto, estado) {
 // una fecha histórica de registro.
 function formatearFechaRegistro(iso) {
   if (!iso) return 'Fecha no registrada';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso.split('-').reverse().join('/');
   const fecha = new Date(iso);
   if (isNaN(fecha.getTime())) return 'Fecha no registrada';
-  return fecha.toLocaleDateString('es-MX', {
+  return fecha.toLocaleDateString('es-MX', {timeZone:'America/Mexico_City',
     day: '2-digit', month: '2-digit', year: 'numeric'
   });
 }
@@ -1725,7 +1726,7 @@ async function cargarDetalleProgreso(alumnoId) {
       const historial = lista.map(function (it) {
         return 'Intento ' + it.intento_numero + ': ' + it.aciertos + '/' + it.total_preguntas +
           (it.aprobado ? ' (aprobado)' : ' (no aprobado)') +
-          ' · ' + new Date(it.creado_en).toLocaleString('es-MX');
+          ' · ' + new Date(it.creado_en).toLocaleString('es-MX',{timeZone:'America/Mexico_City'});
       }).join('<br>');
       return '<tr><td>S' + String(p.sesion).padStart(2, '0') + ' (M' + p.modulo + ')</td>' +
         '<td>' + escapar(p.estado) + '</td><td>' + p.porcentaje + '%</td>' +
@@ -1845,19 +1846,21 @@ function ptCentavos(pesos) {
 }
 function ptFechaCorta(valor) {
   if (!valor) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) return valor.split('-').reverse().join('/');
   const fecha = new Date(valor);
   if (isNaN(fecha.getTime())) return String(valor);
-  return fecha.toLocaleDateString('es-MX');
+  return fecha.toLocaleDateString('es-MX',{timeZone:'America/Mexico_City'});
 }
 function ptFechaHora(valor) {
   if (!valor) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) return valor.split('-').reverse().join('/');
   const fecha = new Date(valor);
   if (isNaN(fecha.getTime())) return String(valor);
-  return fecha.toLocaleString('es-MX');
+  return fecha.toLocaleString('es-MX',{timeZone:'America/Mexico_City'});
 }
 function ptHoyISO() {
-  const hoy = new Date();
-  return hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
+  const f=Object.fromEntries(new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+  return f.year+'-'+f.month+'-'+f.day;
 }
 function ptEsPermisoDenegado(err) {
   const texto = String((err && err.message) || err || '');
