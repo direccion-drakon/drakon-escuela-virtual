@@ -170,7 +170,7 @@ footer {
 <header>
   <img src="logo-drakon.png?v={{ site.github.build_revision }}" alt="DRAKON">
   <h1>DRAKON</h1>
-  <p>Panel de administración escolar</p><p id="saludoAdmin" hidden></p>
+  <p>Panel de administración escolar · <a href="gestion.html">Gestión integral</a></p><p id="saludoAdmin" hidden></p>
 </header>
 
 <main id="contenido">
@@ -228,7 +228,7 @@ const tableroDireccion=(()=>{
  <section><div class="line"><div><div class="kicker">DRAKON &nbsp; / &nbsp; CONTROL INSTITUCIONAL</div><h2>Dirección General</h2><small id="stamp"></small></div>
  <div class="line"><select aria-label="Periodo del tablero" id="period"><option value="hoy">Hoy</option><option value="semana">Esta semana</option><option value="mes" selected>Este mes</option><option value="90">Últimos 90 días</option><option value="anio">Este año</option></select><button type="button" id="refresh">Actualizar tablero</button></div></div>
  <p role="status" id="err"></p><nav aria-label="Áreas del tablero"></nav><div id="body"></div>
- <div class="tools"><a href="#dgAlumnos">Alumnos</a><a href="#dgInscripciones">Inscripciones</a><a href="#ptContable">Contabilidad</a><a href="#dgSocios">Partners</a><a href="certificacion.html">EC1136</a><a href="correo.html?v={{ site.github.build_revision }}&amp;panel=avisos">DRAKON Mail</a></div></section>`;
+ <div class="tools"><a href="gestion.html">Gestión integral</a><a href="gestion.html#finanzas">Finanzas</a><a href="gestion.html#docentes">Instructores</a><a href="gestion.html#tarjetas">Credenciales QR</a><a href="gestion.html#copias">Respaldos</a><a href="#dgAlumnos">Alumnos</a><a href="#dgInscripciones">Inscripciones</a><a href="#ptContable">Contabilidad</a><a href="#dgSocios">Partners</a><a href="certificacion.html">EC1136</a><a href="correo.html?v={{ site.github.build_revision }}&amp;panel=avisos">DRAKON Mail</a></div></section>`;
  const $=id=>root.getElementById(id),body=$('body'),nav=root.querySelector('nav');
  const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
  const fmt=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}),mx=n=>fmt.format(n/100);
@@ -720,7 +720,7 @@ const tableroDireccion=(()=>{
       </div>
 
       <div class="card">
-        <div id="ptContable" class="card">
+        <div id="ptContable" class="card"><p><a href="gestion.html#finanzas">Presupuesto, flujo de efectivo y corte mensual</a></p>
           <h3>Control contable de la escuela</h3>
           <p>Los pagos confirmados de alumnos y las liquidaciones pagadas de asociados aparecen automáticamente.</p>
           <form data-movimiento>
