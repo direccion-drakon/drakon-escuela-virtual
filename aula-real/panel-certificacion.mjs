@@ -21,6 +21,94 @@ function restablecerEdicion() {
   q('cancelar').hidden = true;
 }
 
+function controlEC(persona,fila) {
+ const abrir=document.createElement('button');
+ abrir.type='button';abrir.textContent='Evidencias y evaluación';
+ const zona=document.createElement('section');
+ zona.hidden=true;
+ fila.append(abrir,zona);
+ abrir.onclick=async()=>{
+ if(!zona.hidden){zona.hidden=true;zona.replaceChildren();return}
+ zona.hidden=false;
+ zona.innerHTML=`<h4>Expediente EC1136 · Dirección General</h4>
+ <p>Registra primero la evidencia, después la evaluación y finalmente el dictamen interno. Cada corrección se agrega al historial. El dictamen interno no emite una certificación oficial.</p>
+ <form hidden><label>Registro<select name="tipo"><option>Seguimiento</option><option>Evidencia</option><option>Evaluación</option><option>Dictamen interno</option></select></label>
+ <label hidden>Archivo privado de hasta 10 MiB<input name="archivo" type="file" accept="image/jpeg,image/png,application/pdf"></label>
+ <label hidden>Resultado<select name="resultado"><option value="">Selecciona</option><option>Cumple</option><option>Requiere refuerzo</option><option>Pendiente</option></select></label>
+ <label>Descripción, criterios observados y próximos pasos<textarea name="nota" rows="4" required minlength="5" maxlength="1500" style="width:100%;box-sizing:border-box"></textarea></label>
+ <button type="submit">Guardar en historial</button></form>
+ <p role="status">Consultando…</p><ol></ol>`;
+ const estado=zona.querySelector('p[role]'),hist=zona.querySelector('ol'),f=zona.querySelector('form'),{tipo,archivo,nota,resultado}=f.elements;
+ const bucket=api.storage.from('ec1136-dg');
+ let registros=[],pendiente=null;
+ function ajustar(){
+ const ev=tipo.value==='Evidencia',cal=['Evaluación','Dictamen interno'].includes(tipo.value);
+ archivo.parentElement.hidden=!ev;archivo.required=ev;
+ resultado.parentElement.hidden=!cal;resultado.required=cal;
+ }
+ tipo.onchange=ajustar;
+ function pintar(rows){
+ registros=rows;
+ hist.replaceChildren();
+ for(const x of rows){
+ const li=document.createElement('li');
+ li.style.whiteSpace='pre-wrap';
+ li.textContent=[new Date(x.fecha).toLocaleString('es-MX',{timeZone:'America/Mexico_City'}),etiquetas[x.etapa],x.tipo,x.resultado].filter(Boolean).join(' · ')+'\n'+x.nota;
+ if(x.ruta){
+ const descargar=document.createElement('button');
+ descargar.type='button';descargar.textContent='Descargar evidencia';
+ descargar.onclick=async()=>{
+ descargar.disabled=true;
+ try{
+ const {data,error}=await bucket.download(x.ruta);
+ if(error||!data)throw Error();
+ const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download='EC1136-'+x.ruta.split('/')[1]+({ 'application/pdf':'.pdf','image/jpeg':'.jpg','image/png':'.png' }[data.type]||'');li.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+ }catch{estado.textContent='No se pudo descargar la evidencia.'}finally{descargar.disabled=false}
+ };li.append(descargar)}
+ hist.append(li);
+ }
+ for(const opt of tipo.options){
+ const previo={'Evaluación':'Evidencia','Dictamen interno':'Evaluación'}[opt.value];
+ opt.disabled=!!previo&&(!['evaluacion','concluido'].includes(persona.etapa)||!rows.some(r=>r.tipo===previo));
+ }
+ f.hidden=!persona.activo;ajustar();
+ }
+ const rpc=async d=>{
+ const {data,error}=await api.rpc('ec1136_control',{a:persona.id,d});
+ if(error||!Array.isArray(data))throw Error();
+ return data;
+ };
+ try{pintar(await rpc({}));estado.textContent=persona.activo?'Registros guardados: '+registros.length:'Acceso suspendido. Solo consulta.'}
+ catch{estado.textContent='No se pudo consultar. Cierra el historial y vuelve a abrirlo.';return}
+ f.onsubmit=async e=>{
+ e.preventDefault();
+ const file=archivo.files[0],ev=tipo.value==='Evidencia';
+ if(nota.value.trim().length<5){estado.textContent='Escribe al menos cinco caracteres.';return}
+ if(ev&&(!file||!file.size||file.size>10485760||!archivo.accept.split(',').includes(file.type))){estado.textContent='Selecciona un PDF, JPG o PNG de hasta 10 MiB.';return}
+ const clave=JSON.stringify([tipo.value,nota.value.trim(),resultado.value]);
+ if(!pendiente||pendiente.clave!==clave||pendiente.file!==file)pendiente={clave,file,id:crypto.randomUUID()};
+ const d={id:pendiente.id,tipo:tipo.value,nota:nota.value.trim(),resultado:resultado.value,etapa:persona.etapa};
+ for(const campo of f.elements)campo.disabled=true;
+ abrir.disabled=true;estado.textContent='Guardando…';
+ try{
+ if(ev&&!pendiente.subido){
+ const {error}=await bucket.upload(persona.id+'/'+d.id,file,{upsert:false,cacheControl:'0',contentType:file.type});
+ if(error&&String(error.statusCode)!=='409')throw Error();
+ pendiente.subido=true;
+ }
+ const rows=await rpc(d);
+ pendiente=null;f.reset();pintar(rows);estado.textContent='Registro guardado.';
+ }catch{estado.textContent='No se confirmó el registro. Revisa el historial y la etapa antes de repetirlo.'}
+ finally{for(const campo of f.elements)campo.disabled=false;abrir.disabled=false}
+ };
+ };
+}
+api.auth.onAuthStateChange(event=>{
+ if(event==='SIGNED_OUT'){
+ expedientes=[];q('interesados').replaceChildren();q('gestion').hidden=true;q('proceso').hidden=true;restablecerEdicion();acceso.hidden=false;
+ }
+});
+
 function mostrarExpedientes() {
   const busqueda = q('buscar').value.trim().toLowerCase();
   const filtro = q('filtro').value;
@@ -30,7 +118,7 @@ function mostrarExpedientes() {
   });
   q('resultado').textContent = resultados.length
     ? 'Expedientes encontrados: ' + resultados.length
-    : 'No hay expedientes que mostrar.';
+    : 'No hay expedientes que mostrar. Al registrar a un interesado podrás agregar evidencias, evaluaciones y dictámenes internos.';
   q('interesados').replaceChildren(...resultados.map(persona => {
     const fila = document.createElement('li');
     fila.textContent = [persona.nombre, persona.correo, etiquetas[persona.etapa],
@@ -51,7 +139,7 @@ function mostrarExpedientes() {
       avisoGestion.textContent = '';
       nombre.focus();
     };
-    fila.append(editar);
+    fila.append(editar);controlEC(persona,fila);
     return fila;
   }));
 }
