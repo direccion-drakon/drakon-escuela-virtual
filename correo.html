@@ -14,7 +14,16 @@
 <label>Contraseña temporal de al menos 14 caracteres<input id="password" type="password" autocomplete="new-password" maxlength="100" minlength="14"></label>
 <small>Entrega la contraseña por un canal privado. DRAKON Mail no guarda una copia.</small><button id="create" class="gold">Crear cuenta</button></details></section><section hidden id="box"><nav><strong id="address"></strong><button id="exit">Desconectar</button></nav><nav><select id="folders" aria-label="Carpeta"></select><button id="reload">Actualizar</button><button id="write" class="gold">Redactar</button></nav><details id="school" hidden><summary>Administración escolar · Correos automáticos</summary>
 <p>Para alumnos autorizados con correo confirmado. Revisa inscripciones, pagos, mensualidades que vencen en los próximos tres días, evaluaciones, dictámenes y constancias del curso con PDF y QR.</p>
-<p>Con el envío activo se procesan también los pendientes. Mantén abierta esta página. Si sales o vence la sesión, vuelve a activar el envío. Los avisos pendientes se conservan mientras sigan vigentes.</p>
+<p>El servidor revisa los avisos cada cinco minutos, incluso con la página cerrada. Procesa hasta cuatro por ciclo. Puedes pausar el envío sin desconectar Zoho.</p>
+<p id="engine" role="status">Consultando conexión…</p>
+<details id="setup"><summary>Conexión privada con Zoho</summary>
+<p>Solo Dirección. Utiliza el archivo de Self Client de Zoho con permisos ZohoMail.accounts.READ y ZohoMail.messages.CREATE. No compartas este archivo. Después de conectar, elimina la copia descargada.</p>
+<label>Importar datos de Zoho<input type="file" id="configFile" accept=".json,application/json"></label>
+<label>Client ID<input type="password" autocomplete="off" id="clientZ"></label>
+<label>Client Secret<input type="password" autocomplete="off" id="secretZ"></label>
+<label>Código temporal<input type="password" autocomplete="off" id="codeZ"></label>
+<button id="linkZ">Conectar y activar</button> <button id="unlinkZ">Desconectar servidor</button>
+</details>
 <nav><button id="autoSchool" class="gold">Activar envío automático</button><button id="syncSchool">Actualizar avisos</button><button id="examples">Ver ejemplos sin enviar</button></nav>
 <p id="schoolStatus" role="status"></p><div id="exampleList"></div><h3>Pendientes</h3><div id="queue"></div>
 <details><summary>Historial y envíos por verificar</summary><p>Si se interrumpe un envío, busca su referencia en Enviados. Después de cinco minutos podrás confirmarlo o devolverlo a pendientes.</p><div id="historySchool"></div></details></details><button id="notify">Activar avisos</button> <small id="notice" role="status">Avisos mientras esta página siga abierta.</small><section id="inbox"><select id="filter" aria-label="Mostrar mensajes"><option value="">Todos</option><option value="unread">Sin leer</option><option value="star">Destacados</option></select><input id="search" type="search" placeholder="Buscar en esta página" aria-label="Buscar por asunto o remitente"><div id="list"></div><nav><button id="prev">Anterior</button><button id="next">Siguiente</button></nav></section>
@@ -55,7 +64,7 @@ async function api(action,data={}){
  const r=await fetch('https://dhfhkmkzceeclyfostde.supabase.co/functions/v1/drakon-mail',{method:'POST',headers:{Authorization:'Zoho-oauthtoken '+token,...(multipart?{}:{'Content-Type':'application/json'})},body:multipart?data:JSON.stringify({action,...data}),cache:'no-store',credentials:'omit',redirect:'error'});
  if(action==='download'&&r.ok&&r.headers.get('Content-Type')?.includes('application/octet-stream'))return r.blob();
  const result=await r.json();
- const errors={owner:'Solo Dirección General puede gestionar cuentas.',duplicate:'Esta dirección ya existe.',protected:'Cuenta protegida o estado desactualizado.',limit:'Se alcanzó el límite de cinco cuentas.',fields:'Revisa los datos de la cuenta.',upload:'No se pudo adjuntar todo. El mensaje no se envió.',size:'Revisa el tamaño y número de archivos.',large:'El adjunto supera los 25 MiB.',directory:'No se pudo verificar el directorio de la organización.'};
+ const errors={credencial:'Zoho no confirmó la conexión. Verifica los datos o genera un código nuevo.',owner:'Solo Dirección General puede gestionar cuentas.',duplicate:'Esta dirección ya existe.',protected:'Cuenta protegida o estado desactualizado.',limit:'Se alcanzó el límite de cinco cuentas.',fields:'Revisa los datos de la cuenta.',upload:'No se pudo adjuntar todo. El mensaje no se envió.',size:'Revisa el tamaño y número de archivos.',large:'El adjunto supera los 25 MiB.',directory:'No se pudo verificar el directorio de la organización.'};
  if(!r.ok&&errors[result.error])throw Error(errors[result.error]);
  if(!r.ok)throw Error('No se pudo completar la operación. Verifica los permisos en Zoho. Código '+(result.code||r.status));
  return result;
@@ -181,7 +190,7 @@ let automatic=false,processingSchool=false,schoolTimer=0;
 function schoolMode(on){
  automatic=on;clearInterval(schoolTimer);
  $('autoSchool').textContent=on?'Pausar envíos':'Activar envío automático';
- if(on)schoolTimer=setInterval(()=>syncSchool(),120000);
+ 
 }
 function schoolBtn(row,label,fn){
  const b=document.createElement('button');b.textContent=label;b.onclick=fn;row.append(b);
@@ -199,7 +208,7 @@ function schoolRender(data){
  title.textContent=x.tipo+' · '+(x.destino||'Revisar perfil y correo del alumno');
  preview.textContent=msg.subject+'\n'+msg.body+(x.tipo==='Constancia'?'\nAdjunto: PDF con QR':'');
  details.append(title,preview);row.append(details);
- if(x.destino)schoolBtn(row,'Enviar ahora',()=>{if(!automatic&&confirm('¿Enviar '+x.tipo+' a '+x.destino+'?'))syncSchool(x)});
+ if(x.destino&&!automatic)schoolBtn(row,'Enviar ahora',()=>{if(!automatic&&confirm('¿Enviar '+x.tipo+' a '+x.destino+'?'))syncSchool(x)});
  schoolBtn(row,'Omitir',()=>schoolChange(x,'omitir','¿Excluir este aviso del envío?'));
  $('queue').append(row);
  }
@@ -239,24 +248,55 @@ async function syncSchool(one){
  processingSchool=true;let count=0;
  try{
  $('schoolStatus').textContent='Consultando avisos…';
- let data=await schoolApi('lista');schoolRender(data);
- const batch=one?[one]:data.pendientes.filter(x=>x.destino).slice(0,5);
+ renderMotor(await schoolApi('estado'));let data=await schoolApi('lista');schoolRender(data);
+ const batch=one?[one]:[];
  for(const x of batch){
  if(!one&&!automatic)break;
  $('schoolStatus').textContent='Procesando '+x.tipo+'…';
  if(await deliverSchool(x))count++;
  }
- if(one||count||automatic&&batch.length)schoolRender(await schoolApi('lista'));
- $('schoolStatus').textContent=(automatic?'Activo · Cada dos minutos':'Envío automático en pausa')+' · '+count+' envíos confirmados en esta revisión · '+new Date().toLocaleTimeString('es-MX');
- }catch(e){schoolMode(false);$('schoolStatus').textContent=e.message+' Envío pausado. Actualiza el historial y verifica Enviados antes de reintentar.'}
+ if(one||count)schoolRender(await schoolApi('lista'));
+ $('schoolStatus').textContent=(count?'Envío confirmado':'Lista actualizada')+' · '+new Date().toLocaleTimeString('es-MX');
+ }catch(e){$('schoolStatus').textContent=e.message+' No se confirmó la operación. Actualiza el historial y verifica Enviados antes de reintentar.'}
  finally{processingSchool=false}
 }
 $('syncSchool').onclick=()=>syncSchool();
-$('autoSchool').onclick=()=>{
- if(automatic){schoolMode(false);$('schoolStatus').textContent='En pausa. El envío en curso puede terminar.';return}
- if(processingSchool)return;
- if(confirm('¿Enviar automáticamente los avisos pendientes y nuevos a los alumnos con correo confirmado, incluidas las constancias en PDF? Se enviarán hasta cinco por revisión mientras la sesión esté abierta.')){schoolMode(true);syncSchool()}
+function renderMotor(s){
+ schoolMode(!!s.activo);
+ $('autoSchool').hidden=!s.conectado;
+ $('unlinkZ').hidden=!s.conectado;
+ $('engine').textContent=(s.activo?'Activo · Cada 5 minutos':s.conectado?'En pausa':'Sin conectar')+' · '+s.estado+(s.ultimo?' · Última revisión: '+new Date(s.ultimo).toLocaleString('es-MX'):'');
+}
+function cleanZ(){for(const k of ['clientZ','secretZ','codeZ','configFile'])$(k).value=''}
+$('configFile').onchange=async()=>{
+ try{
+ const f=$('configFile').files[0];if(!f||f.size>20000)throw Error();
+ const data=JSON.parse(await f.text());
+ $('clientZ').value=data.client_id||data.clientId||'';
+ $('secretZ').value=data.client_secret||data.clientSecret||'';
+ $('codeZ').value=data.code||data.grant_token||'';
+ $('configFile').value='';
+ $('schoolStatus').textContent='Comprueba que estén completos los tres campos.';
+ }catch{cleanZ();$('schoolStatus').textContent='Archivo no válido.'}
 };
+async function setMotor(op,extra={}){
+ if(processingSchool)return;
+ processingSchool=true;
+ try{
+ $('engine').textContent='Verificando con el servidor…';
+ const s=await schoolApi(op,'',extra);
+ renderMotor(s);$('setup').open=false;
+ $('schoolStatus').textContent='Configuración actualizada.';
+ }catch(e){$('engine').textContent=e.message+' Actualiza para comprobar el estado.'}
+ finally{processingSchool=false;cleanZ()}
+}
+$('linkZ').onclick=()=>{
+ const extra={client_id:$('clientZ').value.trim(),client_secret:$('secretZ').value.trim(),code:$('codeZ').value.trim()};
+ if(Object.values(extra).some(v=>v.length<10)){$('engine').textContent='Faltan datos de conexión.';return}
+ if(confirm('¿Activar el envío automático desde Dirección a alumnos confirmados, incluso con la página cerrada?'))setMotor('conectar',extra)
+};
+$('unlinkZ').onclick=()=>{if(confirm('¿Detener el envío y quitar las credenciales del servidor? Para revocar el acceso también en Zoho, retira Self Client en Zoho.'))setMotor('desconectar')};
+$('autoSchool').onclick=()=>{if(automatic||confirm('¿Reanudar los avisos nuevos y pendientes?'))setMotor(automatic?'pausa':'activar')};
 $('examples').onclick=()=>{
  const area=$('exampleList');if(area.children.length){area.replaceChildren();return}
  for(const tipo of ['Inscripción','Pago','Recordatorio','Evaluación','Dictamen','Constancia']){
@@ -264,7 +304,7 @@ $('examples').onclick=()=>{
  const p=document.createElement('pre'),m=noticeFor(x);p.textContent=m.subject+'\n'+m.body;area.append(p);
  }
 };
-$('school').ontoggle=()=>{if($('school').open&&!automatic)syncSchool()};
+$('school').ontoggle=()=>{if($('school').open)syncSchool();else cleanZ()};
 
 let types=[],inboxId='',replyTo='',timer=0,latest='',contacts=[],loading=false;
 $('signed').onchange=()=>$('signature').hidden=!$('signed').checked;
