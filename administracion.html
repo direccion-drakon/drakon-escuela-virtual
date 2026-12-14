@@ -199,6 +199,7 @@ footer {
     <p>Conecta Dirección y activa los envíos para procesar inscripciones, pagos, evaluaciones y constancias con PDF.</p>
 
     <h2>Control de alumnos</h2>
+    <p><a href="expediente.html?v={{ site.github.build_revision }}">Expediente digital del alumno</a> · Dirección General</p>
 
     <div class="grid">
       <div class="card">
@@ -1030,6 +1031,11 @@ function mostrarAlumnos() {
     situacion.className = 'estado estado-' + estado;
 
     tarjeta.append(nombre, correo, fecha, situacion);
+    const abrirFicha = document.createElement('a');
+    abrirFicha.href = 'expediente.html?v={{ site.github.build_revision }}#' + encodeURIComponent(alumno.id);
+    abrirFicha.textContent = 'Abrir expediente';
+    abrirFicha.style.cssText='display:inline-block;color:#efca85;padding:12px 0;font-weight:bold;margin-right:16px';
+    tarjeta.append(abrirFicha);
 
     // Botones según el estado (solo las transiciones permitidas, matriz
     // 01.1-6). Sin las columnas nuevas (SQL sin aplicar) los botones se
