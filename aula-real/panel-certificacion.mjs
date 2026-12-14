@@ -319,7 +319,10 @@ async function llamarCE(op,a=null,d={}){
 async function abrirCE(id=null,msg=''){
  const rev=++sesionCE;liberarCE();CE.replaceChildren();CE.textContent='Actualizando expediente…';
  const l=await llamarCE('lista');if(rev!==sesionCE)return;
- const a=l.casos.find(c=>c.id===id)||l.casos[0];
+ const solicitado=id||new URLSearchParams(location.hash.slice(1)).get('caso');
+ const a=solicitado?l.casos.find(c=>c.id===solicitado):l.casos[0];
+ if(solicitado&&!a){CE.hidden=false;CE.textContent='El expediente solicitado no está disponible para esta cuenta. ';const volver=document.createElement('a');volver.href='certificacion.html';volver.textContent='Volver al Centro de Evaluación';CE.append( volver );return}
+ if(a&&location.hash.startsWith('#caso='))history.replaceState(null,'',location.pathname+location.search+'#caso='+a.id);
  const data=a?await llamarCE('ver',a.id):null;if(rev!==sesionCE)return;
  listaCE=l;actualCE=a;datosCE=data;
  const dg=l.rol==='direccion',staff=dg||l.rol==='coordinador';
