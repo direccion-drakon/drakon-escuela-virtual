@@ -72,10 +72,13 @@ async function api(action,data={}){
  const multipart=data instanceof FormData;
  const r=await fetch('https://dhfhkmkzceeclyfostde.supabase.co/functions/v1/drakon-mail',{method:'POST',headers:{Authorization:'Zoho-oauthtoken '+token,...(multipart?{}:{'Content-Type':'application/json'})},body:multipart?data:JSON.stringify({action,...data}),cache:'no-store',credentials:'omit',redirect:'error'});
  if(action==='download'&&r.ok&&r.headers.get('Content-Type')?.includes('application/octet-stream'))return r.blob();
- const result=await r.json();
+ const result=await r.json().catch(()=>{throw Error('Respuesta incompleta del servicio de correo.')});
+ const code=Number(result.code||r.status);
+ if(!r.ok&&[401,403].includes(code)&&!['owner','alumno','protected'].includes(result.error))throw Object.assign(Error('Revisa la sesión y los permisos de Zoho. Código '+code),{sesion:true});
  const errors={alumno:'La cuenta del alumno no está disponible o su correo cambió. Abre nuevamente el expediente.',credencial:'Zoho no confirmó la conexión. Verifica los datos o genera un código nuevo.',owner:'Solo Dirección General puede gestionar cuentas.',duplicate:'Esta dirección ya existe.',protected:'Cuenta protegida o estado desactualizado.',limit:'Se alcanzó el límite de cinco cuentas.',fields:'Revisa los datos de la cuenta.',upload:'No se pudo adjuntar todo. El mensaje no se envió.',size:'Revisa el tamaño y número de archivos.',large:'El adjunto supera los 25 MiB.',directory:'No se pudo verificar el directorio de la organización.'};
  if(!r.ok&&errors[result.error])throw Error(errors[result.error]);
- if(!r.ok)throw Error('No se pudo completar la operación. Verifica los permisos en Zoho. Código '+(result.code||r.status));
+ if(!r.ok&&code>=500)throw Error('El servicio de correo no confirmó la operación. Código '+code);
+ if(!r.ok)throw Error('No se pudo completar la operación. Código '+code);
  return result;
 }
 let deleting=false,editing=false,busy=false;
@@ -330,21 +333,32 @@ $('contacts').ontoggle=async()=>{
  const data=await api('contacts');contacts=[...data.contacts,...data.users];options();
  }catch(e){info.textContent=e.message}
 };
+let fallosConsulta=0,consultaActiva=0;
 function stopAlerts(msg){
+ fallosConsulta=0;
  clearInterval(timer);timer=0;latest='';$('notify').textContent='Activar avisos';$('notice').textContent=msg;
 }
 async function poll(){
  const current=timer;
+ if(!current||consultaActiva===current)return;
+ consultaActiva=current;
  try{
  const d=await api('list',{folder:inboxId,start:1});
  if(!timer||timer!==current)return;
+ if(fallosConsulta)$('notice').textContent='Conexión recuperada. Revisión cada 2 minutos.';
+ fallosConsulta=0;
  const top=d.messages[0]?.id||'-';
  if(latest&&latest!==top&&top!=='-'&&(latest==='-'||BigInt(top)>BigInt(latest))){
  $('notice').textContent='Hay correo nuevo. Actualiza Entrada.';
  if(globalThis.Notification?.permission==='granted')try{new Notification('DRAKON Mail',{body:'Hay correo nuevo en Entrada.'})}catch{}
  }
  latest=top;
- }catch{if(current===timer)stopAlerts('Avisos pausados. Verifica la conexión.')}
+ }catch(e){
+ if(current!==timer)return;
+ if(e.sesion)return stopAlerts('Avisos pausados. '+e.message);
+ if(++fallosConsulta>=3)return stopAlerts('Avisos pausados tras tres consultas fallidas. Revisa la conexión y vuelve a activar los avisos.');
+ $('notice').textContent='Consulta interrumpida. Se volverá a revisar la bandeja en 2 minutos.';
+ }finally{if(consultaActiva===current)consultaActiva=0}
 }
 $('notify').onclick=async()=>{
  if(timer)return stopAlerts('Avisos desactivados.');
