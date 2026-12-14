@@ -4,13 +4,19 @@ layout: null
 <!doctype html><html lang="es-MX"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Gestión · DRAKON</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101213;color:#f2f0eb;font:16px/1.5 system-ui,sans-serif}header,main{max-width:1160px;margin:auto;padding:20px}header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{border-bottom:1px solid #383939}header img{width:54px;height:54px;object-fit:contain}header b{letter-spacing:.18em;margin-right:auto}h1,h2,h3,p{margin:.45rem 0}h1{font-size:clamp(1.6rem,5vw,2.6rem);letter-spacing:-.035em}h2{font-size:1.17rem}h3{font-size:1rem}small,.low,th{color:#bbbdb9}small{display:block}a,summary{color:#efce8b;cursor:pointer}summary{font-weight:600;padding:8px 0}nav{margin:18px 0}button,input,select{font:inherit;padding:.62rem .84rem;max-width:100%;background:#121416;border:1px solid #585a59;color:inherit;border-radius:9px;color-scheme:dark}input,select{width:100%;min-height:46px}button{cursor:pointer;font-size:.92rem}button:hover,button:focus-visible{border-color:#efd094}button[aria-pressed=true],button[type=submit],.gold{background:#e9ca8a;color:#171612;font-weight:650;border-color:#e9ca8a}button:disabled{opacity:.6}article,.tile,details{background:#1a1d1f;border:1px solid #34393b;border-radius:14px;padding:16px;margin:14px 0;min-width:0}.grid,form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(214px,100%),1fr));align-items:end}.tile{margin:0;align-self:stretch}.tile b{font-size:1.45rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.good{color:#99d9b2}.warn{color:#f2b693}label{font-size:.92rem;color:#dbdcd8;min-width:0}label>*{margin-top:5px}form{margin:14px 0}input[type=checkbox]{width:auto;vertical-align:middle;min-height:0}.scroll{overflow:auto;max-height:460px}table{border-collapse:collapse;width:100%;font-size:.9rem;text-align:left}th,td{padding:10px;border-bottom:1px solid #373b3c;min-width:86px;max-width:300px;overflow-wrap:anywhere}th{position:sticky;top:0;background:#1a1d1f}td button{margin:3px}#status{white-space:pre-line;overflow-wrap:anywhere;color:#ffdc99}#status:not(:empty){position:sticky;top:0;z-index:3;padding:12px;background:#322d22;border-radius:8px}.card{max-width:440px;margin:18px auto;padding:26px;border:2px solid #dfbd78;background:#151719;border-radius:22px;text-align:center;break-inside:avoid}.card svg{display:block;width:min(100%,240px);height:auto;margin:18px auto;background:white}.card img{width:74px;height:74px;object-fit:contain}.card h2{font-size:1.5rem}.card strong{color:#efce8b;letter-spacing:.1em}.card p{overflow-wrap:anywhere}#month{width:auto}.metric{font-variant-numeric:tabular-nums}.danger{color:#f6a396}
+@media screen and (max-width:600px){
+ header,main{padding:12px}header a,button,summary{min-height:44px}header a{display:inline-flex;align-items:center}
+ nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}nav button:last-child:nth-child(odd){grid-column:1/-1}
+ article,.tile,details,.card{padding:12px}input,select{font-size:16px}button,.card,summary,.row>*{overflow-wrap:anywhere;min-width:0}
+ .row>*{max-width:100%}.scroll{max-height:60vh}#status:not(:empty){max-height:25vh;overflow:auto}
+}
 @media print{body{background:white;color:black}header,nav,form,button,#status,#actions,.noPrint,summary{display:none!important}article,.tile,th,.card{background:white;color:black;border-color:#555}.card *,.tile *,small,.low{color:black!important}.scroll{overflow:visible;max-height:none}body.printCard main>:not(#card){display:none!important}}
 </style></head><body><header><img src="logo-drakon.png" alt=""><b>DRAKON</b><a href="index.html#accesos">Inicio</a><a href="cuenta.html">Mi cuenta</a></header>
 <main><div id="actions"></div><nav id="tabs"></nav><p id="status" role="status">Consultando…</p><div id="card"></div><section id="page"></section></main>
 <script src="supabase-js.min.js?v={{ site.github.build_revision }}"></script>
 <script type="module">
 import {config} from './aula-real/config.mjs';
-import QR from './aula-real/vendor/qrcode-generator-2.0.4.mjs';
+
 const db=window.supabase.createClient(config.url,config.publishableKey),$=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(n/100);
 const fecha=s=>!s?'—':s.length===10?s.split('-').reverse().join('/'):new Date(s).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Mexico_City'});
@@ -107,6 +113,7 @@ async function recuperar(file,pass){
 async function mostrarQR(id){
  const n=epoch,t=await api('tarjeta',{id});if(n!==epoch)return;
  const url=location.origin+location.pathname+'#verificar='+t.codigo;
+ const {default:QR}=await import('./aula-real/vendor/qrcode-generator-2.0.4.mjs');if(n!==epoch)return;
  const qr=QR(0,'M');qr.addData(url);qr.make();
  $('card').innerHTML='<div class="card"><img src="logo-drakon.png" alt="DRAKON"><h2>'+esc(t.nombre)+'</h2><strong>'+esc(t.rol.toUpperCase())+'</strong><p>Grupo DRAKON · '+esc(t.id.slice(0,8).toUpperCase())+'</p>'+qr.createSvgTag({cellSize:5,margin:20,scalable:true})+'<p>Válida hasta '+fecha(t.vence)+'</p><a class="noPrint" href="'+esc(url)+'" target="_blank" rel="noreferrer">Comprobar vigencia</a></div><div class="row">'+btn('printQR','Imprimir o guardar como PDF')+btn('ocultar','Ocultar')+'</div>';
  $('card').scrollIntoView({block:'start'});
