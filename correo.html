@@ -1,4 +1,4 @@
-<!doctype html><html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src https://mail.zoho.com; base-uri 'none'; form-action 'none'"><title>DRAKON Mail</title>
+<!doctype html><html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src https://dhfhkmkzceeclyfostde.supabase.co; base-uri 'none'; form-action 'none'"><title>DRAKON Mail</title>
 <style>body{margin:0;background:#111418;color:#faf7ef;font:16px/1.55 system-ui}main{max-width:420px;margin:9vh auto;padding:32px}img{width:90px}h1{font: bold 36px Georgia}button,a{color:#e9c478}button{display:block;background:#edca84;color:#151719;border:0;padding:14px 22px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer;margin:24px 0}p{color:#c9cacc}</style>
 <main><img src="/logo-drakon.png" alt="DRAKON"><h1>DRAKON Mail</h1><p id="info" role="status">Prueba de conexión institucional. Solo se consulta la información de tu cuenta. Los mensajes permanecen en Zoho.</p><button id="start">Conectar con Zoho</button><a href="/">Volver a DRAKON</a></main>
 <script>
@@ -19,9 +19,9 @@ start.onclick=()=>{
  const token=hash.get('access_token');hash.delete('access_token');
  info.textContent='Consultando la cuenta…';
  try{
- const r=await fetch('https://mail.zoho.com/api/accounts',{headers:{Authorization:'Zoho-oauthtoken '+token},cache:'no-store',credentials:'omit',redirect:'error'});
+ const r=await fetch('https://dhfhkmkzceeclyfostde.supabase.co/functions/v1/drakon-mail',{method:'POST',headers:{Authorization:'Zoho-oauthtoken '+token},cache:'no-store',credentials:'omit',redirect:'error'});
  const j=await r.json();
- info.textContent=r.ok&&j.data?.some(a=>a.primaryEmailAddress?.toLowerCase().endsWith('@drakon.com.mx'))?'Cuenta institucional verificada. API de cuentas disponible.':'Sin confirmación de cuenta institucional. Estado '+r.status;
+ info.textContent=r.ok&&j.verified?'Cuenta institucional verificada. API de cuentas disponible.':'Sin confirmación de cuenta institucional. Estado '+(j.code||r.status)+' '+(j.error||'');
  }catch{info.textContent='El navegador no pudo consultar la API de Zoho.'}
 })();
 </script></html>
