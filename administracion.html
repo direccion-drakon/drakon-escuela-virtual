@@ -233,7 +233,7 @@ const tableroDireccion=(()=>{
  const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
  const fmt=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}),mx=n=>fmt.format(n/100);
  const date=s=>s.split('-').reverse().join('/'),clock=s=>new Date(s).toLocaleString('es-MX',{timeZone:'America/Mexico_City',dateStyle:'short',timeStyle:'short'}),pct=(a,b)=>b?Math.round(a*1000/b)/10+' %':'—';
- const tabs=['Resumen','Control escolar','Finanzas','Comercial','Institución'];
+ const tabs=['Resumen','Control escolar','Finanzas','Comercial','Institución','Auditoría'];
  let data=null,view=0,generation=0,db=null,busy=false;
  function box(name,target=body){const part=el('div',null,'box');part.append(el('h3',name));target.append(part);return part}
  function grid(){const g=el('div',null,'split');body.append(g);return g}
@@ -287,6 +287,14 @@ const tableroDireccion=(()=>{
  cards(['Ingresos de hoy',mx(f.hoy),'Día actual'],['Esta semana',mx(f.semana),'Desde el lunes'],['Este mes',mx(f.mes),'Desde el día 1']);
  cards(['Ingresos',mx(f.ingresos),'Del periodo','good'],['Gastos',mx(f.egresos),'Del periodo','warn'],['Resultado neto',mx(net),'Movimientos registrados: '+f.movimientos,net<0?'warn':'good']);
  graph(f,body);
+ const exportar=el('button','Descargar corte diario CSV');exportar.type='button';
+ exportar.onclick=()=>{
+ const rows=['Fecha,Ingresos MXN,Egresos MXN,Neto MXN',...f.serie.map(([d,i,e])=>[d,...[i,e,i-e].map(n=>(n/100).toFixed(2))].join(','))];
+ const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+ const link=el('a');link.href=url;link.download='DRAKON-'+x.desde+'-'+x.hoy+'.csv';body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ };
+ body.append(exportar);
+ addInfo('Mensualidades por cobrar en los próximos 30 días, incluido hoy: '+mx(c.proximos30)+'. Este saldo aún no se contabiliza como ingreso.');
  cards(['Por vencer',mx(c.pendiente),c.pendientes+' mensualidades, incluye hoy'],['Vencido',mx(c.vencido),c.vencidas+' mensualidades','warn'],['Comisiones pendientes',mx(x.comisiones),'Asociados · Sin liquidar'],['Pagos en revisión',x.revision,'Registrados sin confirmar']);
  const b=box('Cobranza vencida actual');if(!x.morosos.length)b.append(el('small','Sin mensualidades vencidas.'));
  for(const y of x.morosos)action(b,y.nombre||'Sin perfil vinculado',mx(y.saldo)+' · Desde '+date(y.vence),y.id?exp(y.id):'#dgPagos',y.id?'Expediente':'Pagos');
@@ -294,10 +302,22 @@ const tableroDireccion=(()=>{
  }
  if(view===3){
  cards(['Preinscripciones',v.prospectos,'Recibidas en el periodo'],['Aceptadas',v.aceptados,'Del mismo grupo'],['Conversión',pct(v.convertidos,v.prospectos),v.convertidos+' inscripciones vinculadas'],['Altas formales',x.altas,'Registros creados en el periodo']);
- cards(['Por atender',x.porAtender,'Pendientes en plazo'],['Fuera de plazo',x.caducadas,'Pendientes vencidas'],['Asociados activos',x.asociados,'Actualmente']);
+ cards(['Por atender',x.porAtender,'Pendientes en plazo'],['Fuera de plazo',x.caducadas,'Pendientes vencidas'],['Asociados activos con cuenta',x.asociados,'Sin cuenta vinculada: '+x.auditoria.sinCuenta]);
  const g=grid();for(const [rows,label] of [[x.porSocio,'Asociado'],[x.porSede,'Sede']]){
  const b=box('Por '+label.toLowerCase(),g);table(b,[label,'Prospectos','Inscritos','%'],rows.map(y=>[y.nombre,y.prospectos,y.inscritos,pct(y.inscritos,y.prospectos)]))}
  addInfo('La conversión mide las preinscripciones recibidas en el periodo que ya tienen una inscripción formal vinculada. Las altas directas se incluyen en altas formales. Sin prospectos, la tasa queda sin calcular.');
+ }
+ if(view===5){
+ const u=x.auditoria;
+ cards(['Lecciones',u.lecciones+' / 64','Publicadas',u.lecciones===64?'good':'warn'],['Contenidos',u.contenidos,'Archivos ausentes: '+u.faltan,u.faltan?'warn':'good'],['Anexos',u.materiales,'En '+u.sesiones+' sesiones · Ausentes o con tamaño distinto: '+u.incidencias,u.incidencias?'warn':'good'],['Folios de Batalla',u.folios,'Con discrepancias: '+u.invalidos,u.invalidos?'warn':'good']);
+ const b=box('Seguimiento operativo · Estado actual');
+ table(b,['Control','Cantidad','Seguimiento'],[
+ ['Alumnos sin alta formal',u.sinAlta,'Revisar inscripción y expediente'],
+ ['Asociados activos sin cuenta',u.sinCuenta,'Confirmar identidad antes de vincular'],
+ ['Grupos creados',u.grupos,'Verificar asignación de instructores'],
+ ['Avisos sin destinatario',m.bloqueados,'Revisar correos confirmados']]);
+ addInfo(alertMail?'Revisar el envío automático de correo.':'Último ciclo de correo: '+clock(m.ultima));
+ addInfo('La revisión compara archivos y tamaños registrados, y coteja el folio y el nombre con el verificador. No prueba la reproducción ni la conectividad móvil. Las cifras de esta pestaña son actuales e independientes del periodo elegido.');
  }
  if(view===4){
  cards(['Instructores activos',x.instructores,'Autorizados actualmente'],['Constancias del curso',x.curso,'Emitidas en el periodo'],['Batalla de Barbería',x.batalla,'Constancias del periodo'],['EC1136 en proceso',k.alineacion+k.capacitacion+k.evaluacion,'Accesos activos']);
@@ -1597,7 +1617,8 @@ salir.addEventListener('click', async () => {
   }
 });
 
-if (cliente) { cliente.auth.onAuthStateChange((evento) => {
+if (iniciarAdmin()) {
+  cliente.auth.onAuthStateChange((evento) => {
 
   if (evento === 'SIGNED_OUT') {
 
@@ -1605,14 +1626,15 @@ if (cliente) { cliente.auth.onAuthStateChange((evento) => {
     limpiarPanel();
     salir.hidden = true;
     entradaAdministracion.hidden = false;
+    document.getElementById('saludoAdmin').hidden=true;
+    document.getElementById('seccionPartners').hidden=true;
     estado.textContent = 'Sesión cerrada.';
+    if(!ocupado)window.location.replace('cuenta.html?acceso=administracion');
 
   }
 
-}); }
+});
 
-if (iniciarAdmin()) {
-  cliente.auth.onAuthStateChange(ev=>{if(ev==="SIGNED_OUT")tableroDireccion.clear()});
   cargarAlumnos();
   cargarInscripciones();
   cargarProgreso();
