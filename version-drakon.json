@@ -1,0 +1,4 @@
+---
+layout: null
+---
+{"revision":"{{ site.github.build_revision | default: site.time | escape }}","assets":[{% assign first = true %}{% for f in site.static_files %}{% if f.extname == '.mjs' or f.extname == '.js' or f.extname == '.css' %}{% unless first %},{% endunless %}{{ f.path | jsonify }}{% assign first = false %}{% endif %}{% endfor %}]}
