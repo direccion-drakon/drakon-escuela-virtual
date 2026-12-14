@@ -52,8 +52,9 @@ layout: null
         <button type="submit" value="entrar">Iniciar sesión</button>
         <button type="submit" value="crear">Crear cuenta</button>
       </div>
-      <a href="cuenta.html">Crear o recuperar mi contraseña</a>
+      <button type="button" id="ceRecuperar">Recuperar contraseña</button>
     </form>
+    <form id="ceClave" class="entry" hidden><label>Nueva contraseña<input type="password" name="nueva" minlength="8" required autocomplete="new-password"></label><label>Repite la contraseña<input type="password" name="otra" minlength="8" required autocomplete="new-password"></label><button type="submit">Guardar contraseña</button></form>
     <button id="salir" type="button" hidden>Cerrar sesión</button>
 
     <section id="centro" hidden></section>
