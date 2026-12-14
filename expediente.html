@@ -105,7 +105,7 @@ function identity(){
 async function download(f,b){
  b.disabled=true;const n=seq;
  try{const blob=await blobFor(f);if(n!==seq)return;const url=URL.createObjectURL(blob),a=el('a');a.href=url;
- const ext={'application/pdf':'pdf','image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[blob.type];
+ const ext={'application/pdf':'pdf','image/png':'png','image/jpeg':'jpg','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'}[blob.type];
  a.download=f.titulo.replace(/[^a-z0-9áéíóúñ. _-]/gi,'_')+(ext&&!f.titulo.toLowerCase().endsWith('.'+ext)?'.'+ext:'');a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
  }catch(e){b.textContent=e.message}finally{b.disabled=false}
 }
@@ -126,6 +126,11 @@ function docs(){
 function finance(){
  const charges=x.cargos.filter(c=>c.estado!=='cancelada'),p=el('div',null,'pares'),sum=(rows,key)=>rows.reduce((s,r)=>s+Number(r[key]),0);
  tiles(p,{'Cargos vigentes':charges.length?money(sum(charges,'exigible')):'Sin cargos','Confirmado':money(sum(x.pagos.filter(r=>r.estado==='confirmado'),'importe')),'En revisión':money(sum(x.pagos.filter(r=>r.estado==='registrado'),'importe')),'Por cubrir':charges.length?money(sum(charges,'saldo')):'Sin cargos'});add(p,el('p','El saldo de Administración descuenta los pagos registrados y confirmados. Los registrados aún están en revisión. Importes en MXN.','suave'));
+ const ce=(x.centro_ec||[]).filter(r=>r.tipo==='Pago');
+ if(ce.length){
+ add(el('p','Certificación EC1136 · '+money(sum(ce,'importe'))+' registrados por separado. Estos ingresos ya están incluidos en contabilidad y no modifican el saldo del curso.','suave'));
+ table('Pagos de certificación',ce,{Fecha:'@fecha',Concepto:'nota',Importe:r=>money(r.importe),Referencia:'ref',Recibo:'folio'});
+ }
  const concepto=r=>r.mensualidad?'Mensualidad '+r.mensualidad:'Inscripción';
  table('Calendario de cargos',x.cargos,{Concepto:concepto,Vencimiento:'@vence',Importe:r=>money(r.exigible),Saldo:r=>r.estado==='cancelada'?'—':money(r.saldo),Estado:r=>r.estado!=='cancelada'&&r.vence<x.hoy&&r.saldo>0?'Vencida':val(r.estado)});
  table('Pagos y recibos',x.pagos,{Fecha:'@fecha',Concepto:concepto,Importe:r=>money(r.importe),Canal:'canal',Estado:'estado',Folio:'folio','Estado del recibo':'estado_recibo'});
@@ -147,9 +152,10 @@ function learning(){
 }
 function certs(){
  table('Constancias del curso',x.constancias,{Folio:'folio',Emisión:'@emitido_en',Periodo:'periodo',Instructor:'instructor',Estado:r=>r.prueba?'Prueba':r.vigente?'Vigente':'No vigente',Consulta:r=>link('Verificar','verificar-constancia.html?codigo='+encodeURIComponent(r.id))});
- table('Acceso a certificación EC1136',x.certificacion,{Etapa:'etapa',Activo:'activo',Actualización:'@actualizado_en'},'Sin acceso asociado al correo confirmado del alumno.');
+ table('Acceso a certificación EC1136',x.certificacion,{Etapa:'etapa',Activo:'activo',Evaluador:'evaluador',Cita:r=>r.cita?date(r.cita):'Sin cita',Sede:'sede',Trámite:'tramite',Folio:'folio',Actualización:'@actualizado_en'},'Sin acceso asociado al correo confirmado del alumno.');
+ table('Actividad del Centro de Evaluación',x.centro_ec||[],{Fecha:'@fecha',Registro:'tipo',Detalle:r=>r.importe?r.nota+' · '+money(r.importe):r.nota,Archivo:r=>r.ruta?button('Descargar',e=>download(r,e.currentTarget)):'—'},'Sin actividad en el portal de certificación.');
  table('Historial interno EC1136',x.historial_ec||[],{Fecha:'@fecha',Etapa:'etapa',Registro:'tipo',Resultado:'resultado',Notas:'nota',Evidencia:r=>r.ruta?button('Descargar',e=>download(r,e.currentTarget)):'—'},'Sin registros de seguimiento vinculados.');
- add(el('p','La etapa del proceso no acredita por sí misma la certificación. El certificado emitido se puede incorporar en Documentos.','suave'),link('Abrir certificación','certificacion.html'))
+ add(el('p','La etapa del proceso no acredita por sí misma la certificación. El certificado emitido se puede incorporar en Documentos.','suave'),link('Abrir certificación','certificacion.html'+(x.certificacion?.[0]?.id?'#caso='+encodeURIComponent(x.certificacion[0].id):'')))
 }
 function mail(){
  add(el('p',x.contacto?'Usa «Escribir con DRAKON Mail» para preparar un correo a la dirección confirmada de este alumno.':'No hay un destinatario habilitado. Revisa la autorización del alumno y la confirmación de su correo.'));
