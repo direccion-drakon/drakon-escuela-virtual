@@ -40,9 +40,29 @@ function controlEC(persona,fila) {
  <p role="status">Consultando…</p><ol></ol>`;
  const estado=zona.querySelector('p[role]'),hist=zona.querySelector('ol'),f=zona.querySelector('form'),{tipo,archivo,nota,resultado}=f.elements;
  const bucket=api.storage.from('ec1136-dg');
+ const guia=document.createElement('fieldset');guia.style.minWidth='0';
+ guia.innerHTML='<legend>Guía interna de observación</legend><p>Registra únicamente lo observado. Si falta evidencia, marca «Sin observar». El resultado lo determina el evaluador.</p><a href="https://www.conocer.gob.mx/contenido/publicaciones_dof/2018/EC1136.pdf" target="_blank" rel="noopener">Consultar EC1136 en CONOCER</a>';
+ const puntos=[];
+ for(const [grupo,criterios] of [
+ ['E3574 · Preparación',['Equipo en condiciones seguras','Cuidado de herramientas','Higiene de estación y mobiliario','Desinfección de herramientas','Mesa e insumos en orden','Área de lavado lista','Presentación e higiene personal']],
+ ['E3575 · Servicio',['Recepción y trato','Revisión del cabello y cuero cabelludo','Preparación para el servicio','Recomendación según rostro y preferencias','Ejecución del degradado','Trabajo de barba y bigote','Peinado y acabado','Limpieza al terminar','Resultado del corte','Acabado de barba y bigote','Explicación de la forma del rostro y cráneo','Recomendaciones de cuidado']]
+ ]){
+ const h=document.createElement('h4');h.textContent=grupo;guia.append(h);
+ for(const nombre of criterios){
+ const l=document.createElement('label'),sel=document.createElement('select');
+ l.textContent=nombre;l.style.display='block';
+ sel.add(new Option('Selecciona',''));for(const v of ['Cumple','Reforzar','Sin observar'])sel.add(new Option(v,v));
+ l.append(sel);guia.append(l);puntos.push({nombre,sel});
+ }
+ }
+ f.insertBefore(guia,resultado.parentElement);
+ const resumen=()=>puntos.map(({nombre,sel})=>nombre+': '+sel.value).join('\n');
  let registros=[],pendiente=null;
  function ajustar(){
  const ev=tipo.value==='Evidencia',cal=['Evaluación','Dictamen interno'].includes(tipo.value);
+ guia.hidden=tipo.value!=='Evaluación';
+ for(const {sel} of puntos)sel.required=!guia.hidden;
+ nota.maxLength=guia.hidden?1500:550;
  archivo.parentElement.hidden=!ev;archivo.required=ev;
  resultado.parentElement.hidden=!cal;resultado.required=cal;
  }
@@ -64,12 +84,7 @@ function controlEC(persona,fila) {
  if(error||!data)throw Error();
  const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download='EC1136-'+x.ruta.split('/')[1]+({ 'application/pdf':'.pdf','image/jpeg':'.jpg','image/png':'.png' }[data.type]||'');li.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
  }catch{estado.textContent='No se pudo descargar la evidencia.'}finally{descargar.disabled=false}
- };li.append(descargar);
- if(persona.id==='4a84f8dc-fdc9-4f75-8b38-1e75f840f26c'&&x.ruta==='4a84f8dc-fdc9-4f75-8b38-1e75f840f26c/1289dea6-0305-43ea-93df-9af602b9d1df'){
- const retirar=document.createElement('button');retirar.type='button';retirar.textContent='Retirar PDF de simulación 7F12';
- retirar.onclick=async()=>{retirar.disabled=true;const {error,data}=await bucket.remove([x.ruta]);estado.textContent=error||!data?.length?'No se retiró el PDF de prueba.':'PDF de simulación retirado.'};li.append(retirar)
- }
- }
+ };li.append(descargar)}
  hist.append(li);
  }
  for(const opt of tipo.options){
@@ -90,9 +105,12 @@ function controlEC(persona,fila) {
  const file=archivo.files[0],ev=tipo.value==='Evidencia';
  if(nota.value.trim().length<5){estado.textContent='Escribe al menos cinco caracteres.';return}
  if(ev&&(!file||!file.size||file.size>10485760||!archivo.accept.split(',').includes(file.type))){estado.textContent='Selecciona un PDF, JPG o PNG de hasta 10 MiB.';return}
- const clave=JSON.stringify([tipo.value,nota.value.trim(),resultado.value]);
+ const texto=nota.value.trim()+(guia.hidden?'':'\n\nGuía interna EC1136 · E3574 y E3575\n'+resumen());
+ if(texto.length>1500||(!guia.hidden&&nota.value.trim().length>550)){estado.textContent='Reduce la nota a 550 caracteres para guardar la guía.';return}
+ if(!guia.hidden&&resultado.value==='Cumple'&&puntos.some(p=>p.sel.value!=='Cumple')){estado.textContent='Hay criterios sin observar o por reforzar. Revisa el resultado antes de guardar.';return}
+ const clave=JSON.stringify([tipo.value,texto,resultado.value]);
  if(!pendiente||pendiente.clave!==clave||pendiente.file!==file)pendiente={clave,file,id:crypto.randomUUID()};
- const d={id:pendiente.id,tipo:tipo.value,nota:nota.value.trim(),resultado:resultado.value,etapa:persona.etapa};
+ const d={id:pendiente.id,tipo:tipo.value,nota:texto,resultado:resultado.value,etapa:persona.etapa};
  for(const campo of f.elements)campo.disabled=true;
  abrir.disabled=true;estado.textContent='Guardando…';
  try{
