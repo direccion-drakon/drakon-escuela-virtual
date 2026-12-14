@@ -30,6 +30,12 @@
 <section hidden id="reader"><button id="back">Volver a la lista</button><h2 id="subject"></h2><p id="from"></p><nav id="actions" hidden><button id="reply">Responder</button><button id="forward">Reenviar</button><button id="readBtn">Marcar leído</button><button id="unreadBtn">Marcar sin leer</button><button id="star"></button><button id="trash"></button></nav><div id="received"></div><pre id="body"></pre></section><section id="draft" hidden><h2 id="heading">Nuevo mensaje</h2><details hidden id="contacts"><summary>Directorio de Dirección</summary><input id="query" type="search" placeholder="Nombre, correo o grupo" aria-label="Buscar contacto"><select id="people" aria-label="Elegir destinatario"></select></details><label>Para<input id="to" type="email" required maxlength="254"></label><label>Asunto<input id="title" maxlength="180"></label><label>Mensaje<textarea id="message" rows="9" maxlength="30000"></textarea></label><label><input id="signed" type="checkbox" checked> Incluir firma institucional</label><p id="signature"><img src="/logo-drakon.png" width="50" alt="DRAKON"> Grupo DRAKON Shop Barber S.A.S. · <span id="signer"></span></p><label>Adjuntar archivos<input type="file" multiple id="attach"></label><small>Hasta 10 archivos y 10 MiB en total por mensaje.</small><p id="attachStatus" role="status"></p><div id="chosen"></div><button id="submit" class="gold">Enviar</button> <button id="cancel">Volver</button> <button id="discard">Descartar</button></section></section></main><script>'use strict';
 const $=id=>document.getElementById(id),info=$('info'),folders=$('folders'),redirect='https://drakon.com.mx/correo.html?oauth=2';
 if(new URLSearchParams(location.search).get('panel')==='cuentas')$('admin').focus();
+const fichaId=new URLSearchParams(location.search).get('alumno');
+let destinatarioFicha='';
+if(fichaId&&/^[a-f0-9-]{36}$/.test(fichaId)){
+ $('full').textContent='Conectar Dirección para escribir al alumno';$('full').classList.add('gold');$('full').focus();
+ info.textContent='Elige Conectar Dirección para abrir el borrador del expediente. No se enviará hasta que lo confirmes.';
+}
 const schoolEntry=new URLSearchParams(location.search).get('panel')==='avisos';
 if(schoolEntry){$('full').classList.add('gold');$('full').focus()}
 const hash=new URLSearchParams(location.hash.slice(1));
@@ -49,7 +55,7 @@ function folderOptions(rows){
 }
 function login(withSend,mode="mail"){
  const state=crypto.randomUUID();
- sessionStorage.setItem('drakon.oauth',JSON.stringify({state,withSend,mode,schoolEntry}));
+ sessionStorage.setItem('drakon.oauth',JSON.stringify({state,withSend,mode,schoolEntry,fichaId:mode==='full'?fichaId:null}));
  const scope=!['mail','full'].includes(mode)?'ZohoMail.accounts.READ,ZohoMail.organization.accounts.READ'+(mode==='manage'?',ZohoMail.organization.accounts.CREATE,ZohoMail.organization.accounts.UPDATE':mode==='remove'?',ZohoMail.organization.accounts.DELETE':''):'ZohoMail.accounts.READ,ZohoMail.folders.READ,ZohoMail.messages.READ'+(withSend?',ZohoMail.messages.CREATE,ZohoMail.messages.UPDATE':'')+(mode==='full'?',ZohoMail.organization.accounts.READ':'');
  location.assign('https://accounts.zoho.com/oauth/v2/auth?'+new URLSearchParams({client_id:'1000.3TQ0IDT1X402FCI3DP8JS4W1UMU69B',scope,response_type:'token',redirect_uri:redirect,state}));
 }
@@ -64,7 +70,7 @@ async function api(action,data={}){
  const r=await fetch('https://dhfhkmkzceeclyfostde.supabase.co/functions/v1/drakon-mail',{method:'POST',headers:{Authorization:'Zoho-oauthtoken '+token,...(multipart?{}:{'Content-Type':'application/json'})},body:multipart?data:JSON.stringify({action,...data}),cache:'no-store',credentials:'omit',redirect:'error'});
  if(action==='download'&&r.ok&&r.headers.get('Content-Type')?.includes('application/octet-stream'))return r.blob();
  const result=await r.json();
- const errors={credencial:'Zoho no confirmó la conexión. Verifica los datos o genera un código nuevo.',owner:'Solo Dirección General puede gestionar cuentas.',duplicate:'Esta dirección ya existe.',protected:'Cuenta protegida o estado desactualizado.',limit:'Se alcanzó el límite de cinco cuentas.',fields:'Revisa los datos de la cuenta.',upload:'No se pudo adjuntar todo. El mensaje no se envió.',size:'Revisa el tamaño y número de archivos.',large:'El adjunto supera los 25 MiB.',directory:'No se pudo verificar el directorio de la organización.'};
+ const errors={alumno:'La cuenta del alumno no está disponible o su correo cambió. Abre nuevamente el expediente.',credencial:'Zoho no confirmó la conexión. Verifica los datos o genera un código nuevo.',owner:'Solo Dirección General puede gestionar cuentas.',duplicate:'Esta dirección ya existe.',protected:'Cuenta protegida o estado desactualizado.',limit:'Se alcanzó el límite de cinco cuentas.',fields:'Revisa los datos de la cuenta.',upload:'No se pudo adjuntar todo. El mensaje no se envió.',size:'Revisa el tamaño y número de archivos.',large:'El adjunto supera los 25 MiB.',directory:'No se pudo verificar el directorio de la organización.'};
  if(!r.ok&&errors[result.error])throw Error(errors[result.error]);
  if(!r.ok)throw Error('No se pudo completar la operación. Verifica los permisos en Zoho. Código '+(result.code||r.status));
  return result;
@@ -379,7 +385,7 @@ async function draft(m,reply){
  }
  if(n!==seq)return;
  files=added;updateFiles();$('attachStatus').textContent='';
- replyTo=reply?m.id:'';
+ destinatarioFicha='';replyTo=reply?m.id:'';
  $('heading').textContent=reply?'Responder':'Reenviar';
  const sender=m.from?.toLowerCase()===$('address').textContent.toLowerCase()?m.to:m.from;
  $('to').value=reply?(String(sender).match(/[-a-z0-9._+]+@[a-z0-9.-]+\.[a-z]{2,}/i)?.[0]||''):'';
@@ -391,6 +397,7 @@ async function draft(m,reply){
  }catch(e){if(n===seq)info.textContent=e.message}finally{loading=false}
 }
 function resetDraft(){
+ destinatarioFicha='';
  replyTo='';$('heading').textContent='Nuevo mensaje';$('to').readOnly=false;$('people').disabled=false;$('contacts').open=false;
  for(const k of ['to','title','message'])$(k).value='';
  files=[];updateFiles();$('attachStatus').textContent='';
@@ -441,11 +448,11 @@ $('submit').onclick=async()=>{
  document.querySelectorAll('#box button,#box input,#box textarea,#box select').forEach(b=>{if(!b.disabled){b.dataset.sending='1';b.disabled=true}});$('submit').disabled=true;$('attach').disabled=true;info.textContent='Enviando…';
  try{
  const signed=$('signed').checked;
- const payload=new FormData();payload.append('signed',signed?'yes':'no');if(replyTo)payload.append('replyTo',replyTo);
+ const payload=new FormData();if(destinatarioFicha)payload.append('alumno',destinatarioFicha);payload.append('signed',signed?'yes':'no');if(replyTo)payload.append('replyTo',replyTo);
  payload.append('to',to);payload.append('subject',subject);payload.append('body',body);
  for(const f of files)payload.append('attach',f,f.name);
- const r=await api('send',files.length?payload:{to,subject,body,signed,replyTo});if(!r.sent)throw Error();
- resetDraft();info.textContent='Zoho confirmó el envío.';show('inbox');
+ const r=await api('send',files.length?payload:{to,subject,body,signed,replyTo,alumno:destinatarioFicha});if(!r.sent)throw Error();
+ resetDraft();info.textContent=r.registrado===false?'Zoho confirmó el envío, pero no se registró en el expediente. No lo reenvíes.':'Zoho confirmó el envío.';show('inbox');
  }catch(e){info.textContent=e.message+' Envío sin confirmar. Revisa Enviados en Zoho antes de reintentar.'}
  finally{document.querySelectorAll('[data-sending]').forEach(b=>{delete b.dataset.sending;b.disabled=false});$('submit').disabled=false;$('attach').disabled=false}
 };
@@ -471,5 +478,14 @@ addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
  $('address').textContent=data.address;
  folders.replaceChildren(...folderOptions(data.folders));
  $('write').hidden=!send;$('login').hidden=true;$('box').hidden=false;await list();
+ if(saved.fichaId&&saved.mode==='full'&&send){
+ try{
+ const student=await api('school',{op:'alumno',alumno:saved.fichaId});
+ if(!student.correo)throw Error('Sin destinatario confirmado.');
+ await draft();destinatarioFicha=saved.fichaId;$('to').value=student.correo;$('to').readOnly=true;
+ $('people').disabled=true;$('heading').textContent='Mensaje desde el expediente';
+ info.textContent='El asunto y la fecha de envío se registrarán en la ficha del alumno.';$('title').focus();
+ }catch(e){info.textContent=e.message}
+ }
  }catch(e){token='';info.textContent=e.message}
 })();</script></html>
