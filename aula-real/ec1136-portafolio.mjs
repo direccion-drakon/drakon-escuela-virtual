@@ -1,0 +1,50 @@
+import {PDFDocument,StandardFonts,rgb} from '../vendor/ec1136-pdf/pdf-lib.mjs';
+import {IEC,DIAGNOSTICO} from './ec1136-datos.mjs';
+const titulo={ficha:'Ficha de referencia del candidato',diagnostico:'Diagnóstico del candidato',ercep1:'ERCEP etapa 1 · Registro',plan:'Plan de evaluación acordado',ercep2:'ERCEP etapa 2 · Plan',iec:'Instrumento de evaluación aplicado IEC1136',ercep3:'ERCEP etapa 3 · Evaluación',cedula:'Cédula de evaluación',satisfaccion:'Encuesta de satisfacción'};
+const campos={nombre:'Nombre completo',curp:'CURP',nacimiento:'Fecha de nacimiento',nacionalidad:'Nacionalidad',domicilio:'Domicilio',telefono:'Teléfono',correo:'Correo',escolaridad:'Escolaridad',renap:'Autorización voluntaria RENAP',derechos:'Explicación de derechos y obligaciones',fecha:'Fecha',hora:'Hora',sede:'Sede',evaluador:'Evaluador',diagnostico:'Diagnóstico',capacitacion:'Capacitación sugerida',alineacion:'Alineación',recursos:'Recursos y responsable',actividades:'Actividades y criterios',criterios:'Criterios explicados',resultados:'Entrega de resultados',mejores:'Mejores prácticas',oportunidades:'Áreas de oportunidad',nocubiertos:'Criterios no cubiertos',recomendaciones:'Recomendaciones',observaciones:'Observaciones',via100:'Vía del reactivo 100'};
+const encuestas={ercep1:['Información del proceso','Costos por etapas','Explicación del tríptico','Diagnóstico y recomendación','Respeto y equidad','Condicionamiento a capacitación','Documentación y fotografía'],ercep2:['Ficha de registro y RENAP','Alineación', 'Fecha y lugar','Materiales y equipo','Criterios y puntaje','Copia del plan'],ercep3:['Puntualidad y materiales','Indicaciones de campo','Indicaciones de gabinete','Imparcialidad','Entrega de resultados','Retroalimentación','Plazo del certificado','Copia de cédula'],satisfaccion:['Presentación y diagnóstico sin costo','Información suficiente','Trato digno','Condicionamiento a curso','Plan explicado y acordado','Retroalimentación','Atención de dudas','Tiempos de entrega']};
+const decode=s=>Uint8Array.from(atob(String(s).split(',').pop()),c=>c.charCodeAt(0));
+const clean=s=>String(s??'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/[^\u0020-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u2026]/g,'?');
+export function faltantesPortafolio(docs,anexos){
+ const d=new Map(docs.map(x=>[x.tipo,x])), falt=[];
+ for(const k of Object.keys(titulo))if(!d.has(k))falt.push(titulo[k]);
+ for(const k of ['ficha','diagnostico','plan','iec','cedula']){const doc=d.get(k);if(!doc)continue;const roles=doc.firmas?.map(f=>f.rol)||[];if(!roles.includes('candidato'))falt.push(titulo[k]+': firma candidato');if(['diagnostico','plan','iec','cedula'].includes(k)&&!roles.some(r=>r==='evaluador'||r==='direccion'))falt.push(titulo[k]+': firma responsable')}
+ if(d.get('cedula')&&d.get('cedula').resultado?.iec_id!==d.get('iec')?.id)falt.push('Cédula vinculada a IEC vigente');
+ if(!anexos.some(a=>a.grupo==='identidad'))falt.push('Anexo de identificación');
+ if(!anexos.some(a=>a.grupo==='complementaria'||a.grupo==='historica'||a.grupo==='instrumento'))falt.push('Evidencias de evaluación');
+ if(anexos.some(a=>a.grupo==='historica')&&!anexos.some(a=>a.grupo==='reporte'))falt.push('Reporte de comprobación de evidencia histórica');
+ return falt;
+}
+export async function generarPortafolio({caso,docs,anexos,plantillas,descargar,catalogo={},logo,final=false}){
+ const falt=faltantesPortafolio(docs,anexos);if(final&&falt.length)throw Error('Faltan: '+falt.join('; '));if(final&&['triptico_pdf','caratula2_pdf','caratula3_pdf','contraportada_pdf'].some(k=>!plantillas[k]))throw Error('Faltan plantillas institucionales');
+ const pdf=await PDFDocument.create();const normal=await pdf.embedFont(StandardFonts.Helvetica),bold=await pdf.embedFont(StandardFonts.HelveticaBold);
+ const negro=rgb(.12,.14,.16),dorado=rgb(.56,.39,.15);const W=612,H=792;let page,y;const indice=[];
+ let marca=null;if(logo){try{marca=await pdf.embedPng(logo)}catch{}}
+ function nueva(t){page=pdf.addPage([W,H]);y=730;page.drawRectangle({x:0,y:H-9,width:W,height:9,color:dorado});if(marca){const m=marca.scaleToFit(55,55);page.drawImage(marca,{x:507,y:716,width:m.width,height:m.height})}
+ page.drawText('GRUPO DRAKON SHOP BARBER S.A.S.',{x:45,y:y,size:13,font:bold,color:negro});y-=18;page.drawText('Centro de Evaluación · CE0059-OC181-25 · EC1136',{x:45,y,size:10,font:normal,color:negro});y-=35;line(t,17,bold);y-=8}
+ function line(t,size=11,font=normal){let line='',words=clean(t).split(/\s+/);const max=516;for(let w of words){while(font.widthOfTextAtSize(w,size)>max){let cut=1;while(cut<w.length&&font.widthOfTextAtSize(w.slice(0,cut+1),size)<max)cut++;if(line)flush();line=w.slice(0,cut);flush();w=w.slice(cut)}const next=line?line+' '+w:w;if(font.widthOfTextAtSize(next,size)>max){flush();line=w}else line=next}if(line)flush();function flush(){if(y<62){page=pdf.addPage([W,H]);y=742;page.drawText('DRAKON · EC1136 · Continuación',{x:45,y,size:9,font:bold,color:dorado});y-=25}page.drawText(line,{x:45,y,size,font,color:negro});y-=size+5;line=''}}
+ function marcaIndice(t){indice.push([t,pdf.getPageCount()+1])}
+ async function appendPdf(data,t){marcaIndice(t);const src=await PDFDocument.load(data);for(const pg of await pdf.copyPages(src,src.getPageIndices()))pdf.addPage(pg)}
+ async function annex(tipo){for(const a of anexos.filter(x=>x.grupo===tipo)){const blob=await descargar(a.ruta);if(!blob?.size)throw Error('No se pudo recuperar anexo '+a.nota);const bytes=await blob.arrayBuffer();if(blob.type==='application/pdf'||new TextDecoder().decode(bytes.slice(0,4))==='%PDF')await appendPdf(bytes,a.nota);else if(['image/jpeg','image/png'].includes(blob.type)){marcaIndice(a.nota);nueva(a.nota);const img=blob.type==='image/png'?await pdf.embedPng(bytes):await pdf.embedJpg(bytes);const m=img.scaleToFit(516,Math.max(100,y-90));page.drawImage(img,{x:(W-m.width)/2,y:y-m.height,width:m.width,height:m.height})}else{marcaIndice(a.nota);nueva(a.nota);line('Evidencia audiovisual conservada en el expediente privado.');line('Referencia: '+a.id);line('Formato: '+blob.type);line('El audiovisual no se incrusta en PDF.')} }}
+ async function registro(k){const d=docs.find(x=>x.tipo===k);marcaIndice(titulo[k]);nueva(titulo[k]);line('Candidato: '+caso.nombre);line('Expediente: '+caso.id,9);if(!d){line('Documento pendiente.',12,bold);return}line('Versión '+d.version+' · '+new Date(d.fecha).toLocaleString('es-MX'));line('SHA-256: '+d.huella,9);y-=8;
+ for(const [key,val] of Object.entries(d.contenido)){
+ let label=campos[key]||key, value=typeof val==='object'?JSON.stringify(val):String(val);
+ if(k==='diagnostico'&&DIAGNOSTICO[Number(key)-1]){const q=DIAGNOSTICO[Number(key)-1];label=key+'. '+q[0];value=q[1].find(x=>x[0]===val)?.[1]||value}
+ if(encuestas[k]&&encuestas[k][Number(key)-1])label=key+'. '+encuestas[k][Number(key)-1];
+ if(k==='iec'&&IEC[Number(key)-1]){const [n,c,g,peso,pn]=IEC[Number(key)-1];label=c+' · pág. '+pn+' · '+(peso/100)+' pts'+(catalogo.descripciones?.[n]?' · '+catalogo.descripciones[n]:'');value='Cumplimiento: '+val.valor+' · Observación: '+(val.nota||'Sin observaciones')}
+ line(label,11,bold);line(value);y-=4
+ }
+ if(k==='iec'&&catalogo.cuestionario){for(const [pg,src] of Object.entries(catalogo.cuestionario)){const img=await pdf.embedJpg(decode(src));page=pdf.addPage([W,H]);y=730;line('Anexo del IEC · página '+pg,14,bold);const m=img.scaleToFit(516,670);page.drawImage(img,{x:(W-m.width)/2,y:y-m.height,width:m.width,height:m.height});y=40}}
+ if(d.resultado){line('Resultado',12,bold);for(const [k,v] of Object.entries(d.resultado))line(k+': '+(Array.isArray(v)?v.join(', '):v))}
+ for(const f of d.firmas||[]){if(y<170){page=pdf.addPage([W,H]);y=730}line('Firma manuscrita electrónica · '+(f.nombre||f.rol)+' ('+f.rol+')',10,bold);line(new Date(f.fecha).toLocaleString('es-MX')+' · SHA-256 '+f.huella,9);const png=await pdf.embedPng(decode(f.trazo));const m=png.scaleToFit(240,68);page.drawImage(png,{x:45,y:y-m.height,width:m.width,height:m.height});y-=m.height+23}
+ }
+ nueva('Portafolio de evidencias');line(caso.nombre,20,bold);line('EC1136 · Prestación de servicios de barbería',13);line('Evaluador: '+(caso.evaluador||'Por asignar'));line('Folio de expediente: '+caso.id,10);line(final?'Expediente de evaluación firmado · sujeto a dictamen del organismo':'BORRADOR · No usar para trámite',13,bold);if(falt.length)line('Pendientes: '+falt.join('; '));
+ const toc=pdf.addPage([W,H]);
+ marcaIndice('1. Datos del candidato');nueva('1. Datos del candidato');await registro('ficha');await annex('identidad');await registro('diagnostico');if(plantillas.triptico_pdf)await appendPdf(decode(plantillas.triptico_pdf),'Tríptico de derechos y obligaciones');else if(final)throw Error('Falta tríptico institucional');await registro('ercep1');
+ if(plantillas.caratula2_pdf)await appendPdf(decode(plantillas.caratula2_pdf),'2. Recopilación de evidencias');else{marcaIndice('2. Recopilación de evidencias');nueva('2. Recopilación de evidencias')}await registro('plan');await registro('ercep2');await registro('iec');await annex('instrumento');await annex('complementaria');await annex('historica');await annex('reporte');await registro('ercep3');
+ if(plantillas.caratula3_pdf)await appendPdf(decode(plantillas.caratula3_pdf),'3. Cierre de la evaluación');else{marcaIndice('3. Cierre de la evaluación');nueva('3. Cierre de la evaluación')}await registro('cedula');await registro('satisfaccion');if(plantillas.contraportada_pdf)await appendPdf(decode(plantillas.contraportada_pdf),'Contraportada');else{marcaIndice('Contraportada');nueva('Contraportada')}
+ page=toc;y=738;line('Índice del portafolio',18,bold);y-=5;for(const [t,p] of indice)line(t+' · pág. '+p,10); // if indice overflows, reject rather than placing index continuation at end
+ if(page!==toc)throw Error('Índice demasiado extenso; reduce anexos agrupando PDFs.');
+ for(let i=0;i<pdf.getPageCount();i++){const p=pdf.getPage(i);const label=(i+1)+' / '+pdf.getPageCount();p.drawText(label,{x:p.getWidth()-65,y:15,size:8,font:normal,color:negro})}
+ return await pdf.save();
+}

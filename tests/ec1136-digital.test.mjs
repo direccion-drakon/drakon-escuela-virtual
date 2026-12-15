@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {IEC,DIAGNOSTICO} from '../aula-real/ec1136-datos.mjs';
+import {resultadoIEC} from '../aula-real/ec1136-flujo.mjs';
+assert.equal(IEC.length,122);assert.equal(DIAGNOSTICO.length,30);
+const all=Object.fromEntries(IEC.map(([n])=>[n,{valor:'SI'}]));
+assert.equal(resultadoIEC(all).puntos,100.18);
+assert.equal(resultadoIEC({...all,1:{valor:'NO'}}).puntos,99.48);
+assert.equal(resultadoIEC({}).faltan,122);
+assert.equal(resultadoIEC({...all,1:{valor:'NO'}}).sinCriterio.length,1);
+assert.equal(resultadoIEC({...all,100:{valor:'NO'}}).puntos,98.26);
+assert.equal(resultadoIEC(all).orientacion,'Cumple criterios del IEC adjunto');
+console.log('EC1136: controles unitarios correctos');
