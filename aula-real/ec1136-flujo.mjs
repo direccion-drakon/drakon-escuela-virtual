@@ -30,14 +30,16 @@ function control(label,opts,value='',kind='text'){
  if(opts){i=crear('select');i.append(new Option('Selecciona',''),...opts.map(x=>Array.isArray(x)?new Option(x[1],x[0]):new Option(x,x)));}else{i=crear(kind==='textarea'?'textarea':'input');if(kind!=='textarea')i.type=kind;i.maxLength=2000}
  i.value=value??'';i.required=true;l.append(i);return [l,i];
 }
-function mostrarRegistro(doc,root){const h=crear('p','Versión '+doc.version+' · SHA-256 '+doc.huella+' · '+new Date(doc.fecha).toLocaleString('es-MX'));root.append(h);for(const s of doc.firmas||[]){const p=crear('p','Firma '+s.rol+' · '+new Date(s.fecha).toLocaleString('es-MX'));root.append(p);const im=crear('img');im.src=s.trazo;im.alt='Firma manuscrita capturada';im.style.cssText='max-width:240px;background:white';root.append(im)}}
-function firmaPad(root,accion){
+function mostrarRegistro(doc,root){const h=crear('p','Versión '+doc.version+' · SHA-256 '+doc.huella+' · '+new Date(doc.fecha).toLocaleString('es-MX'));root.append(h);for(const s of doc.firmas||[]){const p=crear('p','Firma '+s.rol+' · '+new Date(s.fecha).toLocaleString('es-MX'));root.append(p);if(s.acuerdo)root.append(crear('p','Conformidad con el juicio y comentarios: '+(s.acuerdo==='SI'?'Sí':'No')));const im=crear('img');im.src=s.trazo;im.alt='Firma manuscrita capturada';im.style.cssText='max-width:240px;background:white';root.append(im)}}
+function firmaPad(root,accion,{conformidad=false}={}){
  const c=crear('canvas');c.width=600;c.height=170;c.style.cssText='width:100%;max-width:600px;height:auto;background:#fff;border:1px solid #777;touch-action:none';const ctx=c.getContext('2d');ctx.strokeStyle='#172d53';ctx.lineWidth=3;ctx.lineCap='round';let down=false,ink=false;
  const pt=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
  c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);down=true;ctx.beginPath();ctx.moveTo(...pt(e))};c.onpointermove=e=>{if(down){ctx.lineTo(...pt(e));ctx.stroke();ink=true}};c.onpointerup=c.onpointercancel=()=>{down=false};
  const clear=crear('button','Borrar firma');clear.type='button';clear.onclick=()=>{ctx.clearRect(0,0,c.width,c.height);ink=false};
  const consent=crear('input');consent.type='checkbox';const label=crear('label','Confirmo que revisé esta versión y que esta firma es mía.');label.prepend(consent);
- const save=crear('button','Firmar esta versión');save.type='button';save.onclick=()=>{if(!ink||!consent.checked){alert('Dibuja tu firma y confirma la declaración.');return}accion(c.toDataURL('image/png'),save)};
+ const acuerdo=conformidad?control('Estoy de acuerdo con el juicio de evaluación y satisfecho con los comentarios emitidos.',[['SI','Sí'],['NO','No']]):null;
+ if(acuerdo)root.append(acuerdo[0],crear('p','Puedes manifestar inconformidad y firmar de recepción; tu respuesta no altera el resultado del IEC.'));
+ const save=crear('button','Firmar esta versión');save.type='button';save.onclick=()=>{if(!ink||!consent.checked){alert('Dibuja tu firma y confirma la declaración.');return}if(acuerdo&&!acuerdo[1].value){alert('Selecciona si estás de acuerdo con el juicio y los comentarios.');return}accion(c.toDataURL('image/png'),save,acuerdo?.[1].value)};
  root.append(crear('p','Firma manuscrita electrónica; su aceptación por CECAEML está pendiente.'),c,clear,label,save);
 }
 export async function montarExpediente({root,api,caso,rol,eventos=[]}){
@@ -63,7 +65,7 @@ export async function montarExpediente({root,api,caso,rol,eventos=[]}){
  else{const b=crear('button','Guardar nueva versión');b.type='submit';form.append(b);form.onsubmit=async e=>{e.preventDefault();const contenido={};for(const [k,i] of Object.entries(inputs))contenido[k]=Array.isArray(i)?{valor:i[0].value,nota:i[1].value}:i.value;b.disabled=true;try{await rpc('guardar',{tipo:t,contenido,anterior:last?.id||null});await get();if(activo)render(t);status.textContent='Versión registrada.'}catch(err){status.textContent=err.message}finally{b.disabled=false}}}
  body.append(form);
  if(last&&caso.activo&&['ficha','plan','diagnostico','iec','cedula'].includes(t)&&!last.firmas?.some(f=>f.rol===rol)&&(can?['ficha','plan','diagnostico','iec','cedula'].includes(t):['direccion','evaluador'].includes(rol)&&['diagnostico','plan','iec','cedula'].includes(t))){
- firmaPad(body,async(trazo,btn)=>{btn.disabled=true;try{await rpc('firmar',{id:last.id,trazo,consentimiento:true});await get();if(activo)render(t);status.textContent='Firma capturada en esta versión.'}catch(e){status.textContent=e.message}finally{btn.disabled=false}});
+ firmaPad(body,async(trazo,btn,acuerdo)=>{btn.disabled=true;try{await rpc('firmar',{id:last.id,trazo,consentimiento:true,...(acuerdo?{acuerdo}:{})});await get();if(activo)render(t);status.textContent='Firma capturada en esta versión.'}catch(e){status.textContent=e.message}finally{btn.disabled=false}},{conformidad:t==='cedula'&&can});
  }
  }
  for(const t of Object.keys(TIPO).filter(disponible)){const b=crear('button',TIPO[t]);b.type='button';b.onclick=()=>render(t);tabs.append(b)}
@@ -103,3 +105,4 @@ export async function montarExpediente({root,api,caso,rol,eventos=[]}){
  }
  render(disponible(selected)?selected:'diagnostico');
 }
+

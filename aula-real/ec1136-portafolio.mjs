@@ -9,6 +9,7 @@ export function faltantesPortafolio(docs,anexos){
  const d=new Map(docs.map(x=>[x.tipo,x])), falt=[];
  for(const k of Object.keys(titulo))if(!d.has(k))falt.push(titulo[k]);
  for(const k of ['ficha','diagnostico','plan','iec','cedula']){const doc=d.get(k);if(!doc)continue;const roles=doc.firmas?.map(f=>f.rol)||[];if(!roles.includes('candidato'))falt.push(titulo[k]+': firma candidato');if(['diagnostico','plan','iec','cedula'].includes(k)&&!roles.some(r=>r==='evaluador'||r==='direccion'))falt.push(titulo[k]+': firma responsable')}
+ if(d.get('cedula')&&!d.get('cedula').firmas?.some(f=>f.rol==='candidato'&&['SI','NO'].includes(f.acuerdo)))falt.push('Cédula: respuesta de conformidad del candidato');
  if(d.get('cedula')&&d.get('cedula').resultado?.iec_id!==d.get('iec')?.id)falt.push('Cédula vinculada a IEC vigente');
  if(!anexos.some(a=>a.grupo==='identidad'&&a.tipo==='Identificación'))falt.push('Anexo de identificación');
  if(!anexos.some(a=>['complementaria','historica'].includes(a.grupo)&&a.tipo==='Evidencia'))falt.push('Evidencias de evaluación');
@@ -36,9 +37,9 @@ export async function generarPortafolio({caso,docs,anexos,plantillas,descargar,c
  }
  if(k==='iec'&&catalogo.cuestionario){for(const [pg,src] of Object.entries(catalogo.cuestionario)){const img=await pdf.embedJpg(decode(src));page=pdf.addPage([W,H]);y=730;line('Anexo del IEC · página '+pg,14,bold);const m=img.scaleToFit(516,670);page.drawImage(img,{x:(W-m.width)/2,y:y-m.height,width:m.width,height:m.height});y=40}}
  if(d.resultado){line('Resultado',12,bold);for(const [k,v] of Object.entries(d.resultado))line(k+': '+(Array.isArray(v)?v.join(', '):v))}
- for(const f of d.firmas||[]){if(y<170){page=pdf.addPage([W,H]);y=730}line('Firma manuscrita electrónica · '+(f.nombre||f.rol)+' ('+f.rol+')',10,bold);line(new Date(f.fecha).toLocaleString('es-MX')+' · SHA-256 '+f.huella,9);const png=await pdf.embedPng(decode(f.trazo));const m=png.scaleToFit(240,68);page.drawImage(png,{x:45,y:y-m.height,width:m.width,height:m.height});y-=m.height+23}
+ for(const f of d.firmas||[]){if(y<170){page=pdf.addPage([W,H]);y=730}line('Firma manuscrita electrónica · '+(f.nombre||f.rol)+' ('+f.rol+')',10,bold);line(new Date(f.fecha).toLocaleString('es-MX')+' · SHA-256 '+f.huella,9);if(k==='cedula'&&f.rol==='candidato'){line('Estoy de acuerdo con el juicio de evaluación y satisfecho con los comentarios emitidos: '+(f.acuerdo==='SI'?'SÍ':f.acuerdo==='NO'?'NO':'Sin respuesta registrada'),10,bold);}const png=await pdf.embedPng(decode(f.trazo));const m=png.scaleToFit(240,68);page.drawImage(png,{x:45,y:y-m.height,width:m.width,height:m.height});y-=m.height+23}
  }
- nueva('Portafolio de evidencias');line(caso.nombre,20,bold);line('EC1136 · Prestación de servicios de barbería',13);line('Evaluador: '+(caso.evaluador||'Por asignar'));line('Folio de expediente: '+caso.id,10);line(final?'Expediente de evaluación firmado · sujeto a dictamen del organismo':'BORRADOR · No usar para trámite',13,bold);if(falt.length)line('Pendientes: '+falt.join('; '));
+ nueva('Portafolio de evidencias');line(caso.nombre,20,bold);line('EC1136 · Prestación de servicios de barbería',13);line('Evaluador: '+(docs.find(d=>d.tipo==='plan')?.contenido?.evaluador||caso.evaluador||'Por asignar'));line('Director: J. Jesús Álvarez González');line('Folio de expediente: '+caso.id,10);line(final?'Expediente de evaluación firmado · sujeto a dictamen del organismo':'BORRADOR · No usar para trámite',13,bold);if(falt.length)line('Pendientes: '+falt.join('; '));
  const toc=pdf.addPage([W,H]);
  marcaIndice('1. Datos del candidato');nueva('1. Datos del candidato');await registro('ficha');await annex('identidad');await registro('diagnostico');if(plantillas.triptico_pdf)await appendPdf(decode(plantillas.triptico_pdf),'Tríptico de derechos y obligaciones');else if(final)throw Error('Falta tríptico institucional');await registro('ercep1');
  if(plantillas.caratula2_pdf)await appendPdf(decode(plantillas.caratula2_pdf),'2. Recopilación de evidencias');else{marcaIndice('2. Recopilación de evidencias');nueva('2. Recopilación de evidencias')}await registro('plan');await registro('ercep2');await registro('iec');await annex('instrumento');await annex('complementaria');await annex('historica');await annex('reporte');await registro('ercep3');
@@ -48,3 +49,4 @@ export async function generarPortafolio({caso,docs,anexos,plantillas,descargar,c
  for(let i=0;i<pdf.getPageCount();i++){const p=pdf.getPage(i);const label=(i+1)+' / '+pdf.getPageCount();p.drawText(label,{x:p.getWidth()-65,y:15,size:8,font:normal,color:negro})}
  return await pdf.save();
 }
+
