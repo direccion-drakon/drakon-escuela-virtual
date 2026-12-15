@@ -1,4 +1,5 @@
 import {config} from './config.mjs';
+import {montarExpediente} from './ec1136-flujo.mjs';
 
 const api = window.supabase.createClient(config.url, config.publishableKey);
 const q = id => document.getElementById(id);
@@ -336,7 +337,7 @@ async function abrirCE(id=null,msg=''){
  if(l.rol!=='candidato')html+=ceVistaPrevia();
  if(!a){CE.innerHTML=html+'<p>'+(dg?'Registra al primer candidato en Gestión de interesados.':l.rol==='candidato'?'Espera la autorización del centro para ingresar a tu expediente.':'No hay candidatos asignados.')+'</p>';return}
  html+='<label>Expediente<select id="cePersona">'+ceOps(l.casos.map(c=>[c.id,c.nombre+(c.correo?' · '+c.correo:'')+(c.activo?'':' · Suspendido')]),a.id)+'</select></label><div class="ceResumen"><div><small>Etapa</small><strong>'+ceEsc(etiquetas[a.etapa])+'</strong></div><div><small>Evaluador</small><strong>'+ceEsc(a.evaluador||'Sin asignar')+'</strong></div><div><small>Cita · CDMX</small><strong>'+ceEsc(ceFecha(a.cita))+'</strong></div></div>';
- const tabs=['Ficha','Preparación','Agenda','Portafolio','Evaluación',...(a.rol==='evaluador'?[]:['Pagos','Trámite']),'Historial'];
+ const tabs=['Ficha','Preparación','Agenda','Portafolio','Evaluación','Expediente digital',...(a.rol==='evaluador'?[]:['Pagos','Trámite']),'Historial'];
  if(!tabs.includes(vistaCE))vistaCE='Ficha';
  CE.innerHTML=html+'<div class="ceBar" id="ceTabs">'+tabs.map(t=>ceBtn('tab:'+t,t)).join('')+'</div><section id="ceBody"></section>';
  q('cePersona').onchange=ev=>{vistaCE='Ficha';abrirCE(ev.target.value).catch(e=>{CE.replaceChildren();aviso.textContent=e.message})};
@@ -404,6 +405,7 @@ function pintarCE(){
  }
  if(vistaCE==='Historial')s+=mostrar(ev);
  q('ceBody').innerHTML=s;
+ if(vistaCE==='Expediente digital'){const root=document.createElement('div');q('ceBody').append(root);montarExpediente({root,api,caso:a,rol:a.rol}).catch(()=>{root.textContent='No se pudo cargar el expediente digital.'})}
  const obs=q('ceBody').querySelector('form[data-ce="nota"]');
  if(obs)obs.elements.tipo.onchange=()=>{const box=obs.querySelector('[data-guia]');box.hidden=obs.elements.tipo.value!=='Cédula';box.innerHTML=box.hidden?'':guiaEvaluador();obs.elements.mejora.maxLength=box.hidden?600:300};
  for(const el of q('ceTabs').children)el.setAttribute('aria-pressed',String(el.dataset.cmd==='tab:'+vistaCE));
