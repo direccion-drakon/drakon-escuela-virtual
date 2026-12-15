@@ -76,6 +76,15 @@ export async function montarExpediente({root,api,caso,rol,eventos=[]}){
  const tipo=e.tipo||'',nota=e.nota||tipo;const [l,i]=control(tipo+' · '+nota,opts,['Identificación','Fotografía','Consentimiento','Aviso de privacidad','Contrato'].includes(tipo)?'identidad':tipo==='Evidencia'?'complementaria':tipo==='Instrumento'?'instrumento':'No incluir');i.required=false;list.append(l);choose.push({e,i});
  }
  body.append(list);
+ const tmp=crear('details');tmp.append(crear('summary','Cargas temporales sin registro'));
+ const tmpList=crear('div'),revisar=crear('button','Buscar cargas temporales');revisar.type='button';tmp.append(revisar,tmpList);body.append(tmp);
+ revisar.onclick=async()=>{tmpList.replaceChildren();revisar.disabled=true;try{
+ const {data:actual,error:err}=await api.rpc('centro_ec',{op:'ver',a:caso.id,d:{}});if(err)throw Error(err.message);
+ const bucket=api.storage.from('centro-ec1136');const {data,error}=await bucket.list(caso.id,{limit:100});if(error)throw Error(error.message);
+ const registradas=new Set((actual.eventos||[]).map(e=>e.ruta));const pendientes=(data||[]).filter(e=>e.id&&!registradas.has(caso.id+'/'+e.name));
+ if(!pendientes.length)tmpList.append(crear('p','Sin cargas temporales.'));
+ for(const e of pendientes){const p=crear('p','Carga sin registro · '+e.name);const b=crear('button','Eliminar carga temporal');b.type='button';b.onclick=async()=>{if(!confirm('¿Eliminar esta carga temporal no registrada?'))return;b.disabled=true;const {error}=await bucket.remove([caso.id+'/'+e.name]);if(error){status.textContent=error.message;b.disabled=false}else{p.remove();status.textContent='Carga temporal retirada.'}};p.append(b);tmpList.append(p)}
+ }catch(e){status.textContent=e.message}finally{revisar.disabled=false}};
  const anexos=()=>choose.filter(x=>x.i.value&&x.i.value!=='No incluir').map(({e,i})=>({...e,grupo:i.value,nota:e.nota||e.tipo}));
  const preview=crear('p');body.append(preview);
  const run=async(final,btn)=>{btn.disabled=true;try{
