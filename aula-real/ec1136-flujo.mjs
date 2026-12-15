@@ -71,8 +71,8 @@ export async function montarExpediente({root,api,caso,rol,eventos=[]}){
  b.onclick=()=>{
  body.replaceChildren(crear('h4','Portafolio de evidencias'),crear('p','Clasifica los anexos del expediente. El PDF reúne los registros y las firmas de las versiones vigentes; ERCEP 4 se conserva aparte.'));
  const list=crear('div'),opts=['No incluir','identidad','instrumento','complementaria','historica','reporte'],choose=[];
- for(const e of eventos.filter(e=>e.ruta&&!String(e.nota||'').startsWith('Portafolio EC1136 generado'))){
- const tipo=e.tipo||'',nota=e.nota||tipo;const [l,i]=control(tipo+' · '+nota,opts,['Identificación','Fotografía','Consentimiento'].includes(tipo)?'identidad':'No incluir');i.required=false;list.append(l);choose.push({e,i});
+ for(const e of eventos.filter(e=>e.ruta&&e.tipo!=='Portafolio EC1136'&&!String(e.nota||'').startsWith('Portafolio EC1136 generado'))){
+ const tipo=e.tipo||'',nota=e.nota||tipo;const [l,i]=control(tipo+' · '+nota,opts,['Identificación','Fotografía','Consentimiento','Aviso de privacidad','Contrato'].includes(tipo)?'identidad':tipo==='Evidencia'?'complementaria':tipo==='Instrumento'?'instrumento':'No incluir');i.required=false;list.append(l);choose.push({e,i});
  }
  body.append(list);
  const anexos=()=>choose.filter(x=>x.i.value&&x.i.value!=='No incluir').map(({e,i})=>({...e,grupo:i.value,nota:e.nota||e.tipo}));
@@ -80,10 +80,12 @@ export async function montarExpediente({root,api,caso,rol,eventos=[]}){
  const run=async(final,btn)=>{btn.disabled=true;try{
  await get();const {generarPortafolio,faltantesPortafolio}=await import('./ec1136-portafolio.mjs');
  const a=anexos();preview.textContent=faltantesPortafolio(docs,a).join(' · ');
+ const manifiesto={documentos:Object.fromEntries(docs.filter(d=>d.tipo!=='ercep4').map(d=>[d.tipo,d.id])),anexos:a.map(e=>({id:e.id,grupo:e.grupo}))};
+ if(final){if(preview.textContent)throw Error('Faltan: '+preview.textContent);await rpc('validar_portafolio',manifiesto);}
  const plantillas=await rpc('plantillas');const descargar=async(ruta)=>{const {data,error}=await api.storage.from('centro-ec1136').download(ruta);if(error)throw Error(error.message);return data};
  const pdf=await generarPortafolio({caso,docs,anexos:a,plantillas,descargar,catalogo,final});
  const blob=new Blob([pdf],{type:'application/pdf'});
- if(final){if(blob.size>50*1024*1024)throw Error('El PDF supera 50 MiB; agrupa o comprime los anexos sin modificar los registros.');const id=crypto.randomUUID();const {error}=await api.storage.from('centro-ec1136').upload(caso.id+'/'+id,blob,{upsert:false,cacheControl:'0',contentType:'application/pdf'});if(error)throw Error(error.message);const r=await api.rpc('centro_ec',{op:'archivo',a:caso.id,d:{id,tipo:'Documento firmado',nota:'Portafolio EC1136 generado · '+new Date().toISOString()}});if(r.error)throw Error(r.error.message);}
+ if(final){if(blob.size>50*1024*1024)throw Error('El PDF supera 50 MiB; agrupa o comprime los anexos sin modificar los registros.');const id=crypto.randomUUID(),ruta=caso.id+'/'+id;const sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',pdf)),x=>x.toString(16).padStart(2,'0')).join('');const bucket=api.storage.from('centro-ec1136');const {error}=await bucket.upload(ruta,blob,{upsert:false,cacheControl:'0',contentType:'application/pdf'});if(error)throw Error(error.message);try{await rpc('registrar_portafolio',{...manifiesto,id,sha256})}catch(e){const cleanup=await bucket.remove([ruta]);throw Error(e.message+(cleanup.error?' · No se pudo retirar la carga temporal; informa a Dirección.':''))}}
  const url=URL.createObjectURL(blob),link=crear('a');link.href=url;link.download='DRAKON-EC1136-'+(final?'Portafolio':'Borrador')+'.pdf';link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);status.textContent=final?'Portafolio generado y registrado.':'Borrador generado.';
  }catch(e){status.textContent=e.message}finally{btn.disabled=false}};
  for(const final of [false,true]){const btn=crear('button',final?'Generar y guardar portafolio':'Generar borrador PDF');btn.type='button';btn.onclick=()=>run(final,btn);body.append(btn);}

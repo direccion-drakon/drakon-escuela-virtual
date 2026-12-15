@@ -10,8 +10,8 @@ export function faltantesPortafolio(docs,anexos){
  for(const k of Object.keys(titulo))if(!d.has(k))falt.push(titulo[k]);
  for(const k of ['ficha','diagnostico','plan','iec','cedula']){const doc=d.get(k);if(!doc)continue;const roles=doc.firmas?.map(f=>f.rol)||[];if(!roles.includes('candidato'))falt.push(titulo[k]+': firma candidato');if(['diagnostico','plan','iec','cedula'].includes(k)&&!roles.some(r=>r==='evaluador'||r==='direccion'))falt.push(titulo[k]+': firma responsable')}
  if(d.get('cedula')&&d.get('cedula').resultado?.iec_id!==d.get('iec')?.id)falt.push('Cédula vinculada a IEC vigente');
- if(!anexos.some(a=>a.grupo==='identidad'))falt.push('Anexo de identificación');
- if(!anexos.some(a=>a.grupo==='complementaria'||a.grupo==='historica'||a.grupo==='instrumento'))falt.push('Evidencias de evaluación');
+ if(!anexos.some(a=>a.grupo==='identidad'&&a.tipo==='Identificación'))falt.push('Anexo de identificación');
+ if(!anexos.some(a=>['complementaria','historica'].includes(a.grupo)&&a.tipo==='Evidencia'))falt.push('Evidencias de evaluación');
  if(anexos.some(a=>a.grupo==='historica')&&!anexos.some(a=>a.grupo==='reporte'))falt.push('Reporte de comprobación de evidencia histórica');
  return falt;
 }
