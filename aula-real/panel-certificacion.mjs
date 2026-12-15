@@ -405,7 +405,7 @@ function pintarCE(){
  }
  if(vistaCE==='Historial')s+=mostrar(ev);
  q('ceBody').innerHTML=s;
- if(vistaCE==='Expediente digital'){const root=document.createElement('div');q('ceBody').append(root);montarExpediente({root,api,caso:a,rol:a.rol}).catch(()=>{root.textContent='No se pudo cargar el expediente digital.'})}
+ if(vistaCE==='Expediente digital'){const root=document.createElement('div');q('ceBody').append(root);montarExpediente({root,api,caso:a,rol:a.rol,eventos:ev}).catch(()=>{root.textContent='No se pudo cargar el expediente digital.'})}
  const obs=q('ceBody').querySelector('form[data-ce="nota"]');
  if(obs)obs.elements.tipo.onchange=()=>{const box=obs.querySelector('[data-guia]');box.hidden=obs.elements.tipo.value!=='Cédula';box.innerHTML=box.hidden?'':guiaEvaluador();obs.elements.mejora.maxLength=box.hidden?600:300};
  for(const el of q('ceTabs').children)el.setAttribute('aria-pressed',String(el.dataset.cmd==='tab:'+vistaCE));

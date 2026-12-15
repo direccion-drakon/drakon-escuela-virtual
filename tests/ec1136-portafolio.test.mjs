@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {writeFile} from 'node:fs/promises';
+import {PDFDocument} from '../vendor/ec1136-pdf/pdf-lib.mjs';
+import {generarPortafolio,faltantesPortafolio} from '../aula-real/ec1136-portafolio.mjs';
+import {IEC} from '../aula-real/ec1136-datos.mjs';
+import {resultadoIEC} from '../aula-real/ec1136-flujo.mjs';
+const caso={id:'FICTICIO-001',nombre:'PERSONA DE PRUEBA'};
+const respuestas=Object.fromEntries(IEC.map(([n])=>[n,{valor:'SI',nota:'Evidencia simulada'}]));
+assert.equal(resultadoIEC(respuestas).puntos,100.18);
+assert.equal(resultadoIEC({...respuestas,100:{valor:'NO'}}).puntos,98.26);
+const docs=[{tipo:'iec',version:1,id:'iec-fixture',fecha:'2026-12-15T18:00:00Z',huella:'a'.repeat(64),contenido:{...respuestas,via100:'Campo'},resultado:{puntos:100.18,juicio:'COMPETENTE'},firmas:[]}];
+const anexos=[];assert(faltantesPortafolio(docs,anexos).length);
+await assert.rejects(()=>generarPortafolio({caso,docs,anexos,plantillas:{},final:true}),/Faltan:/);
+const bytes=await generarPortafolio({caso,docs,anexos,plantillas:{}});
+const out=await PDFDocument.load(bytes);
+assert(out.getPageCount()>10);
+console.log('IEC y PDF: OK, '+out.getPageCount()+' páginas; cierre incompleto bloqueado');
