@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "mx.com.drakon.escuela",
+      "sha256_cert_fingerprints": [
+        "B6:60:09:53:A9:33:51:21:2B:C6:A9:6C:37:51:AA:16:FC:DC:39:7D:FF:75:BE:59:1C:59:AA:B3:09:2C:19:80"
+      ]
+    }
+  }
+]
