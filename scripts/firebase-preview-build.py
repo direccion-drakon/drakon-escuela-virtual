@@ -36,7 +36,7 @@ GUARD = """<script>
 document.addEventListener('submit',function(event){event.preventDefault();event.stopImmediatePropagation();},true);
 document.addEventListener('click',function(event){const link=event.target.closest('a[href]');if(link && link.origin!==location.origin){event.preventDefault();event.stopImmediatePropagation();}},true);
 document.addEventListener('DOMContentLoaded',function(){
-document.querySelectorAll('input[type=password],input[type=email],input[type=file],form button[type=submit],form button:not([type])').forEach(function(el){el.disabled=true;});
+document.querySelectorAll('input,textarea,select,form button,#requestPassword').forEach(function(el){el.disabled=true;});
 });
 </script>"""
 
