@@ -3,7 +3,7 @@ Run from a clean checkout of the authorized release branch.
 No backend mutations; never publish the repository root.
 """
 from pathlib import Path, PurePosixPath
-import os, re, json, shutil, subprocess, tempfile, base64, binascii
+import os, re, json, shutil, subprocess, tempfile, base64, binascii, struct
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "firebase-portal-production"
 MARKER = ".drakon-production-generated"
@@ -18,13 +18,18 @@ ROOT_HTML = {
 }
 ROOT_RUNTIME = {
     "agenda-diaria.js", "config-entorno.js", "cuenta.css", "cuenta.js",
-    "estilos.css", "ficha-inscripcion.mjs", "ingreso-alumno.css", "ingreso-publico.mjs",
+    "manifest.webmanifest", "estilos.css", "ficha-inscripcion.mjs", "ingreso-alumno.css", "ingreso-publico.mjs",
     "logo-conocer.png", "logo-drakon.png", "logo-icsd.png", "menu-perfil.mjs",
     "recibo-imprimible.js", "supabase-js.min.js", "version-drakon.json",
 }
-REQUIRED = ROOT_HTML | ROOT_RUNTIME | {"aula-real/config.mjs", "vendor/supabase-2.119.2.js", "src/partners/verificar-recibo.mjs"}
+APP_ICONS = {"app-assets/icon-192.png": 192, "app-assets/icon-512.png": 512, "app-assets/icon-maskable-512.png": 512}
+ASSET_LINKS = ".well-known/assetlinks.json"
+APP_PACKAGE = "mx.com.drakon.escuela"
+REQUIRED = ROOT_HTML | ROOT_RUNTIME | set(APP_ICONS) | {"aula-real/config.mjs", "vendor/supabase-2.119.2.js", "src/partners/verificar-recibo.mjs"}
 
 def permitted(path):
+    if path == ASSET_LINKS or path in APP_ICONS:
+        return True
     p = PurePosixPath(path)
     if not p.parts or p.is_absolute() or ".." in p.parts or any(x.startswith(".") for x in p.parts):
         return False
@@ -62,6 +67,40 @@ def validate_client_config(data, rel):
         or any(not is_public_key(token) for token in JWT.findall(data))):
         raise SystemExit("Configuración de cliente inesperada: " + rel)
 
+def validate_app_assets(root, paths):
+    manifest = json.loads((root / "manifest.webmanifest").read_text(encoding="utf-8"))
+    if any(manifest.get(k) != v for k, v in {
+        "id": "/", "start_url": "/", "scope": "/", "display": "standalone", "short_name": "DRAKON"
+    }.items()):
+        raise SystemExit("Manifiesto DRAKON inesperado.")
+    expected_icons = {("/" + path, f"{size}x{size}", "image/png",
+                      "maskable" if "maskable" in path else "any")
+                      for path, size in APP_ICONS.items()}
+    if {(i["src"], i["sizes"], i["type"], i["purpose"]) for i in manifest.get("icons", [])} != expected_icons:
+        raise SystemExit("Iconos del manifiesto DRAKON inesperados.")
+    for path, size in APP_ICONS.items():
+        with (root / path).open("rb") as f:
+            head = f.read(24)
+        if (len(head) != 24 or head[:8] != b"\x89PNG\r\n\x1a\n" or
+            head[12:16] != b"IHDR" or struct.unpack(">II", head[16:24]) != (size, size)):
+            raise SystemExit("Icono PNG inválido: " + path)
+    # No dummy assetlinks.json when the signing certificates are still unknown.
+    if ASSET_LINKS in paths:
+        statements = json.loads((root / ASSET_LINKS).read_text(encoding="utf-8"))
+        if not isinstance(statements, list) or len(statements) != 1:
+            raise SystemExit("Digital Asset Links no reconocido: revisar asociación.")
+        item = statements[0]
+        target = item.get("target", {})
+        hashes = target.get("sha256_cert_fingerprints", [])
+        if (item.get("relation") != ["delegate_permission/common.handle_all_urls"] or
+            target.get("namespace") != "android_app" or target.get("package_name") != APP_PACKAGE or
+            not isinstance(hashes, list) or not hashes or
+            any(not isinstance(h, str) or not re.fullmatch(r"[A-Fa-f0-9]{2}(?::[A-Fa-f0-9]{2}){31}", h)
+                or len(set(h.replace(":", "").lower())) == 1 for h in hashes) or
+            len({h.upper() for h in hashes}) != len(hashes)):
+            raise SystemExit("Digital Asset Links inválido; confirmar certificado real de firma.")
+        # Structural check only: verify public fingerprints with signed APK / Play App Signing.
+
 def build():
     if subprocess.run(["git", "diff", "--quiet", "HEAD", "--"], cwd=ROOT).returncode:
         raise SystemExit("Usa un checkout limpio; hay cambios en archivos rastreados.")
@@ -69,6 +108,7 @@ def build():
     selected = {p for p in paths if permitted(p)}
     if REQUIRED - selected:
         raise SystemExit("Faltan recursos: " + ", ".join(sorted(REQUIRED - selected)))
+    validate_app_assets(ROOT, paths)
     # No legal draft or placeholder can enter a public production build.
     notice = (ROOT / "aviso-privacidad.html").read_text(encoding="utf-8")
     version = re.search(r'data-aprobado="si"\s+data-version="(\d{4}-\d{2}-\d{2}-r\d+)"', notice)

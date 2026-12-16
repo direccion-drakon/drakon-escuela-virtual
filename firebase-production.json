@@ -2,7 +2,8 @@
   "hosting": {
     "public": "firebase-portal-production",
     "ignore": [
-      "**/.*",
+      "**/.drakon-production-generated",
+      "**/.git/**",
       "**/node_modules/**"
     ],
     "cleanUrls": false,
@@ -198,6 +199,32 @@
       {
         "source": "/verificar-recibo",
         "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/manifest.webmanifest",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/manifest+json; charset=utf-8"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/.well-known/assetlinks.json",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
           {
             "key": "Cache-Control",
             "value": "no-cache"
