@@ -12,7 +12,7 @@ WEB = {".html", ".js", ".mjs", ".css", ".png", ".jpg", ".jpeg", ".webp", ".svg",
 ROOT_HTML = {
     "administracion.html", "aula.html", "autorizacion-tutor.html", "aviso-privacidad.html", "certificacion.html", "constancia.html",
     "constancias-batalla.html", "contenidos.html", "correo.html", "cuenta.html",
-    "expediente.html", "ficha-inscripcion.html", "gestion.html", "index.html",
+    "expediente.html", "ficha-inscripcion.html", "gestion.html", "index.html", "prueba-app.html",
     "inscripcion-formal.html", "partners.html", "verificar-constancia.html",
     "verificar-recibo.html",
 }
@@ -23,12 +23,13 @@ ROOT_RUNTIME = {
     "recibo-imprimible.js", "supabase-js.min.js", "version-drakon.json",
 }
 APP_ICONS = {"app-assets/icon-192.png": 192, "app-assets/icon-512.png": 512, "app-assets/icon-maskable-512.png": 512}
+TEST_ASSETS = {"src/pruebas-app/prueba.css", "src/pruebas-app/prueba.js", "src/pruebas-app/documento-demo.pdf"}
 ASSET_LINKS = ".well-known/assetlinks.json"
 APP_PACKAGE = "mx.com.drakon.escuela"
-REQUIRED = ROOT_HTML | ROOT_RUNTIME | set(APP_ICONS) | {"aula-real/config.mjs", "vendor/supabase-2.119.2.js", "src/partners/verificar-recibo.mjs"}
+REQUIRED = ROOT_HTML | ROOT_RUNTIME | set(APP_ICONS) | TEST_ASSETS | {"aula-real/config.mjs", "vendor/supabase-2.119.2.js", "src/partners/verificar-recibo.mjs"}
 
 def permitted(path):
-    if path == ASSET_LINKS or path in APP_ICONS:
+    if path == ASSET_LINKS or path in APP_ICONS or path in TEST_ASSETS:
         return True
     p = PurePosixPath(path)
     if not p.parts or p.is_absolute() or ".." in p.parts or any(x.startswith(".") for x in p.parts):

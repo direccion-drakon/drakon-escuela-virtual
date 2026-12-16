@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<meta name="robots" content="noindex,nofollow">
+<title>Prueba de la app | DRAKON</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/src/pruebas-app/prueba.css">
+<script src="/src/pruebas-app/prueba.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="top">
+  <a class="brand" href="/"><img src="/logo-drakon.png" width="50" height="50" alt=""><span>DRAKON</span></a>
+  <a href="/" class="back">Volver al inicio</a>
+</header>
+<main id="contenido" class="shell">
+  <section class="intro" aria-labelledby="titulo">
+    <p class="eyebrow">Escuela virtual</p>
+    <h1 id="titulo">Prueba de la app DRAKON</h1>
+    <p>Explora las funciones de ejemplo, comprueba que funcionan en tu dispositivo y avísanos si encuentras algún problema.</p>
+    <aside class="notice"><strong>Entorno de demostración.</strong> No necesitas iniciar sesión ni usar datos reales. Las clases, la ficha y el PDF de esta página son ficticios; no modifican ningún expediente, pago o inscripción.</aside>
+    <div class="progress-head"><span>Actividades revisadas</span><strong id="progress-text">0 de 4</strong></div>
+    <progress id="progress" value="0" max="4" aria-label="Actividades revisadas"></progress>
+    <p id="save-status" class="fine">El avance queda en este dispositivo, no en los sistemas de la escuela.</p>
+  </section>
+  <section class="task" id="agenda" aria-labelledby="agenda-title">
+    <div class="task-heading"><h2 id="agenda-title">Consultar el horario</h2><span id="badge-agenda" class="state">Por revisar</span></div>
+    <p>Selecciona una sede y un tipo de acceso de ejemplo. Revisa que la lista cambie al elegir otra sede o turno.</p>
+    <div class="fields">
+      <label>Sede de demostración<select id="sede"><option>Apatzingán</option><option>Buenavista</option><option>Tepalcatepec</option></select></label>
+      <label>Tipo de acceso<select id="rol"><option value="alumno">Alumno</option><option value="instructor">Instructor</option><option value="asociado">Asociado</option><option value="direccion">Dirección General</option></select></label>
+      <label>Turno<select id="turno"><option value="matutino">Matutino</option><option value="vespertino">Vespertino</option></select></label>
+    </div>
+    <button class="primary" id="consultar" type="button">Consultar horario</button>
+    <div id="agenda-result" class="result" aria-live="polite" hidden></div>
+    <fieldset class="verdict"><legend>¿Funcionó la consulta?</legend><label><input type="radio" name="agenda" value="ok"> Sí, funcionó</label><label><input type="radio" name="agenda" value="fail"> Encontré un problema</label></fieldset>
+  </section>
+  <section class="task" id="leccion" aria-labelledby="leccion-title">
+    <div class="task-heading"><h2 id="leccion-title">Abrir una lección</h2><span id="badge-leccion" class="state">Por revisar</span></div>
+    <p>Abre el contenido, responde el ejercicio y comprueba que aparezca el resultado.</p>
+    <details id="contenido-leccion"><summary>Lección de ejemplo · Preparación del área de trabajo</summary>
+      <p>Antes de iniciar una práctica, organiza tu estación, revisa las herramientas con tu instructor y prepara el material necesario. En clase real sigue las indicaciones del instructor.</p>
+      <form id="ejercicio">
+        <fieldset><legend>¿Qué corresponde hacer antes de iniciar la práctica?</legend>
+          <label class="choice"><input type="radio" name="respuesta" value="a" required> Empezar sin revisar el material.</label>
+          <label class="choice"><input type="radio" name="respuesta" value="b"> Organizar la estación y revisar el material.</label>
+          <label class="choice"><input type="radio" name="respuesta" value="c"> Guardar todas las herramientas.</label>
+        </fieldset>
+        <button class="primary" type="submit">Comprobar respuesta</button>
+      </form>
+      <p id="respuesta-result" class="result" aria-live="polite" hidden></p>
+    </details>
+    <fieldset class="verdict"><legend>¿Funcionó la lección y el ejercicio?</legend><label><input type="radio" name="leccion" value="ok"> Sí, funcionó</label><label><input type="radio" name="leccion" value="fail"> Encontré un problema</label></fieldset>
+  </section>
+  <section class="task" id="ficha" aria-labelledby="ficha-title">
+    <div class="task-heading"><h2 id="ficha-title">Completar una ficha de ejemplo</h2><span id="badge-ficha" class="state">Por revisar</span></div>
+    <p>Selecciona las opciones y guarda una ficha simulada. No escribas información personal.</p>
+    <form id="ficha-form">
+      <div class="fields">
+        <label>Alumno de ejemplo<input value="ALUMNO DE DEMOSTRACIÓN" readonly aria-readonly="true"></label>
+        <label>Sede<select id="ficha-sede"><option>Apatzingán</option><option>Buenavista</option><option>Tepalcatepec</option></select></label>
+        <label>Horario<select id="ficha-horario" required><option value="">Selecciona un turno</option><option>Matutino</option><option>Vespertino</option></select></label>
+      </div>
+      <button class="primary" type="submit">Guardar ficha de prueba</button>
+    </form>
+    <p id="ficha-result" class="result" aria-live="polite" hidden></p>
+    <fieldset class="verdict"><legend>¿Funcionó el guardado de la ficha?</legend><label><input type="radio" name="ficha" value="ok"> Sí, funcionó</label><label><input type="radio" name="ficha" value="fail"> Encontré un problema</label></fieldset>
+  </section>
+  <section class="task" id="documentos" aria-labelledby="doc-title">
+    <div class="task-heading"><h2 id="doc-title">Probar un documento PDF</h2><span id="badge-documentos" class="state">Por revisar</span></div>
+    <p>Descarga o abre el PDF ficticio. Después, si el navegador lo permite, selecciónalo desde tu dispositivo. El archivo seleccionado no se envía ni se lee.</p>
+    <div class="actions">
+      <a href="/src/pruebas-app/documento-demo.pdf" download="DRAKON-documento-demo.pdf" class="primary">Descargar PDF de prueba</a>
+      <a href="/src/pruebas-app/documento-demo.pdf" target="_blank" rel="noopener" class="secondary">Abrir PDF</a>
+    </div>
+    <label class="file-label">Seleccionar el PDF de ejemplo<input id="pdf-file" type="file" accept="application/pdf,.pdf"></label>
+    <p id="file-result" class="result" aria-live="polite" hidden></p>
+    <fieldset class="verdict"><legend>¿Funcionaron las opciones de PDF?</legend><label><input type="radio" name="documentos" value="ok"> Sí, funcionaron</label><label><input type="radio" name="documentos" value="fail"> Encontré un problema</label></fieldset>
+  </section>
+  <section class="report" aria-labelledby="report-title">
+    <h2 id="report-title">Enviar observaciones</h2>
+    <p>Si algo falla, describe la pantalla o la función y qué ocurrió. No incluyas nombres, correos, matrículas ni documentos reales.</p>
+    <label>Observaciones (opcional)<textarea id="observaciones" rows="4" maxlength="1000" placeholder="Ej. No abrió el PDF al pulsar Descargar."></textarea></label>
+    <label>Dispositivo o versión de Android (opcional)<input id="dispositivo" maxlength="80" placeholder="Ej. Android 15"></label>
+    <div class="actions">
+      <button id="exportar" class="primary" type="button">Descargar reporte</button>
+      <a id="correo" class="secondary" href="mailto:direccion@drakon.com.mx">Preparar correo</a>
+    </div>
+    <p id="report-status" class="fine" aria-live="polite">El correo se abre para que puedas revisarlo y enviarlo voluntariamente. No hay envío automático.</p>
+    <p class="fine">Para la prueba cerrada de Google Play, entra desde la aplicación instalada y utiliza sus funciones reales durante el periodo de prueba. Esta página no acredita por sí sola la participación ni garantiza la aprobación de Google.</p>
+    <button id="reiniciar" class="textbutton" type="button">Borrar mi avance local</button>
+  </section>
+</main>
+<footer>Grupo DRAKON SHOP BARBER S.A.S. · <a href="/aviso-privacidad.html">Aviso de privacidad</a></footer>
+</body>
+</html>
