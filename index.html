@@ -284,6 +284,7 @@ header, main, footer { min-width: 0; overflow-wrap: break-word; }
 
 
 <main id="contenido" tabindex="-1">
+<section id="agendaDia" hidden aria-label="Clases programadas de hoy"></section>
 
 <div class="hero" id="inicio">
   <p>BIENVENIDOS A NUESTRA PLATAFORMA EDUCATIVA</p>
@@ -369,6 +370,7 @@ header, main, footer { min-width: 0; overflow-wrap: break-word; }
   <p>© 2026 DRAKON | Todos los derechos reservados.</p>
 </footer>
 
+<script src="agenda-diaria.js?v=20261216-1"></script>
 <script src="vendor/supabase-2.119.2.js?v={{ site.github.build_revision }}" defer></script>
 <script type="module">
 import { config } from './aula-real/config.mjs';
@@ -433,6 +435,7 @@ function iniciarMenu() {
     const api = window.supabase.createClient(config.url, config.publishableKey, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
     });
+    const agenda = window.DrakonAgenda?.mount(api, document.getElementById("agendaDia"));
     let revision = 0;
     let cuentaMostrada = null;
     let temporizador;
@@ -450,6 +453,7 @@ function iniciarMenu() {
         if (!id) {
           cuentaMostrada = null;
           visitante();
+          agenda?.clear();
           return;
         }
         if (cuentaMostrada !== id) mostrar('Usuario', 'Verificando sesión…');
@@ -458,16 +462,19 @@ function iniciarMenu() {
         if (verificado.error || !verificado.data.user || verificado.data.user.id !== id) {
           cuentaMostrada = null;
           mostrar('Usuario', 'Sesión por verificar');
+          agenda?.clear();
           return;
         }
         const perfil = await resolverPerfil(api, verificado.data.user);
         if (actual !== revision) return;
         cuentaMostrada = id;
         mostrar(...perfil);
+        agenda?.refresh();
       } catch {
         if (actual !== revision) return;
         cuentaMostrada = null;
         mostrar('Usuario', 'Sesión por verificar');
+        agenda?.clear();
       }
     }
     // No se consulta Supabase desde la devolución del evento de autenticación.
@@ -476,6 +483,7 @@ function iniciarMenu() {
       if (evento === 'SIGNED_OUT' || !sesion) {
         cuentaMostrada = null;
         visitante();
+        agenda?.clear();
         clearTimeout(temporizador);
       } else {
         if (sesion.user?.id !== cuentaMostrada) mostrar('Usuario', 'Verificando sesión…');
