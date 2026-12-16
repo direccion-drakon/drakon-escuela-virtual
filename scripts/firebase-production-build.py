@@ -3,7 +3,7 @@ Run from a clean checkout of the authorized release branch.
 No backend mutations; never publish the repository root.
 """
 from pathlib import Path, PurePosixPath
-import os, re, json, shutil, subprocess, tempfile
+import os, re, json, shutil, subprocess, tempfile, base64, binascii
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "firebase-portal-production"
 MARKER = ".drakon-production-generated"
@@ -31,6 +31,36 @@ def permitted(path):
     if len(p.parts) == 1:
         return path in ROOT_HTML or path in ROOT_RUNTIME or bool(re.fullmatch(r"cuenta-acceso-v\d+\.js", path))
     return p.parts[0] in {"aula-real", "vendor", "src"} and (p.suffix.lower() in WEB or path == "vendor/ec1136-pdf/LICENSES.txt")
+
+PROJECT_REF = "dhfhkmkzceeclyfostde"
+PROJECT_URL = f"https://{PROJECT_REF}.supabase.co"
+PUBLIC_KEY = re.compile(r"sb_publishable_[A-Za-z0-9_-]{16,}")
+SECRET_KEY = re.compile(r"sb_secret_[A-Za-z0-9_-]{8,}")
+JWT = re.compile(r"eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+")
+
+def is_public_key(key):
+    # Supabase modern browser key or legacy JWT explicitly scoped to anon.
+    if PUBLIC_KEY.fullmatch(key):
+        return True
+    if not JWT.fullmatch(key):
+        return False
+    try:
+        payload = key.split(".")[1]
+        claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+        return isinstance(claims, dict) and claims.get("role") == "anon" and claims.get("ref") == PROJECT_REF
+    except (ValueError, TypeError, UnicodeError, binascii.Error):
+        return False
+
+def validate_client_config(data, rel):
+    # Inspect actual configured values, not comments mentioning forbidden keys.
+    # Never log keys. Reject real secret literals or any non-anon JWT anywhere.
+    url_key = re.findall(r"""\burl["']?\s*:\s*["']([^"']+)["']""", data)
+    key_field = "publishableKey" if rel == "aula-real/config.mjs" else "anonKey"
+    keys = re.findall(r"""\b""" + key_field + r"""["']?\s*:\s*["']([^"']+)["']""", data)
+    if (url_key != [PROJECT_URL] or len(keys) != 1 or not is_public_key(keys[0])
+        or "preview-no-backend" in data or SECRET_KEY.search(data)
+        or any(not is_public_key(token) for token in JWT.findall(data))):
+        raise SystemExit("Configuración de cliente inesperada: " + rel)
 
 def build():
     if subprocess.run(["git", "diff", "--quiet", "HEAD", "--"], cwd=ROOT).returncode:
@@ -67,8 +97,7 @@ def build():
         # Preserve production client configuration; public anonymous keys only.
         for rel in ("aula-real/config.mjs","config-entorno.js"):
             data=(stage/rel).read_text(encoding="utf-8")
-            if "https://dhfhkmkzceeclyfostde.supabase.co" not in data or "preview-no-backend" in data or "service_role" in data or "sb_secret_" in data:
-                raise SystemExit("Configuración de cliente inesperada: "+rel)
+            validate_client_config(data, rel)
         (stage/"version-drakon.json").write_text(json.dumps({"revision":revision,"hosting":"firebase"},ensure_ascii=False)+"\n",encoding="utf-8")
         files=[p for p in stage.rglob("*") if p.is_file()]
         if any(not permitted(p.relative_to(stage).as_posix()) for p in files):
