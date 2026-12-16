@@ -201,6 +201,47 @@ header, main, footer { min-width: 0; overflow-wrap: break-word; }
   :root { --ancho-menu-lateral: 100px; }
   .menu-lateral a { padding-inline: 4px; font-size: 12px; }
 }
+
+/* Identidad de la sesión siempre al pie del menú. */
+.menu-lateral { overflow: hidden; }
+.menu-enlaces {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: inherit;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.menu-perfil {
+  flex: 0 0 auto;
+  max-height: 40%;
+  overflow-y: auto;
+  border-top: 1px solid #66552c;
+  margin-top: 10px;
+  padding: 15px 10px 2px;
+  overflow-wrap: anywhere;
+}
+.menu-perfil-nombre {
+  display: block;
+  color: #fff;
+  font-size: 14px;
+  font-weight: bold;
+  line-height: 1.35;
+}
+.menu-perfil-rol {
+  display: block;
+  color: #d4af37;
+  font-size: 13px;
+  line-height: 1.4;
+  margin-top: 4px;
+}
+@media (max-width: 760px) {
+  .menu-perfil { padding: 10px 5px 0; margin-top: 5px; }
+  .menu-perfil-nombre { font-size: 12px; }
+  .menu-perfil-rol { font-size: 11px; }
+}
+
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 </style>
 
@@ -210,12 +251,18 @@ header, main, footer { min-width: 0; overflow-wrap: break-word; }
 <a class="skip-link" href="#contenido">Saltar al contenido</a>
 
 <nav class="menu-lateral" aria-label="Menú principal">
-  <a href="#inicio">Inicio</a>
-  <a href="#cursos">Cursos</a>
-  <a href="#certificacion">Certificación</a>
-  <a href="#accesos">Iniciar sesión</a>
-  <a href="#asociados">Asociados</a>
-  <a href="#aula">Aula virtual</a>
+  <div class="menu-enlaces">
+    <a href="#inicio">Inicio</a>
+    <a href="#cursos">Cursos</a>
+    <a href="#certificacion">Certificación</a>
+    <a href="#accesos">Iniciar sesión</a>
+    <a href="#asociados">Asociados</a>
+    <a href="#aula">Aula virtual</a>
+  </div>
+  <div class="menu-perfil" aria-live="polite" aria-atomic="true">
+    <span id="menuPerfilNombre" class="menu-perfil-nombre">Visitante</span>
+    <span id="menuPerfilRol" class="menu-perfil-rol">Sin sesión</span>
+  </div>
 </nav>
 
 <header>
@@ -322,6 +369,131 @@ header, main, footer { min-width: 0; overflow-wrap: break-word; }
   <p>© 2026 DRAKON | Todos los derechos reservados.</p>
 </footer>
 
+<script src="vendor/supabase-2.119.2.js?v={{ site.github.build_revision }}" defer></script>
+<script type="module">
+import { config } from './aula-real/config.mjs';
+
+const nombreNodo = document.getElementById('menuPerfilNombre');
+const rolNodo = document.getElementById('menuPerfilRol');
+const mostrar = (nombre, rol) => {
+  nombreNodo.textContent = nombre;
+  rolNodo.textContent = rol;
+};
+const visitante = () => mostrar('Visitante', 'Sin sesión');
+const nombreSeguro = valor => typeof valor === 'string' ? valor.trim() : '';
+const roles = { administrador: 'Administración', instructor: 'Instructor', alumno: 'Alumno' };
+const estados = {
+  pendiente: 'Pendiente', en_revision: 'En revisión', contrato_pendiente: 'Contrato pendiente',
+  suspendido: 'Suspendido', baja_voluntaria: 'Baja', baja_administrativa: 'Baja',
+  rechazado: 'No autorizado'
+};
+
+// Solo se consultan el perfil y la vinculación de la cuenta autenticada.
+// La Dirección General se confirma mediante la autorización del servidor.
+async function resolverPerfil(api, usuario) {
+  const partners = api.schema('partners');
+  const [perfil, dg, vinculo] = await Promise.all([
+    api.from('perfiles').select('nombre_completo,rol,autorizado,estado').eq('id', usuario.id).maybeSingle(),
+    partners.rpc('es_dg'),
+    partners.rpc('mi_asociado_id')
+  ]);
+  const p = perfil.error ? null : perfil.data;
+  const nombre = nombreSeguro(p?.nombre_completo);
+  const sinNombre = 'Nombre no registrado';
+  if (!dg.error && dg.data === true) {
+    return [nombre || sinNombre, 'Dirección General'];
+  }
+  if (!vinculo.error && vinculo.data) {
+    const asociado = await partners.from('asociados').select('nombre,representante,tipo,estado')
+      .eq('id', vinculo.data).eq('user_id', usuario.id).maybeSingle();
+    const a = asociado.error ? null : asociado.data;
+    const nombreAsociado = a?.tipo === 'negocio'
+      ? nombreSeguro(a?.representante) || nombreSeguro(a?.nombre)
+      : nombreSeguro(a?.nombre);
+    const estado = a?.estado === 'activo' ? '' : ' · ' + (estados[a?.estado] || 'Estado por verificar');
+    return [nombreAsociado || nombre || sinNombre, 'Asociado' + estado];
+  }
+  if (p && roles[p.rol]) {
+    if (vinculo.error || (p.rol === 'administrador' && dg.error)) {
+      return [nombre || sinNombre, 'Perfil por verificar'];
+    }
+    const activo = p.autorizado === true && p.estado === 'autorizado';
+    const tipo = roles[p.rol] + (activo ? '' : ' · ' + (estados[p.estado] || 'No autorizado'));
+    return [nombre || sinNombre, tipo];
+  }
+  return [nombre || sinNombre, 'Perfil por verificar'];
+}
+
+function iniciarMenu() {
+  if (!window.supabase?.createClient) {
+    mostrar('Usuario', 'Sesión no disponible');
+    return;
+  }
+  try {
+    const api = window.supabase.createClient(config.url, config.publishableKey, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+    });
+    let revision = 0;
+    let cuentaMostrada = null;
+    let temporizador;
+    function revisarPronto() {
+      clearTimeout(temporizador);
+      temporizador = setTimeout(revisar, 0);
+    }
+    async function revisar() {
+      const actual = ++revision;
+      try {
+        const sesion = await api.auth.getSession();
+        if (actual !== revision) return;
+        if (sesion.error) throw sesion.error;
+        const id = sesion.data.session?.user?.id;
+        if (!id) {
+          cuentaMostrada = null;
+          visitante();
+          return;
+        }
+        if (cuentaMostrada !== id) mostrar('Usuario', 'Verificando sesión…');
+        const verificado = await api.auth.getUser();
+        if (actual !== revision) return;
+        if (verificado.error || !verificado.data.user || verificado.data.user.id !== id) {
+          cuentaMostrada = null;
+          mostrar('Usuario', 'Sesión por verificar');
+          return;
+        }
+        const perfil = await resolverPerfil(api, verificado.data.user);
+        if (actual !== revision) return;
+        cuentaMostrada = id;
+        mostrar(...perfil);
+      } catch {
+        if (actual !== revision) return;
+        cuentaMostrada = null;
+        mostrar('Usuario', 'Sesión por verificar');
+      }
+    }
+    // No se consulta Supabase desde la devolución del evento de autenticación.
+    api.auth.onAuthStateChange((evento, sesion) => {
+      ++revision;
+      if (evento === 'SIGNED_OUT' || !sesion) {
+        cuentaMostrada = null;
+        visitante();
+        clearTimeout(temporizador);
+      } else {
+        if (sesion.user?.id !== cuentaMostrada) mostrar('Usuario', 'Verificando sesión…');
+        revisarPronto();
+      }
+    });
+    window.addEventListener('pageshow', evento => { if (evento.persisted) revisarPronto(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') revisarPronto();
+    });
+    revisarPronto();
+  } catch {
+    mostrar('Usuario', 'Sesión no disponible');
+  }
+}
+if (document.readyState === 'complete') iniciarMenu();
+else window.addEventListener('load', iniciarMenu, { once: true });
+</script>
 </body>
 </html>
 
