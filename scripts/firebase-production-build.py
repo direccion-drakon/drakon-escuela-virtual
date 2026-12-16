@@ -10,7 +10,7 @@ MARKER = ".drakon-production-generated"
 TOKEN = "DRAKON PORTAL PRODUCTION V1"
 WEB = {".html", ".js", ".mjs", ".css", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".woff", ".woff2", ".ico"}
 ROOT_HTML = {
-    "administracion.html", "aula.html", "aviso-privacidad.html", "certificacion.html", "constancia.html",
+    "administracion.html", "aula.html", "autorizacion-tutor.html", "aviso-privacidad.html", "certificacion.html", "constancia.html",
     "constancias-batalla.html", "contenidos.html", "correo.html", "cuenta.html",
     "expediente.html", "ficha-inscripcion.html", "gestion.html", "index.html",
     "inscripcion-formal.html", "partners.html", "verificar-constancia.html",
@@ -71,8 +71,16 @@ def build():
         raise SystemExit("Faltan recursos: " + ", ".join(sorted(REQUIRED - selected)))
     # No legal draft or placeholder can enter a public production build.
     notice = (ROOT / "aviso-privacidad.html").read_text(encoding="utf-8")
-    if not re.search(r'data-aprobado="si"\s+data-version="\d{4}-\d{2}-\d{2}-r\d+"', notice) or "pendiente de aprobación" in notice.lower():
+    version = re.search(r'data-aprobado="si"\s+data-version="(\d{4}-\d{2}-\d{2}-r\d+)"', notice)
+    if not version or "pendiente de aprobación" in notice.lower():
         raise SystemExit("Aviso de privacidad sin aprobación institucional documentada: no publicar.")
+    legal = json.loads((ROOT / "legal" / (version.group(1) + ".json")).read_text(encoding="utf-8"))
+    import html
+    if legal.get("version") != version.group(1) or any("<p>" + html.escape(p, quote=True).replace("&#x27;", "&#39;") + "</p>" not in notice for p in legal["textos"]["privacidad"].split("\n\n")):
+        raise SystemExit("El aviso no coincide con la versión institucional archivada.")
+    tutor = (ROOT / "autorizacion-tutor.html").read_text(encoding="utf-8")
+    if f'data-aprobado="si" data-version="{version.group(1)}"' not in tutor:
+        raise SystemExit("La autorización de tutor no coincide con la versión institucional.")
     # New root pages/runtime must receive an explicit release review.
     unknown = {p for p in paths if p and "/" not in p and PurePosixPath(p).suffix.lower() in WEB and p not in selected}
     if unknown:
