@@ -388,12 +388,12 @@ const tableroDireccion=(()=>{
     </div>
 
     <button id="nuevoAlumno">
-      + Registrar nuevo alumno
+      + Prerregistrar nuevo alumno
     </button>
 
     <div class="card" id="registro" hidden>
 
-      <h2>Registro de nuevo alumno</h2>
+      <h2>Prerregistro de nuevo alumno</h2>
 
       <form id="formRegistro">
 
@@ -412,33 +412,10 @@ const tableroDireccion=(()=>{
           maxlength="254"
           required>
 
-        <label for="telefono">Teléfono</label>
-        <input
-          id="telefono"
-          type="tel"
-          maxlength="30">
-
-        <label for="contrasena">Contraseña inicial</label>
-        <input
-          id="contrasena"
-          type="password"
-          autocomplete="new-password"
-          minlength="12"
-          maxlength="72"
-          required>
-
-        <p class="notice">
-          La contraseña debe contener al menos
-          12 caracteres.
-        </p>
-
-        <p class="notice">
-          El alumno quedará pendiente de autorización
-          y confirmación de correo electrónico.
-        </p>
+        <p class="notice">Solo nombre y correo. Autoriza la solicitud en Prerregistros e invitaciones para enviar el enlace de acceso al alumno.</p>
 
         <button type="submit" id="guardarAlumno">
-          Registrar alumno
+          Prerregistrar alumno
         </button>
 
         <button type="button" id="cancelar">
@@ -1484,109 +1461,12 @@ document.getElementById('cancelar')
 
   });
 
-formRegistro.addEventListener('submit', async (e) => {
-
-  e.preventDefault();
-
-  if (ocupado) return;
-
-  ocupado = true;
-  guardarAlumno.disabled = true;
-
-  mensajeRegistro.className = '';
-  mensajeRegistro.textContent = 'Registrando alumno...';
-
-  const version = revision;
-
-  let registrado = false;
-
-  try {
-
-    if (!(await verificarAdministrador())) return;
-
-    const { data: sesion, error: errorSesion } =
-      await cliente.auth.getSession();
-
-    if (errorSesion || !sesion.session) {
-      throw new Error('Sesión no disponible.');
-    }
-
-    const { data, error } =
-      await cliente.functions.invoke('crear-alumno', {
-
-        headers: {
-          Authorization:
-            'Bearer ' + sesion.session.access_token
-        },
-
-        body: {
-          nombre_completo:
-            document.getElementById('nombre').value.trim(),
-
-          correo:
-            document.getElementById('correo').value.trim(),
-
-          telefono:
-            document.getElementById('telefono').value.trim(),
-
-          contrasena:
-            document.getElementById('contrasena').value
-        }
-
-      });
-
-    if (version !== revision) return;
-
-    if (error) {
-
-      let detalle = 'No fue posible registrar al alumno.';
-
-      if (error.context instanceof Response) {
-        try {
-          const respuesta = await error.context.json();
-          if (typeof respuesta.error === 'string') {
-            detalle = respuesta.error;
-          }
-        } catch {}
-      }
-
-      throw new Error(detalle);
-    }
-
-    if (!data || data.exito !== true) {
-      throw new Error('Registro no confirmado.');
-    }
-
-    registrado = true;
-
-    formRegistro.reset();
-
-    mensajeRegistro.className = 'verde';
-
-    mensajeRegistro.textContent =
-      'Alumno registrado correctamente. Pendiente de autorización y confirmación de correo.';
-
-  } catch (error) {
-
-    if (version !== revision) return;
-
-    mensajeRegistro.className = 'rojo';
-
-    mensajeRegistro.textContent =
-      error.message || 'Error al registrar alumno.';
-
-  } finally {
-
-    document.getElementById('contrasena').value = '';
-
-    ocupado = false;
-    guardarAlumno.disabled = false;
-
-    if (registrado && version === revision) {
-      await cargarAlumnos();
-    }
-
-  }
+formRegistro.addEventListener('submit', async e=>{
+ e.preventDefault();if(ocupado)return;ocupado=true;guardarAlumno.disabled=true;mensajeRegistro.textContent='Enviando prerregistro…';
+ try{if(!(await verificarAdministrador()))return;const {data,error}=await cliente.functions.invoke('ingreso-alumno',{body:{action:'prerregistrar',canal:'web',nombre:document.getElementById('nombre').value.trim(),correo:document.getElementById('correo').value.trim()}});
+ if(error||!data?.ok){let m='No se pudo registrar.';try{m=(await error.context.json()).error||m}catch{}throw Error(m)}
+ formRegistro.reset();mensajeRegistro.textContent='Solicitud recibida. Autoriza la invitación en Prerregistros e invitaciones.';await cargarIngresoAlumno();
+ }catch(err){mensajeRegistro.textContent=err.message;}finally{ocupado=false;guardarAlumno.disabled=false}
 });
 
 buscador.addEventListener('input', mostrarAlumnos);
@@ -1752,7 +1632,7 @@ async function cargarIngresoAlumno(){
  for(const i of data||[]){const row=document.createElement('div');row.style.cssText='border:1px solid #8b7541;border-radius:8px;padding:12px;margin:8px 0';const t=document.createElement('strong');t.textContent=i.nombre+(i.prueba?' (PRUEBA)':'');const d=document.createElement('p');d.textContent=i.correo+' · '+(i.asociado?'Asociado: '+i.asociado:'Captación directa')+' · '+(labels[i.estado]||i.estado);row.append(t,d);
  const action=(acc)=>async ev=>{if(!confirm(acc==='autorizar'?'¿Autorizar y enviar la invitación a '+i.correo+'?':'¿Rechazar la solicitud?'))return;ev.currentTarget.disabled=true;try{const {data,error}=await cliente.functions.invoke('ingreso-alumno',{body:{action:acc,id:i.id}});if(error||!data?.ok){let m='No se pudo confirmar la operación.';try{m=(await error.context.json()).error||m}catch{}throw Error(m)}msg.textContent=acc==='autorizar'?'Invitación aceptada por el servicio de correo.':'Solicitud rechazada.';}catch(e){msg.textContent=e.message}finally{await cargarIngresoAlumno()}};
  if(i.estado==='pendiente')row.append(makeButton('Autorizar y enviar invitación',action('autorizar')),makeButton('Rechazar',action('rechazar')));
- if(i.estado==='revision_tutor'||i.estado==='completa')row.append(makeButton('Consultar ficha y documentos',async()=>{const holder=document.getElementById('ingresoDetalle');holder.replaceChildren();const {data,error}=await cliente.rpc('drakon_ingreso_ficha_dg',{p_id:i.id});if(error){msg.textContent=error.message;return}const head=document.createElement('h3');head.textContent='Ficha · '+i.nombre;holder.append(head);if(data?.matricula){const m=document.createElement('p');m.textContent='Matrícula: '+data.matricula;holder.append(m)}for(const [k,v] of Object.entries(data?.ficha||{})){const p=document.createElement('p');p.textContent=k.replaceAll('_',' ')+': '+v;holder.append(p)}for(const doc of data?.documentos||[]){holder.append(makeButton('Ver '+doc.tipo,async()=>{const {data,error}=await cliente.storage.from('expedientes-dg').createSignedUrl(doc.ruta,60);if(error){msg.textContent=error.message;return}window.open(data.signedUrl,'_blank','noopener,noreferrer')}))}
+ if(i.estado==='revision_tutor'||i.estado==='completa')row.append(makeButton('Consultar ficha y documentos',async()=>{const holder=document.getElementById('ingresoDetalle');holder.replaceChildren();const {data,error}=await cliente.rpc('drakon_ingreso_ficha_dg',{p_id:i.id});if(error){msg.textContent=error.message;return}const head=document.createElement('h3');head.textContent='Ficha · '+i.nombre;holder.append(head);if(data?.matricula){const m=document.createElement('p');m.textContent='Matrícula: '+data.matricula;holder.append(m)}for(const [k,v] of Object.entries(data?.ficha||{})){const p=document.createElement('p');p.textContent=k.replaceAll('_',' ')+': '+v;holder.append(p)}holder.append(makeButton('Descargar ficha PDF',async()=>{try{const {data:s}=await cliente.auth.getSession();if(!s.session)throw Error('Sesión no disponible.');const res=await fetch(window.DRAKON_SUPABASE_URL+'/functions/v1/ingreso-ficha-pdf',{method:'POST',headers:{'Content-Type':'application/json',apikey:window.DRAKON_SUPABASE_ANON_KEY,Authorization:'Bearer '+s.session.access_token},body:JSON.stringify({id:i.id})});if(!res.ok)throw Error('No se pudo generar el PDF.');const b=await res.blob();if(await b.slice(0,4).text()!=='%PDF')throw Error('PDF inválido.');const url=URL.createObjectURL(b),a=document.createElement('a');a.href=url;a.download='DRAKON-Ficha-inscripcion.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000)}catch(e){msg.textContent=e.message}}));for(const doc of data?.documentos||[]){holder.append(makeButton('Ver '+doc.tipo,async()=>{const {data,error}=await cliente.storage.from('expedientes-dg').createSignedUrl(doc.ruta,60);if(error){msg.textContent=error.message;return}window.open(data.signedUrl,'_blank','noopener,noreferrer')}))}
  if(i.estado==='revision_tutor')holder.append(makeButton('Confirmar tutor y habilitar aula',async()=>{if(!confirm('¿Verificaste identidad y autorización firmada del tutor?'))return;const {error}=await cliente.rpc('drakon_ingreso_validar_tutor',{p_id:i.id});msg.textContent=error?error.message:'Tutor validado y aula habilitada.';holder.replaceChildren();await cargarIngresoAlumno()}));holder.scrollIntoView({block:'start'});}));
  list.append(row)}if(!data?.length)list.textContent='No hay prerregistros pendientes.';
 }
