@@ -55,14 +55,16 @@
       const classes=Array.isArray(data?.clases)?data.clases:[];
       if(pending)status.append(node('p','Consultando tus clases…'));
       else if(failed)status.append(node('p','No se pudo consultar la agenda. Inténtalo nuevamente.','empty'));
-      else if(!classes.length)status.append(node('p','No hay clases programadas para hoy.','empty'));
+      else if(!classes.length)status.append(node('p', ['alumno','instructor'].includes(data?.perfil)?'No tienes clases asignadas para hoy.':'No hay clases programadas para hoy.','empty'));
       else{
         status.append(node('small',classes.length+(classes.length===1?' clase':' clases')));
         const list=node('div',null,'list');
         for(const cl of classes){
           const article=node('article',null,'clase');
-          article.append(node('span',formatTime(cl.inicio)+' – '+formatTime(cl.fin),'horas'),node('h3',cl.grupo||'Grupo'),node('p','Sede: '+(cl.sede||'Sin sede')));
+          article.append(node('span',formatTime(cl.inicio)+' – '+formatTime(cl.fin),'horas'),node('h3',cl.grupo||(cl.pendiente_asignacion?'Grupo por asignar':'Grupo')),node('p','Sede: '+(cl.sede||'Sin sede')));
           if(cl.instructor)article.append(node('small','Instructor: '+cl.instructor));
+          else if(cl.pendiente_asignacion&&['direccion_general','administrador'].includes(data.perfil))article.append(node('small','Instructor por asignar'));
+          if(cl.pendiente_asignacion&&cl.estado!=='Cancelada')article.append(node('small','Horario institucional · asignación pendiente'));
           article.append(node('span',cl.estado||'Programada','estado '+(estados[cl.estado]||'programada')));
           list.append(article);
         }

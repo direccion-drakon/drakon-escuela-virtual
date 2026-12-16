@@ -41,7 +41,7 @@ function mostrar(){
 const sum=(rows,k)=>rows.reduce((n,x)=>n+Number(x[k]||0),0);
 function resumen(){
  const f=data.fin,b=data.copias[0],h=data.turnos;
- return tiles([['Resultado del mes',money(f.neto),'Ingresos menos egresos',f.neto>=0?'good':'warn'],['Clases',h.filter(x=>x.estado!=='Cancelada').length,'Del mes seleccionado'],['Credenciales vigentes',data.tarjetas.filter(x=>x.vigente).length,'A la fecha'],['Último respaldo',b?fecha(b.fecha):'Sin copia',b?b.tablas+' tablas':'Revisar',b&&Date.now()-Date.parse(b.fecha)<36*3600000?'good':'warn']])+
+ return tiles([['Resultado del mes',money(f.neto),'Ingresos menos egresos',f.neto>=0?'good':'warn'],['Clases',h.filter(x=>x.estado!=='Cancelada').length+(data.programacion||[]).filter(x=>!x.cancelada).length,'Del mes seleccionado'],['Credenciales vigentes',data.tarjetas.filter(x=>x.vigente).length,'A la fecha'],['Último respaldo',b?fecha(b.fecha):'Sin copia',b?b.tablas+' tablas':'Revisar',b&&Date.now()-Date.parse(b.fecha)<36*3600000?'good':'warn']])+
  box('Seguimiento del mes',table(['Concepto','Importe'],[['Mensualidades e inscripciones con saldo y vencimiento en el mes',money(f.porCobrar)],['Clases asistidas con importe por pagar',money(f.porPagar)],['Ingresos EC1136 incluidos en el total',money(sum(f.movimientos.filter(x=>x.concepto.startsWith('EC1136 · ')),'importe'))],['Comisiones de asociados pagadas',money(sum(f.movimientos.filter(x=>x.origen==='Liquidación Partners'),'importe'))]]))+
  box('DRAKON Mail','<p>'+esc(data.correo?.activo?'Motor activo':'Motor detenido')+' · '+esc(fecha(data.correo?.ultimo))+'</p><p>'+esc(data.correo?.estado)+'</p><a href="correo.html?panel=avisos">Revisar avisos</a>')+
  box('Centro de operaciones','<p>La contabilidad recibe pagos de alumnos, certificación, liquidaciones y gastos de la escuela. Los horarios y las credenciales usan las cuentas y grupos existentes.</p><a href="administracion.html#ptContable">Registrar otros movimientos</a>');
@@ -61,13 +61,28 @@ function finanzas(){
 }
 function docentes(){
  const h=data.turnos,gr=data.grupos||[],doc=data.actividad||[],opts=(data.personas||[]).filter(p=>p.rol==='alumno').map(p=>[p.id,p.nombre]);
- const asistidos=h.filter(t=>['Presente','Retardo'].includes(t.estado));
+ const asistidos=h.filter(t=>['Presente','Retardo'].includes(t.estado)),previstos=data.programacion||[];
  const hours=arr=>(arr.reduce((s,t)=>s+Date.parse(t.fin)-Date.parse(t.inicio),0)/36e5).toFixed(1);
- let s=tiles([['Clases previstas',h.filter(t=>t.estado!=='Cancelada').length,'Mes seleccionado'],['Horas de clases asistidas',hours(asistidos),'Según horario'],['Por pagar',money(sum(asistidos.filter(t=>!t.pago),'importe')),'Con importe registrado'],['Pagado',money(sum(h.filter(t=>t.pago),'importe')),'Por mes de clase']]);
+ let s=tiles([['Clases previstas',h.filter(t=>t.estado!=='Cancelada').length+previstos.filter(t=>!t.cancelada).length,'Mes seleccionado'],['Horas de clases asistidas',hours(asistidos),'Según horario'],['Por pagar',money(sum(asistidos.filter(t=>!t.pago),'importe')),'Con importe registrado'],['Pagado',money(sum(h.filter(t=>t.pago),'importe')),'Por mes de clase']]);
  if(data.dg)s+=box('Actividad por instructor',table(['Instructor','Asignados','Clases asistidas','Retardos','Faltas','Diarios','Dictámenes'],doc.map(x=>{const ts=h.filter(t=>t.docente===x.id);return [x.nombre,x.asignados,asistidos.filter(t=>t.docente===x.id).length,ts.filter(t=>t.estado==='Retardo').length,ts.filter(t=>t.estado==='Falta').length,x.diarios,x.evaluaciones]}))+'<small>Asignaciones actuales. Las demás columnas corresponden al mes seleccionado.</small>')+
  '<details><summary>Grupos y alumnos del aula</summary>'+form('grupo',field('nombre','Nombre del grupo','text','required minlength="3" maxlength="80"'),'Crear grupo')+form('miembro',sel('grupo','Grupo',gr.map(x=>[x.id,x.nombre]))+sel('persona','Alumno',opts)+sel('activo','Movimiento',[['si','Agregar'],['no','Retirar']]),'Actualizar grupo')+table(['Grupo','Integrantes activos'],gr.map(x=>[x.nombre,x.alumnos.map(id=>opts.find(o=>o[0]===id)?.[1]||'Perfil inactivo').join(', ')||'Sin integrantes']))+'<a href="cuenta.html">Revisar asignaciones en el aula</a></details>'+
+ box('Programación institucional por asignar','<p>Asigna un instructor y grupo reales a los horarios de Dirección General. El turno sustituye el horario base sin duplicarlo.</p>'+(!gr.length?'<p class="warn">Aún no hay grupos. Créalos en Grupos y alumnos del aula antes de asignar clases.</p>':'')+table(['Inicio','Fin','Sede','Estado','Acciones'],previstos.map(t=>[fecha(t.inicio),fecha(t.fin),t.sede,t.cancelada?'Cancelada':'Pendiente de asignación',{html:t.cancelada?btn('reactivarAgenda:'+t.id,'Reactivar'):btn('asignarAgenda:'+t.id,'Asignar')+' '+btn('cancelarAgenda:'+t.id,'Cancelar horario','danger')}]))+'<div id="editAgenda"></div>')+
  box('Programar clase · hora de Ciudad de México',form('turno',sel('persona','Instructor',doc.map(x=>[x.id,x.nombre]))+sel('grupo','Grupo',gr.map(x=>[x.id,x.nombre]))+field('sede','Sede','text','required maxlength="100"')+field('inicio','Inicio','datetime-local')+field('fin','Fin','datetime-local')+field('importe','Honorarios MXN · opcional','number','step=".01" min="0" max="21474836.47"'),'Programar'));
  return s+box('Horario y asistencia',table(['Inicio','Fin','Instructor','Grupo y sede','Asistencia','Honorarios','Estado'],h.map(t=>[fecha(t.inicio),fecha(t.fin),t.nombre,t.grupoNombre+' · '+t.sede,t.estado+(t.observacion?' · '+t.observacion:''),t.importe==null?'Por definir':money(t.importe),t.pago?'Pagado':data.dg?{html:btn('clase:'+t.id,'Gestionar')}:t.estado==='Cancelada'?'Cancelada':'Sin pago registrado'])))+'<div id="edit"></div>';
+}
+function editarAgenda(op,id){
+ const t=(data.programacion||[]).find(x=>x.id===id);
+ if(!t)throw Error('El horario ya no está disponible. Actualiza.');
+ const detalle=esc(t.sede+' · '+fecha(t.inicio)),destino=$('editAgenda');
+ if(op==='asignarAgenda'){
+ if(t.cancelada)throw Error('Reactiva el horario antes de asignarlo.');
+ const grupos=(data.grupos||[]).map(x=>[x.id,x.nombre]), instructores=(data.actividad||[]).map(x=>[x.id,x.nombre]);
+ if(!grupos.length||!instructores.length){destino.innerHTML=box('Asignación pendiente','<p class="warn">Primero crea el grupo y verifica que exista un instructor activo.</p>');destino.scrollIntoView({block:'nearest'});return;}
+ destino.innerHTML=box('Asignar '+detalle,form('turno',sel('persona','Instructor',instructores)+sel('grupo','Grupo',grupos)+field('sede','Sede','text','readonly required value="'+esc(t.sede)+'"')+field('inicio','Inicio','datetime-local','readonly required value="'+esc(t.inicio_local)+'"')+field('fin','Fin','datetime-local','readonly required value="'+esc(t.fin_local)+'"')+field('importe','Honorarios MXN · opcional','number','step=".01" min="0" max="21474836.47"'),'Asignar clase'));
+ }else{
+ destino.innerHTML=box('Cancelar '+detalle,form('agenda_cancelar:'+id,field('concepto','Motivo de cancelación','text','required maxlength="500"'),'Confirmar cancelación'));
+ }
+ destino.scrollIntoView({block:'nearest'});
 }
 function clase(id){
  const t=data.turnos.find(x=>x.id===id);
@@ -143,6 +158,12 @@ document.addEventListener('click',e=>{
  if(op==='tab'){tab=id;history.replaceState(null,'','#'+tab);mostrar();say('');return}
  if(op==='refresh')return iniciar();
  if(op==='clase')return clase(id);
+ if(op==='asignarAgenda'||op==='cancelarAgenda')return editarAgenda(op,id);
+ if(op==='reactivarAgenda'){
+ const t=(data.programacion||[]).find(x=>x.id===id);
+ if(!t||!confirm('¿Reactivar este horario institucional?'))return;
+ await api('agenda_reactivar',{id:crypto.randomUUID(),regla:t.regla,fecha:t.fecha,mes:month+'-01'});await iniciar('Horario reactivado.');return;
+ }
  if(op==='tarjeta')return mostrarQR(id);
  if(op==='ocultar')return $('card').replaceChildren();
  if(op==='csv'||op==='corteCSV')return csv(op==='csv'?data.fin:data.fin.corte.resumen);
@@ -176,7 +197,11 @@ document.addEventListener('submit',e=>{
  if(op==='plan')d.mensual=!!d.mensual;
  if(d.importe)d.centavos=Math.round(Number(d.importe)*100);
  say('Guardando…');
- if(op==='grupo'||op==='miembro'){
+ if(op==='agenda_cancelar'){
+ const t=(data.programacion||[]).find(x=>x.id===k);
+ if(!t)throw Error('El horario ya no está disponible. Actualiza.');
+ await api(op,{id:crypto.randomUUID(),regla:t.regla,fecha:t.fecha,mes:month+'-01',concepto:d.concepto});
+ }else if(op==='grupo'||op==='miembro'){
  const {error}=await db.rpc(op==='grupo'?'aula_crear_grupo':'aula_miembro_grupo',op==='grupo'?{p_id:id,p_nombre:d.nombre}:{p_id:id,p_grupo:d.grupo,p_alumno:d.persona,p_activo:d.activo==='si'});
  if(error)throw Error('No se pudo actualizar el grupo. Comprueba los datos y permisos.');
  }else await api(op,{...d,id,mes:month+'-01'});
