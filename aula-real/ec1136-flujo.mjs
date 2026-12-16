@@ -42,6 +42,18 @@ function firmaPad(root,accion,{conformidad=false}={}){
  const save=crear('button','Firmar esta versión');save.type='button';save.onclick=()=>{if(!ink||!consent.checked){alert('Dibuja tu firma y confirma la declaración.');return}if(acuerdo&&!acuerdo[1].value){alert('Selecciona si estás de acuerdo con el juicio y los comentarios.');return}accion(c.toDataURL('image/png'),save,acuerdo?.[1].value)};
  root.append(crear('p','Firma manuscrita electrónica; su aceptación por CECAEML está pendiente.'),c,clear,label,save);
 }
+export function cargasTemporales({api,caso,status}){
+ const tmp=crear('details');tmp.append(crear('summary','Cargas temporales propias sin registro'));
+ const tmpList=crear('div'),revisar=crear('button','Buscar cargas temporales');revisar.type='button';tmp.append(revisar,tmpList);revisar.onclick=async()=>{tmpList.replaceChildren();revisar.disabled=true;try{
+ const {data:actual,error:err}=await api.rpc('centro_ec',{op:'ver',a:caso.id,d:{}});if(err)throw Error(err.message);
+ const bucket=api.storage.from('centro-ec1136');const data=[];for(let offset=0;;offset+=100){const {data:page,error}=await bucket.list(caso.id,{limit:100,offset});if(error)throw Error(error.message);data.push(...(page||[]));if(!page||page.length<100)break;}
+ const registradas=new Set((actual.eventos||[]).map(e=>e.ruta));const pendientes=(data||[]).filter(e=>e.id&&!registradas.has(caso.id+'/'+e.name));
+ if(!pendientes.length)tmpList.append(crear('p','Sin cargas temporales.'));
+ for(const e of pendientes){const p=crear('p','Carga sin registro · '+e.name);const b=crear('button','Eliminar carga temporal');b.type='button';b.onclick=async()=>{if(!confirm('¿Eliminar esta carga temporal no registrada?'))return;b.disabled=true;const {data,error}=await bucket.remove([caso.id+'/'+e.name]);if(error||!data?.length){status.textContent=error?.message||'No se retiró la carga: puede estar registrada o haber cambiado. Actualiza la lista.';b.disabled=false}else{p.remove();status.textContent='Carga temporal retirada.'}};p.append(b);tmpList.append(p)}
+ }catch(e){status.textContent=e.message}finally{revisar.disabled=false}};
+ return tmp;
+
+}
 export async function montarExpediente({root,api,caso,rol,eventos=[]}){
  let docs=[],catalogo={},activo=true;const status=crear('p');status.setAttribute('role','status');
  const rpc=async(op,d={})=>{const {data,error}=await api.rpc('ce_expediente_digital',{p_op:op,p_caso:caso.id,p_datos:d});if(error)throw Error(error.message||'No disponible');return data};
@@ -78,15 +90,7 @@ export async function montarExpediente({root,api,caso,rol,eventos=[]}){
  const tipo=e.tipo||'',nota=e.nota||tipo;const [l,i]=control(tipo+' · '+nota,opts,['Identificación','Fotografía','Consentimiento','Aviso de privacidad','Contrato'].includes(tipo)?'identidad':tipo==='Evidencia'?'complementaria':tipo==='Instrumento'?'instrumento':'No incluir');i.required=false;list.append(l);choose.push({e,i});
  }
  body.append(list);
- const tmp=crear('details');tmp.append(crear('summary','Cargas temporales sin registro'));
- const tmpList=crear('div'),revisar=crear('button','Buscar cargas temporales');revisar.type='button';tmp.append(revisar,tmpList);body.append(tmp);
- revisar.onclick=async()=>{tmpList.replaceChildren();revisar.disabled=true;try{
- const {data:actual,error:err}=await api.rpc('centro_ec',{op:'ver',a:caso.id,d:{}});if(err)throw Error(err.message);
- const bucket=api.storage.from('centro-ec1136');const {data,error}=await bucket.list(caso.id,{limit:100});if(error)throw Error(error.message);
- const registradas=new Set((actual.eventos||[]).map(e=>e.ruta));const pendientes=(data||[]).filter(e=>e.id&&!registradas.has(caso.id+'/'+e.name));
- if(!pendientes.length)tmpList.append(crear('p','Sin cargas temporales.'));
- for(const e of pendientes){const p=crear('p','Carga sin registro · '+e.name);const b=crear('button','Eliminar carga temporal');b.type='button';b.onclick=async()=>{if(!confirm('¿Eliminar esta carga temporal no registrada?'))return;b.disabled=true;const {error}=await bucket.remove([caso.id+'/'+e.name]);if(error){status.textContent=error.message;b.disabled=false}else{p.remove();status.textContent='Carga temporal retirada.'}};p.append(b);tmpList.append(p)}
- }catch(e){status.textContent=e.message}finally{revisar.disabled=false}};
+ body.append(cargasTemporales({api,caso,status}));
  const anexos=()=>choose.filter(x=>x.i.value&&x.i.value!=='No incluir').map(({e,i})=>({...e,grupo:i.value,nota:e.nota||e.tipo}));
  const preview=crear('p');body.append(preview);
  const run=async(final,btn)=>{btn.disabled=true;try{

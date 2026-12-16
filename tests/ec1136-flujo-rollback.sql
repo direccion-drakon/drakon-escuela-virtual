@@ -20,7 +20,8 @@ BEGIN
   bad:=false; BEGIN PERFORM public.ce_expediente_digital('listar',otro,'{}'); EXCEPTION WHEN insufficient_privilege THEN bad:=true; END; IF NOT bad THEN RAISE EXCEPTION 'Fallo: acceso ajeno';END IF;
   bad:=false; BEGIN PERFORM public.ce_expediente_digital('catalogo',caso,'{}'); EXCEPTION WHEN insufficient_privilege THEN bad:=true;END;IF NOT bad THEN RAISE EXCEPTION 'Fallo: candidato ve catálogo reservado';END IF;
   bad:=false; BEGIN PERFORM public.ce_expediente_digital('guardar',caso,'{"tipo":"diagnostico","contenido":{}}'); EXCEPTION WHEN raise_exception THEN bad:=true;END;IF NOT bad THEN RAISE EXCEPTION 'Fallo: omisión ficha';END IF;
-  pasos:=array_append(pasos,'acceso ajeno, catálogo y salto de etapa bloqueados');
+  IF NOT ficha_priv.ce_archivo_huerfano(caso::text||'/'||gen_random_uuid()::text) OR ficha_priv.ce_archivo_huerfano(otro::text||'/'||gen_random_uuid()::text) THEN RAISE EXCEPTION 'Falló control de cargas temporales';END IF;
+  pasos:=array_append(pasos,'acceso ajeno, catálogo y salto de etapa bloqueados; limpieza de carga propia autorizada');
   contenido:=jsonb_build_object('nombre','CANDIDATO FICTICIO','curp','PRUEBA SIN CURP REAL','nacimiento','2000-01-01','nacionalidad','Prueba','domicilio','Prueba','telefono','0000000000','correo','prueba@example.invalid','escolaridad','Prueba','renap','No','derechos','Sí');
   doc:=public.ce_expediente_digital('guardar',caso,jsonb_build_object('tipo','ficha','contenido',contenido));
   PERFORM public.ce_expediente_digital('firmar',caso,jsonb_build_object('id',doc->>'id','trazo',sign,'consentimiento',true));
@@ -28,6 +29,8 @@ BEGIN
   doc:=public.ce_expediente_digital('guardar',caso,jsonb_build_object('tipo','diagnostico','contenido',contenido)); IF doc->'resultado'->>'aciertos' is null THEN RAISE EXCEPTION 'Falta diagnóstico';END IF;
   PERFORM public.ce_expediente_digital('firmar',caso,jsonb_build_object('id',doc->>'id','trazo',sign,'consentimiento',true));
   contenido:=(select jsonb_object_agg(j::text,'10') from generate_series(1,7) j);
+  bad:=false; BEGIN PERFORM public.ce_expediente_digital('guardar',caso,jsonb_build_object('tipo','ercep1','contenido',contenido)); EXCEPTION WHEN raise_exception THEN bad:=true;END;IF NOT bad THEN RAISE EXCEPTION 'ERCEP1 admite respuesta inválida';END IF;
+  contenido:=jsonb_set(contenido,'{6}','"No"');
   PERFORM public.ce_expediente_digital('guardar',caso,jsonb_build_object('tipo','ercep1','contenido',contenido));
   PERFORM set_config('request.jwt.claim.sub',e::text,true);PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',e,'role','authenticated')::text,true);
   PERFORM public.ce_expediente_digital('firmar',caso,jsonb_build_object('id',doc->>'id','trazo',sign,'consentimiento',true));
@@ -36,7 +39,7 @@ BEGIN
   PERFORM public.ce_expediente_digital('firmar',caso,jsonb_build_object('id',doc->>'id','trazo',sign,'consentimiento',true));
   PERFORM set_config('request.jwt.claim.sub',c::text,true);PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',c,'role','authenticated')::text,true);
   PERFORM public.ce_expediente_digital('firmar',caso,jsonb_build_object('id',doc->>'id','trazo',sign,'consentimiento',true));
-  contenido:=(select jsonb_object_agg(j::text,'10') from generate_series(1,6) j);
+  contenido:='{"1":"10","2":"Sí","3":"Sí","4":"Sí","5":"10","6":"Sí"}'::jsonb;
   PERFORM public.ce_expediente_digital('guardar',caso,jsonb_build_object('tipo','ercep2','contenido',contenido));
   pasos:=array_append(pasos,'ficha, diagnóstico, ERCEP1, plan y ERCEP2 con firmas');
   PERFORM set_config('request.jwt.claim.sub',e::text,true);PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',e,'role','authenticated')::text,true);
@@ -63,8 +66,10 @@ BEGIN
   PERFORM public.ce_expediente_digital('firmar',caso,jsonb_build_object('id',doc->>'id','trazo',sign,'consentimiento',true,'acuerdo','NO'));
   vals:=public.ce_expediente_digital('listar',caso,'{}');if not exists(select 1 from jsonb_array_elements(vals) d cross join lateral jsonb_array_elements(d->'firmas') f where d->>'tipo'='cedula' and f->>'rol'='candidato' and f->>'acuerdo'='NO') then raise exception 'Fallo registro de inconformidad'; end if;
   pasos:=array_append(pasos,'respuesta de conformidad requerida; NO aceptado y registrado');
-  contenido:=(select jsonb_object_agg(j::text,'10') from generate_series(1,8) j);
+  contenido:=(select jsonb_object_agg(j::text,case when j=8 then 'Sí' else '10' end) from generate_series(1,8) j);
   PERFORM public.ce_expediente_digital('guardar',caso,jsonb_build_object('tipo','ercep3','contenido',contenido));
+  bad:=false;BEGIN PERFORM public.ce_expediente_digital('guardar',caso,jsonb_build_object('tipo','satisfaccion','contenido',contenido));EXCEPTION WHEN raise_exception THEN bad:=true;END;IF NOT bad THEN RAISE EXCEPTION 'Satisfacción admite respuesta inválida';END IF;
+  contenido:=(select jsonb_object_agg(j::text,'Muy de acuerdo') from generate_series(1,8) j);
   PERFORM public.ce_expediente_digital('guardar',caso,jsonb_build_object('tipo','satisfaccion','contenido',contenido));
   bad:=false;BEGIN PERFORM public.ce_expediente_digital('guardar',caso,jsonb_build_object('tipo','ercep4','contenido',(select jsonb_object_agg(j::text,'10') from generate_series(1,7) j)));EXCEPTION WHEN raise_exception THEN bad:=true;END;IF NOT bad THEN RAISE EXCEPTION 'Fallo ERCEP4 prematuro';END IF;
   PERFORM set_config('request.jwt.claim.sub',k::text,true);PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',k,'role','authenticated')::text,true);
