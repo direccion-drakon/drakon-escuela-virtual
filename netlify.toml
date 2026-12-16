@@ -2,3 +2,14 @@
 [build]
   command = "python3 scripts/netlify-render.py"
   publish = "."
+
+# Portada: solo scripts propios. Los paneles conservan sus políticas y su funcionamiento.
+[[headers]]
+  for = "/"
+  [headers.values]
+    Content-Security-Policy = "script-src 'self'; object-src 'none'; base-uri 'self'"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Content-Security-Policy = "script-src 'self'; object-src 'none'; base-uri 'self'"
