@@ -1,0 +1,25 @@
+{
+  "hosting": {
+    "public": "firebase-portal-production",
+    "ignore": ["**/.*", "**/node_modules/**"],
+    "cleanUrls": false,
+    "headers": [
+      {"source": "**", "headers": [
+        {"key": "X-Content-Type-Options", "value": "nosniff"}
+      ]},
+      {"source": "**/*.html", "headers": [
+        {"key": "Cache-Control", "value": "no-cache"}
+      ]},
+      {"source": "/", "headers": [
+        {"key": "Cache-Control", "value": "no-cache"},
+        {"key": "Content-Security-Policy", "value": "script-src 'self'; object-src 'none'; base-uri 'self'"}
+      ]},
+      {"source": "/index.html", "headers": [
+        {"key": "Content-Security-Policy", "value": "script-src 'self'; object-src 'none'; base-uri 'self'"}
+      ]},
+      {"source": "**/*.@(js|mjs|json)", "headers": [
+        {"key": "Cache-Control", "value": "no-cache"}
+      ]}
+    ]
+  }
+}
