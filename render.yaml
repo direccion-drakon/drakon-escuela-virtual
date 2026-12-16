@@ -1,0 +1,15 @@
+services:
+  - type: web
+    runtime: static
+    name: drakon-prueba-movil
+    branch: pruebas-hospedaje-20261216
+    buildCommand: "true"
+    staticPublishPath: hosting-smoke
+    autoDeployTrigger: off
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: no-store
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
