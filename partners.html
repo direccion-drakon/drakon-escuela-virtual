@@ -64,6 +64,7 @@ th { color: #d4af37; }
 <main id="contenido"><p><a href="gestion.html#tarjetas">Mi credencial digital</a></p>
 
   <p id="estado" role="status">Verificando sesión...</p>
+  <section id="agendaDia" hidden aria-label="Clases programadas de hoy"></section>
 
   <div id="avisoDG" class="card" hidden>
     <h2>Cuenta de Dirección General</h2>
@@ -303,6 +304,7 @@ th { color: #d4af37; }
 <!-- OT-DT-PARTNERS-06 Frente A: la configuración de Supabase por entorno
      (config-entorno.js) se carga ANTES de supabase-js y fija los globales
      window.DRAKON_SUPABASE_URL / window.DRAKON_SUPABASE_ANON_KEY. -->
+<script src="agenda-diaria.js?v=20261216-1"></script>
 <script src="config-entorno.js?v={{ site.github.build_revision }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script>if(!window.supabase){document.write('<script src="supabase-js.min.js?v={{ site.github.build_revision }}"><\/script>');}</script>
@@ -332,6 +334,7 @@ th { color: #d4af37; }
 // "Verificando sesión...". Ahora, sin configuración válida, sin la librería
 // o con error del loader, se muestra un error visible y NO se conecta a nada.
 let cliente = null;
+let agenda = null;
 let esquemaPartners = null;
 
 function mostrarErrorFatal(mensaje) {
@@ -367,6 +370,7 @@ function iniciarPortal() {
     return false;
   }
   esquemaPartners = cliente.schema('partners');
+  agenda = window.DrakonAgenda?.mount(cliente, document.getElementById('agendaDia'));
   return true;
 }
 // Las RPC y las tablas viven en el esquema partners: el cliente de
@@ -539,6 +543,7 @@ async function cargarPanel() {
 // eso antes veía "No se pudo cargar tu portal". Ahora DG ve su aviso con
 // el enlace al panel administrativo y no se llaman las RPC de asociado.
 async function actualizarSesion() {
+  agenda?.clear();
   limpiarMensajes();
   $('avisoDG').hidden = true;
   $('avisoNoAsociado').hidden = true;
@@ -590,6 +595,7 @@ async function actualizarSesion() {
       $('acceso').hidden = true;
       $('avisoDG').hidden = false;
       estado.textContent = 'Sesión de Dirección General.';
+      agenda?.refresh();
       return;
     }
   } catch (err) {
@@ -601,6 +607,7 @@ async function actualizarSesion() {
   try {
     await cargarPanel();
     $('panel').hidden = false;
+    agenda?.refresh();
     // Si se llegó por un enlace de referencia (?ref=CODIGO), el canal es
     // "enlace" y se deja constancia visible en el formulario.
     try {
