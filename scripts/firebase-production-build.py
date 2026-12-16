@@ -1,0 +1,86 @@
+"""Build a functional DRAKON static release, not a diagnostic preview.
+Run from a clean checkout of the authorized release branch.
+No backend mutations; never publish the repository root.
+"""
+from pathlib import Path, PurePosixPath
+import os, re, json, shutil, subprocess, tempfile
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "firebase-portal-production"
+MARKER = ".drakon-production-generated"
+TOKEN = "DRAKON PORTAL PRODUCTION V1"
+WEB = {".html", ".js", ".mjs", ".css", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".woff", ".woff2", ".ico"}
+ROOT_HTML = {
+    "administracion.html", "aula.html", "certificacion.html", "constancia.html",
+    "constancias-batalla.html", "contenidos.html", "correo.html", "cuenta.html",
+    "expediente.html", "ficha-inscripcion.html", "gestion.html", "index.html",
+    "inscripcion-formal.html", "partners.html", "verificar-constancia.html",
+    "verificar-recibo.html",
+}
+ROOT_RUNTIME = {
+    "agenda-diaria.js", "config-entorno.js", "cuenta.css", "cuenta.js",
+    "estilos.css", "ficha-inscripcion.mjs", "ingreso-alumno.css", "ingreso-publico.mjs",
+    "logo-conocer.png", "logo-drakon.png", "logo-icsd.png", "menu-perfil.mjs",
+    "recibo-imprimible.js", "supabase-js.min.js", "version-drakon.json",
+}
+REQUIRED = ROOT_HTML | ROOT_RUNTIME | {"aula-real/config.mjs", "vendor/supabase-2.119.2.js", "src/partners/verificar-recibo.mjs"}
+
+def permitted(path):
+    p = PurePosixPath(path)
+    if not p.parts or p.is_absolute() or ".." in p.parts or any(x.startswith(".") for x in p.parts):
+        return False
+    if len(p.parts) == 1:
+        return path in ROOT_HTML or path in ROOT_RUNTIME or bool(re.fullmatch(r"cuenta-acceso-v\d+\.js", path))
+    return p.parts[0] in {"aula-real", "vendor", "src"} and (p.suffix.lower() in WEB or path == "vendor/ec1136-pdf/LICENSES.txt")
+
+def build():
+    if subprocess.run(["git", "diff", "--quiet", "HEAD", "--"], cwd=ROOT).returncode:
+        raise SystemExit("Usa un checkout limpio; hay cambios en archivos rastreados.")
+    paths = subprocess.check_output(["git","ls-files","-z"],cwd=ROOT).decode().split("\0")
+    selected = {p for p in paths if permitted(p)}
+    if REQUIRED - selected:
+        raise SystemExit("Faltan recursos: " + ", ".join(sorted(REQUIRED - selected)))
+    # New root pages/runtime must receive an explicit release review.
+    unknown = {p for p in paths if p and "/" not in p and PurePosixPath(p).suffix.lower() in WEB and p not in selected}
+    if unknown:
+        raise SystemExit("Revisar nuevos archivos web raíz: " + ", ".join(sorted(unknown)))
+    if OUT.exists() and (OUT.is_symlink() or not (OUT / MARKER).is_file() or (OUT / MARKER).read_text() != TOKEN):
+        raise SystemExit("Salida previa no reconocida: no se elimina.")
+    revision = subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
+    with tempfile.TemporaryDirectory(prefix=".firebase-production-",dir=ROOT) as tmp:
+        stage = Path(tmp) / "public"
+        stage.mkdir()
+        for rel in sorted(selected):
+            src = ROOT / rel
+            if src.is_symlink() or not src.is_file() or not src.resolve().is_relative_to(ROOT):
+                raise SystemExit("Recurso inválido: " + rel)
+            dst = stage / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src,dst)
+        (stage/"_includes").mkdir()
+        shutil.copyfile(ROOT/"_includes/modulos-drakon.html",stage/"_includes/modulos-drakon.html")
+        subprocess.run(["python3",str(ROOT/"scripts/netlify-render.py")],cwd=stage,env={**os.environ,"COMMIT_REF":revision},check=True)
+        shutil.rmtree(stage/"_includes")
+        for page in stage.glob("*.html"):
+            data=page.read_text(encoding="utf-8")
+            if "{% include" in data or "{{ site.github.build_revision }}" in data or data.startswith("---") or "VISTA DE PRUEBA DRAKON" in data:
+                raise SystemExit("Página no procesada o de prueba: "+page.name)
+        # Preserve production client configuration; public anonymous keys only.
+        for rel in ("aula-real/config.mjs","config-entorno.js"):
+            data=(stage/rel).read_text(encoding="utf-8")
+            if "https://dhfhkmkzceeclyfostde.supabase.co" not in data or "preview-no-backend" in data or "service_role" in data or "sb_secret_" in data:
+                raise SystemExit("Configuración de cliente inesperada: "+rel)
+        (stage/"version-drakon.json").write_text(json.dumps({"revision":revision,"hosting":"firebase"},ensure_ascii=False)+"\n",encoding="utf-8")
+        files=[p for p in stage.rglob("*") if p.is_file()]
+        if any(not permitted(p.relative_to(stage).as_posix()) for p in files):
+            raise SystemExit("Archivo de salida fuera de lista permitida.")
+        total=sum(p.stat().st_size for p in files)
+        if total > 25*1024*1024:
+            raise SystemExit("Salida superior a 25 MiB: revisar cuota y recursos.")
+        (stage/MARKER).write_text(TOKEN,encoding="utf-8")
+        if OUT.exists(): shutil.rmtree(OUT)
+        stage.rename(OUT)
+        print(f"Portal funcional: {len(files)} archivos / {total} bytes / revisión {revision}")
+        print("No contiene SQL, docs internos, funciones de servidor, .git ni archivos de configuración secretos.")
+
+if __name__ == "__main__":
+    build()
