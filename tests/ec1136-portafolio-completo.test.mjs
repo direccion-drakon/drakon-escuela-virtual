@@ -10,7 +10,7 @@ const doc=(tipo,contenido,resultado,firmas=[])=>({tipo,id:tipo+'-fixture',versio
 const firmado=[firm('candidato'),firm('evaluador')];
 const encuesta=n=>Object.fromEntries(Array.from({length:n},(_,i)=>[i+1,'Respuesta ficticia']));
 const docs=[
- doc('ficha',{nombre:caso.nombre,curp:'NO ES CURP REAL',renap:'No',derechos:'Sí'},null,[firm('candidato')]),
+ doc('ficha',{nombre:caso.nombre,curp:'NO ES CURP REAL',renap:'No',derechos:'Sí',acuse:'Sí'},null,[firm('candidato')]),
  doc('diagnostico',Object.fromEntries(DIAGNOSTICO.map((q,i)=>[i+1,q[1][0][0]])),{aciertos:10},firmado),
  doc('ercep1',encuesta(7)),
  doc('plan',{evaluador:caso.evaluador,fecha:'2026-12-15',sede:'SEDE FICTICIA',criterios:'98.76 puntos y un reactivo por criterio'},null,firmado),
@@ -25,6 +25,7 @@ const plantillas=Object.fromEntries(await Promise.all(['triptico_pdf','caratula2
 const anexos=[{id:'id',grupo:'identidad',tipo:'Identificación',ruta:'id.pdf',nota:'Identificación FICTICIA'},{id:'ev',grupo:'complementaria',tipo:'Evidencia',ruta:'ev.pdf',nota:'Evidencia FICTICIA'}];
 const descargar=async ruta=>new Blob([await make('ANEXO DE PRUEBA '+ruta)],{type:'application/pdf'});
 assert.deepEqual(faltantesPortafolio(docs,anexos),[]);
+const sinAcuse=docs.map(d=>d.tipo==='ficha'?{...d,contenido:{...d.contenido,acuse:'No'}}:d);assert(faltantesPortafolio(sinAcuse,anexos).some(s=>s.includes('Acuse')));await assert.rejects(()=>generarPortafolio({caso,docs:sinAcuse,anexos,plantillas,descargar,final:true}),/Acuse/);
 const sinRespuesta=docs.map(d=>d.tipo==='cedula'?{...d,firmas:firmado}:d);
 assert(faltantesPortafolio(sinRespuesta,anexos).some(s=>s.includes('conformidad')));
 await assert.rejects(()=>generarPortafolio({caso,docs:sinRespuesta,anexos,plantillas,descargar,final:true}),/conformidad/);

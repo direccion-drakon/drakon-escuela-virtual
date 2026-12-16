@@ -18,3 +18,11 @@ Pruebas reproducibles: `node tests/ec1136-digital.test.mjs`, `node tests/ec1136-
 - El servidor comprueba los valores enumerados de ERCEP 1–4, satisfacción, RENAP y decisiones del plan; no basta una cadena no vacía. La prueba transaccional utiliza respuestas válidas y verifica rechazos explícitos.
 - Cada rol autorizado puede consultar y retirar exclusivamente sus propias cargas sin registro en el expediente; las políticas de Storage conservan la condición de propietario y no permiten borrar evidencia vinculada. La interfaz Portafolio ofrece esta revisión y mantiene el identificador de carga para los reintentos sin cambios.
 - Prueba transaccional revertida y tres pruebas Node aprobadas; no se contrataron servicios. La prueba de carga binaria y registro final en producción debe emplear exclusivamente archivos ficticios y retirarlos después.
+
+### Plantilla y acuse de recepción
+
+Se retiró la anotación manuscrita preexistente de la plantilla de derechos y obligaciones, conservando la información institucional. El PDF limpio se instaló **privadamente** en `ficha_priv.ce_digital_clave` con SHA-256 `57a00cc8cb6f8e114f29d7d0ebfee1193faed24dacf19a38a21a25520b1c1dc4`. No debe cargarse material de expedientes previos como plantilla general. Referencia oficial: Manual de Dictaminación de Procesos de Evaluación de CONOCER, apartado 05 (tríptico y acuse firmado).
+
+La ficha exige declaración específica de recepción; el diagnóstico y cierre no admiten ausencia de acuse. El PDF incorpora una hoja de acuse con nombre, fecha, firma de la versión de ficha y huella. La aceptación de firma manuscrita electrónica corresponde al organismo.
+
+Prueba en producción: Dirección cargó dos archivos PDF ficticios (1,638 y 1,655 bytes) en el bucket privado y generó/registró un portafolio de 37 páginas (932,298 bytes); la huella del archivo descargado coincidió con la del registro. Se verificó visualmente el tríptico, se detectó la anotación de un expediente anterior y se sustituyó la plantilla. Las tres pruebas Node y prueba SQL revertida se repitieron con acuse obligatorio. No se emitió certificado real ni se enviaron avisos.

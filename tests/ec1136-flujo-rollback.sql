@@ -22,8 +22,11 @@ BEGIN
   bad:=false; BEGIN PERFORM public.ce_expediente_digital('guardar',caso,'{"tipo":"diagnostico","contenido":{}}'); EXCEPTION WHEN raise_exception THEN bad:=true;END;IF NOT bad THEN RAISE EXCEPTION 'Fallo: omisión ficha';END IF;
   IF NOT ficha_priv.ce_archivo_huerfano(caso::text||'/'||gen_random_uuid()::text) OR ficha_priv.ce_archivo_huerfano(otro::text||'/'||gen_random_uuid()::text) THEN RAISE EXCEPTION 'Falló control de cargas temporales';END IF;
   pasos:=array_append(pasos,'acceso ajeno, catálogo y salto de etapa bloqueados; limpieza de carga propia autorizada');
-  contenido:=jsonb_build_object('nombre','CANDIDATO FICTICIO','curp','PRUEBA SIN CURP REAL','nacimiento','2000-01-01','nacionalidad','Prueba','domicilio','Prueba','telefono','0000000000','correo','prueba@example.invalid','escolaridad','Prueba','renap','No','derechos','Sí');
-  doc:=public.ce_expediente_digital('guardar',caso,jsonb_build_object('tipo','ficha','contenido',contenido));
+  contenido:=jsonb_build_object('nombre','CANDIDATO FICTICIO','curp','PRUEBA SIN CURP REAL','nacimiento','2000-01-01','nacionalidad','Prueba','domicilio','Prueba','telefono','0000000000','correo','prueba@example.invalid','escolaridad','Prueba','renap','No','derechos','Sí','acuse','Sí');
+  doc:=public.ce_expediente_digital('guardar',caso,jsonb_build_object('tipo','ficha','contenido',jsonb_set(contenido,'{acuse}','"No"')));
+  PERFORM public.ce_expediente_digital('firmar',caso,jsonb_build_object('id',doc->>'id','trazo',sign,'consentimiento',true));
+  bad:=false;BEGIN PERFORM public.ce_expediente_digital('guardar',caso,jsonb_build_object('tipo','diagnostico','contenido',(select jsonb_object_agg(j::text,case when j<=15 then 'A' when j<=25 then 'V' else 'SI' end) from generate_series(1,30) j)));EXCEPTION WHEN raise_exception THEN bad:=true;END;IF NOT bad THEN RAISE EXCEPTION 'Diagnóstico sin acuse';END IF;
+  doc:=public.ce_expediente_digital('guardar',caso,jsonb_build_object('tipo','ficha','contenido',contenido,'anterior',doc->>'id'));
   PERFORM public.ce_expediente_digital('firmar',caso,jsonb_build_object('id',doc->>'id','trazo',sign,'consentimiento',true));
   contenido:=(select jsonb_object_agg(j::text,case when j<=15 then 'A' when j<=25 then 'V' else 'SI' end) from generate_series(1,30) j);
   doc:=public.ce_expediente_digital('guardar',caso,jsonb_build_object('tipo','diagnostico','contenido',contenido)); IF doc->'resultado'->>'aciertos' is null THEN RAISE EXCEPTION 'Falta diagnóstico';END IF;
