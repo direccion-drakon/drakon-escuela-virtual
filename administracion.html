@@ -194,6 +194,7 @@ footer {
   </button>
 
   <div id="panel" hidden>
+<section id="agendaDia" hidden aria-label="Clases programadas de hoy"></section>
 <section id="dgVista" hidden aria-label="Tablero de Dirección General"></section>
 <script>
 const tableroDireccion=(()=>{
@@ -816,6 +817,7 @@ const tableroDireccion=(()=>{
      (config-entorno.js) se carga ANTES de supabase-js y fija los globales
      window.DRAKON_SUPABASE_URL / window.DRAKON_SUPABASE_ANON_KEY. Antes, la
      URL y la clave publicable estaban escritas en este archivo. -->
+<script src="agenda-diaria.js?v=20261216-1"></script>
 <script src="config-entorno.js?v={{ site.github.build_revision }}"></script>
 <script src="vendor/qrcode-generator-1.4.4.js?v={{ site.github.build_revision }}"></script>
 <script src="recibo-imprimible.js?v={{ site.github.build_revision }}"></script>
@@ -843,6 +845,7 @@ if (!window.supabase) {
 // sin la librería o con error, se muestra el error visible y NO se conecta
 // a nada (mismo patrón guardado que partners.html).
 let cliente = null;
+let agenda = null;
 let esquemaPartners = null;
 
 // TAREA 01.8, punto 3: descarga privada por Edge Function. La URL se
@@ -872,6 +875,7 @@ function iniciarAdmin() {
     return false;
   }
   esquemaPartners = cliente.schema('partners');
+  agenda = window.DrakonAgenda?.mount(cliente, document.getElementById('agendaDia'));
   URL_DESCARGAR_TRABAJO = cliente.supabaseUrl + '/functions/v1/descargar-trabajo';
   return true;
 }
@@ -894,6 +898,7 @@ let revision = 0;
 let columnasNuevas = false;
 
 function limpiarPanel() {
+  agenda?.clear();
   panel.hidden = true;
   tableroDireccion.clear();
   alumnos = [];
@@ -1006,6 +1011,7 @@ async function cargarAlumnos() {
     mostrarAlumnos();
 
     panel.hidden = false;
+    agenda?.refresh();
     tableroDireccion.load(cliente,true);
 
     estado.textContent =
