@@ -1,25 +1,275 @@
 {
   "hosting": {
     "public": "firebase-portal-production",
-    "ignore": ["**/.*", "**/node_modules/**"],
+    "ignore": [
+      "**/.*",
+      "**/node_modules/**"
+    ],
     "cleanUrls": false,
     "headers": [
-      {"source": "**", "headers": [
-        {"key": "X-Content-Type-Options", "value": "nosniff"}
-      ]},
-      {"source": "**/*.html", "headers": [
-        {"key": "Cache-Control", "value": "no-cache"}
-      ]},
-      {"source": "/", "headers": [
-        {"key": "Cache-Control", "value": "no-cache"},
-        {"key": "Content-Security-Policy", "value": "script-src 'self'; object-src 'none'; base-uri 'self'"}
-      ]},
-      {"source": "/index.html", "headers": [
-        {"key": "Content-Security-Policy", "value": "script-src 'self'; object-src 'none'; base-uri 'self'"}
-      ]},
-      {"source": "**/*.@(js|mjs|json)", "headers": [
-        {"key": "Cache-Control", "value": "no-cache"}
-      ]}
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          }
+        ]
+      },
+      {
+        "source": "**/*.html",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "Content-Security-Policy",
+            "value": "script-src 'self'; object-src 'none'; base-uri 'self'"
+          }
+        ]
+      },
+      {
+        "source": "/index.html",
+        "headers": [
+          {
+            "key": "Content-Security-Policy",
+            "value": "script-src 'self'; object-src 'none'; base-uri 'self'"
+          }
+        ]
+      },
+      {
+        "source": "**/*.@(js|mjs|json)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/administracion",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/aula",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/certificacion",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/constancia",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/constancias-batalla",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/contenidos",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/correo",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/cuenta",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/expediente",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/ficha-inscripcion",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/gestion",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/index",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          },
+          {
+            "key": "Content-Security-Policy",
+            "value": "script-src 'self'; object-src 'none'; base-uri 'self'"
+          }
+        ]
+      },
+      {
+        "source": "/inscripcion-formal",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/partners",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/verificar-constancia",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/verificar-recibo",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "/administracion",
+        "destination": "/administracion.html"
+      },
+      {
+        "source": "/aula",
+        "destination": "/aula.html"
+      },
+      {
+        "source": "/certificacion",
+        "destination": "/certificacion.html"
+      },
+      {
+        "source": "/constancia",
+        "destination": "/constancia.html"
+      },
+      {
+        "source": "/constancias-batalla",
+        "destination": "/constancias-batalla.html"
+      },
+      {
+        "source": "/contenidos",
+        "destination": "/contenidos.html"
+      },
+      {
+        "source": "/correo",
+        "destination": "/correo.html"
+      },
+      {
+        "source": "/cuenta",
+        "destination": "/cuenta.html"
+      },
+      {
+        "source": "/expediente",
+        "destination": "/expediente.html"
+      },
+      {
+        "source": "/ficha-inscripcion",
+        "destination": "/ficha-inscripcion.html"
+      },
+      {
+        "source": "/gestion",
+        "destination": "/gestion.html"
+      },
+      {
+        "source": "/index",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/inscripcion-formal",
+        "destination": "/inscripcion-formal.html"
+      },
+      {
+        "source": "/partners",
+        "destination": "/partners.html"
+      },
+      {
+        "source": "/verificar-constancia",
+        "destination": "/verificar-constancia.html"
+      },
+      {
+        "source": "/verificar-recibo",
+        "destination": "/verificar-recibo.html"
+      }
     ]
   }
 }
