@@ -481,8 +481,8 @@ const tableroDireccion=(()=>{
 
     <div id="lista" class="tabla-scroll"></div>
 
-    <h2 id="dgInscripciones">Inscripciones (pre-registro e inscripción formal)</h2>
-    <p>La inscripción formal se recibe con la CURP y el correo verificado. Para referidos, acepta primero la preinscripción en el panel de asociados.</p><p><a href="certificacion.html">Gestionar accesos de Certificación</a></p>
+    <h2 id="dgInscripciones">Inscripciones</h2><section id="ingresoAlumno" hidden><h3>Prerregistros e invitaciones</h3><p>Autoriza o rechaza cada solicitud. El aula se habilita al completar la ficha; si el alumno es menor, verifica la autorización de su tutor.</p><button type="button" id="actualizarIngresoAlumno">Actualizar prerregistros</button><p id="ingresoMensaje" role="status"></p><div id="ingresoLista"></div><div id="ingresoDetalle"></div></section><h3>Inscripciones formales anteriores y confirmadas</h3>
+    <p>Consulta las inscripciones formales existentes. El nuevo flujo comienza en Prerregistros e invitaciones.</p><p><a href="certificacion.html">Gestionar accesos de Certificación</a></p>
     <select class="filtro" id="filtroInscripcion">
       <option value="">Todas</option>
       <option value="pre-registro">Pre-registro</option>
@@ -591,7 +591,7 @@ const tableroDireccion=(()=>{
 <h4>Captación directa de Dirección General</h4>
 <label>Nombre <input name="nombre" maxlength="120" minlength="3" required></label>
 <label>Correo <input name="correo" type="email" maxlength="254" required></label>
-<label>Teléfono <input name="telefono" type="tel" maxlength="30"></label>
+
 <button type="submit">Registrar aspirante directo</button>
 <p id="ptCaptacionEstado" role="status"></p>
 </form>
@@ -1743,10 +1743,26 @@ async function cargarDetalleProgreso(alumnoId) {
   detalle.innerHTML = html;
 }
 
+
+async function cargarIngresoAlumno(){
+ const sec=document.getElementById('ingresoAlumno'),msg=document.getElementById('ingresoMensaje'),list=document.getElementById('ingresoLista');
+ const {data,error}=await cliente.rpc('drakon_ingreso_listar');if(error){sec.hidden=true;return}sec.hidden=false;list.replaceChildren();
+ const labels={pendiente:'Pendiente de autorización',invitando:'Enviando invitación',invitada:'Invitación enviada · ficha pendiente',error_invitacion:'Revisar envío de invitación',rechazada:'Rechazada',revision_tutor:'Revisar autorización del tutor',completa:'Ficha completa'};
+ const makeButton=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=fn;return b};
+ for(const i of data||[]){const row=document.createElement('div');row.style.cssText='border:1px solid #8b7541;border-radius:8px;padding:12px;margin:8px 0';const t=document.createElement('strong');t.textContent=i.nombre+(i.prueba?' (PRUEBA)':'');const d=document.createElement('p');d.textContent=i.correo+' · '+(i.asociado?'Asociado: '+i.asociado:'Captación directa')+' · '+(labels[i.estado]||i.estado);row.append(t,d);
+ const action=(acc)=>async ev=>{if(!confirm(acc==='autorizar'?'¿Autorizar y enviar la invitación a '+i.correo+'?':'¿Rechazar la solicitud?'))return;ev.currentTarget.disabled=true;try{const {data,error}=await cliente.functions.invoke('ingreso-alumno',{body:{action:acc,id:i.id}});if(error||!data?.ok){let m='No se pudo confirmar la operación.';try{m=(await error.context.json()).error||m}catch{}throw Error(m)}msg.textContent=acc==='autorizar'?'Invitación aceptada por el servicio de correo.':'Solicitud rechazada.';}catch(e){msg.textContent=e.message}finally{await cargarIngresoAlumno()}};
+ if(i.estado==='pendiente')row.append(makeButton('Autorizar y enviar invitación',action('autorizar')),makeButton('Rechazar',action('rechazar')));
+ if(i.estado==='revision_tutor'||i.estado==='completa')row.append(makeButton('Consultar ficha y documentos',async()=>{const holder=document.getElementById('ingresoDetalle');holder.replaceChildren();const {data,error}=await cliente.rpc('drakon_ingreso_ficha_dg',{p_id:i.id});if(error){msg.textContent=error.message;return}const head=document.createElement('h3');head.textContent='Ficha · '+i.nombre;holder.append(head);if(data?.matricula){const m=document.createElement('p');m.textContent='Matrícula: '+data.matricula;holder.append(m)}for(const [k,v] of Object.entries(data?.ficha||{})){const p=document.createElement('p');p.textContent=k.replaceAll('_',' ')+': '+v;holder.append(p)}for(const doc of data?.documentos||[]){holder.append(makeButton('Ver '+doc.tipo,async()=>{const {data,error}=await cliente.storage.from('expedientes-dg').createSignedUrl(doc.ruta,60);if(error){msg.textContent=error.message;return}window.open(data.signedUrl,'_blank','noopener,noreferrer')}))}
+ if(i.estado==='revision_tutor')holder.append(makeButton('Confirmar tutor y habilitar aula',async()=>{if(!confirm('¿Verificaste identidad y autorización firmada del tutor?'))return;const {error}=await cliente.rpc('drakon_ingreso_validar_tutor',{p_id:i.id});msg.textContent=error?error.message:'Tutor validado y aula habilitada.';holder.replaceChildren();await cargarIngresoAlumno()}));holder.scrollIntoView({block:'start'});}));
+ list.append(row)}if(!data?.length)list.textContent='No hay prerregistros pendientes.';
+}
+document.getElementById('actualizarIngresoAlumno').addEventListener('click',cargarIngresoAlumno);
+
 async function cargarInscripciones() {
   const contenedor = document.getElementById('listaInscripciones');
   const mensaje = document.getElementById('mensajeInscripciones');
   if (!(await verificarAdministrador())) return;
+  cargarIngresoAlumno();
   const filtro = document.getElementById('filtroInscripcion').value;
   let consulta = cliente.from('inscripciones')
     .select('id, nombre_completo, correo, telefono, constancia_ruta, estado, creado_en, preinscripcion_partners_id, personas(curp, nombre_completo)')
@@ -3521,11 +3537,11 @@ document.getElementById('ptCaptacionDirecta').addEventListener('submit',async ev
   const mensaje=document.getElementById('ptCaptacionEstado');
   const liberar=ptBotonOcupado(event.submitter,'Registrando...');
   try {
-    const {nombre,correo,telefono}=form.elements;
-    const {error}=await cliente.rpc('dg_prerregistrar_aspirante',{p_nombre:nombre.value,p_correo:correo.value,p_telefono:telefono.value});
-    if(error) throw error;
+    const {nombre,correo}=form.elements;
+    const {data,error}=await cliente.functions.invoke('ingreso-alumno',{body:{action:'prerregistrar',canal:'web',nombre:nombre.value,correo:correo.value}});
+    if(error||!data?.ok){let msg='No fue posible registrar.';try{msg=(await error.context.json()).error||msg}catch{}throw Error(msg);}
     form.reset();
-    mensaje.textContent='Aspirante registrado como captación directa, sin comisión. Puede completar la inscripción formal con el mismo correo.';
+    mensaje.textContent='Solicitud recibida. Autoriza la invitación en Prerregistros e invitaciones.';
     await cargarInscripciones();
   } catch(error){mensaje.textContent=ptMensajeErrorServidor(error);}
   finally {liberar();}

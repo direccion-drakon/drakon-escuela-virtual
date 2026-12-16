@@ -206,37 +206,13 @@ th { color: #d4af37; }
     <div class="card">
       <h2>Registrar un referido (preinscripción)</h2>
       <p id="notaRef" hidden></p>
-      <form id="formPreinscripcion">
-        <label for="nombre">Nombre completo</label>
-        <input id="nombre" required>
-        <label for="telefono">Teléfono (10 dígitos)</label>
-        <input id="telefono" required pattern="[0-9]{10}" inputmode="numeric">
-        <label for="correoRef">Correo</label>
-        <input id="correoRef" type="email" required>
-        <label for="sede">Sede de interés</label>
-        <select id="sede" required>
-          <option value="Apatzingan">Apatzingán</option>
-          <option value="Buenavista">Buenavista</option>
-          <option value="Tepalcatepec">Tepalcatepec</option>
-        </select>
-        <label for="canal">Canal</label>
-        <select id="canal" required>
-          <option value="manual">Manual</option>
-          <option value="enlace">Enlace personalizado</option>
-          <option value="qr">QR</option>
-          <option value="referido">Referido</option>
-          <option value="otro">Otro</option>
-        </select>
-        <label for="municipio">Municipio</label>
-        <input id="municipio">
-        <button type="submit">Registrar referido</button>
-      </form>
+      <form id="formPreinscripcion"><label for="nombre">Nombre completo</label><input id="nombre" required minlength="3" maxlength="120"><label for="correoRef">Correo electrónico</label><input id="correoRef" type="email" maxlength="254" required><button type="submit">Registrar referido</button></form><p>El alumno quedará vinculado a tu cuenta desde el primer registro. Dirección General deberá autorizar su invitación.</p>
       <p class="mensaje ok" id="okPreinscripcion" hidden></p>
       <p class="mensaje error" id="errorPreinscripcion" hidden></p>
     </div>
 
     <div class="card">
-      <h2>Mis referidos</h2>
+      <h2>Mis referidos</h2><h3>Prerregistros en trámite</h3><div id="prerReferidos"></div>
       <div class="tabla-scroll"><table><thead><tr><th>Folio</th><th>Nombre</th><th>Sede</th><th>Estado</th><th>Vence</th></tr></thead>
       <tbody id="tablaReferidos"></tbody></table></div>
     </div>
@@ -491,6 +467,7 @@ async function cargarPanel() {
   $('indComisiones').textContent = formatearPesos(indicadores.comisiones_generadas);
   $('indLiquidado').textContent = formatearPesos(indicadores.liquidado);
 
+  const {data:ingresos,error:ingresoError}=await cliente.rpc('drakon_ingreso_listar');const nuevo=$('prerReferidos');nuevo.replaceChildren();if(ingresoError){nuevo.textContent='No se pudo consultar los prerregistros.';}else{const estados={pendiente:'Pendiente de autorización',invitando:'Invitando',invitada:'Invitación enviada',error_invitacion:'Revisión de envío',rechazada:'Rechazado',revision_tutor:'Revisión de tutor',completa:'Ficha completa'};for(const i of ingresos||[]){const el=document.createElement('p');el.textContent=i.nombre+' · '+i.correo+' · '+(estados[i.estado]||i.estado);nuevo.append(el)}if(!ingresos?.length)nuevo.textContent='Aún no hay prerregistros.';}
   const referidos = await rpc('mis_referidos', { p_limite: 50, p_desplazamiento: 0 });
   const cuerpoRef = $('tablaReferidos');
   cuerpoRef.textContent = '';
@@ -760,24 +737,15 @@ $('formPreinscripcion').addEventListener('submit', async (evento) => {
   evento.preventDefault();
   limpiarMensajes();
   try {
-    const folio = await rpc('preinscribir', {
-      p_curp: null,
-      p_nombre: $('nombre').value,
-      p_telefono: $('telefono').value,
-      p_correo: $('correoRef').value,
-      p_sede: $('sede').value,
-      p_curso: 'barberia',
-      p_horario: null,
-      p_canal: $('canal').value,
-      p_municipio: $('municipio').value || null
-    });
-    $('okPreinscripcion').textContent = 'Referido registrado con folio ' + folio + '. Vigencia: 90 días.';
+    const {data,error}=await cliente.functions.invoke('ingreso-alumno',{body:{action:'prerregistrar',canal:'asociado',nombre:$('nombre').value,correo:$('correoRef').value}});
+    if(error||!data?.ok){let msg='No se pudo registrar. El nuevo sistema puede estar en verificación.';try{msg=(await error.context.json()).error||msg}catch{}throw new Error(msg);}
+    $('okPreinscripcion').textContent = 'Solicitud recibida. Dirección General revisará la autorización.';
     $('okPreinscripcion').hidden = false;
     $('formPreinscripcion').reset();
     await cargarPanel();
   } catch (err) {
     console.error(err);
-    mostrarError($('errorPreinscripcion'), 'No se pudo registrar el referido. Inténtalo de nuevo.');
+    mostrarError($('errorPreinscripcion'), err.message||'No se pudo registrar el referido.');
   }
 });
 
