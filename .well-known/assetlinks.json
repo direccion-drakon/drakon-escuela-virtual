@@ -7,7 +7,8 @@
       "namespace": "android_app",
       "package_name": "mx.com.drakon.escuela",
       "sha256_cert_fingerprints": [
-        "B6:60:09:53:A9:33:51:21:2B:C6:A9:6C:37:51:AA:16:FC:DC:39:7D:FF:75:BE:59:1C:59:AA:B3:09:2C:19:80"
+        "B6:60:09:53:A9:33:51:21:2B:C6:A9:6C:37:51:AA:16:FC:DC:39:7D:FF:75:BE:59:1C:59:AA:B3:09:2C:19:80",
+        "AC:FA:46:CD:FD:4F:CA:F0:FA:58:9B:04:AF:21:BC:99:3D:2B:E6:09:A9:B6:E1:7F:90:B9:E5:A7:00:34:B5:44"
       ]
     }
   }
