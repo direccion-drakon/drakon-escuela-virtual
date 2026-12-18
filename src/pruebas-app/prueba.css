@@ -23,3 +23,20 @@ fieldset{border:0;padding:0;margin:14px 0 0;min-width:0}legend{font-weight:700;c
 details{background:#121212;border:1px solid var(--line);padding:12px;border-radius:8px}summary{cursor:pointer;min-height:44px;display:list-item;font-weight:700;color:var(--gold);padding-top:8px}.file-label{margin-top:15px}.file-label input{font-size:14px}
 .report label{margin:12px 0}.textbutton{color:var(--gold);background:transparent;border:0;padding:10px 0;cursor:pointer;text-decoration:underline;min-height:44px}footer{border-top:1px solid var(--line);color:var(--muted);padding:22px 16px;text-align:center;font-size:13px}
 [hidden]{display:none!important}@media(max-width:420px){.shell{padding:20px 12px 32px}.task,.report{padding:16px}.actions>*{flex:1 1 100%}.brand img{width:42px;height:42px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+
+/* Isolated reviewer workspace controls. */
+.review-demo h3{color:var(--gold);margin:0 0 8px;font-size:18px}
+.review-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0}
+.review-nav button{background:#141414;color:var(--text);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:9px 5px;overflow-wrap:anywhere;cursor:pointer}
+.review-nav button[aria-pressed=true]{background:var(--gold);color:#18130a;border-color:var(--gold);font-weight:700}
+.review-card{background:#121212;border:1px solid var(--line);border-radius:9px;margin:10px 0;padding:14px;overflow-wrap:anywhere}
+.review-card p{margin:6px 0 12px}.review-card ul{margin:5px 0;padding-left:20px}.review-card .primary,.review-card .secondary{margin:5px 5px 5px 0}
+.review-card button:disabled{cursor:not-allowed;opacity:.52}
+.review-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:8px;margin:12px 0}
+.review-stat{padding:10px;background:#201d15;border-radius:7px;border:1px solid var(--line);min-width:0;font-size:13px;color:var(--muted)}
+.review-stat strong{display:block;font-size:19px;color:var(--text);margin-top:4px}
+.review-card input[type=checkbox]{width:20px;height:20px;display:inline-block;margin:6px;accent-color:var(--gold)}
+.review-card .review-check{display:flex;align-items:center;gap:6px;min-height:38px;font-size:15px}
+.review-card a{overflow-wrap:anywhere}.review-label{font-size:12px;color:var(--muted)}
+@media(max-width:520px){.review-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.review-card .actions>*{flex:1 1 100%}}

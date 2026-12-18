@@ -9,6 +9,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/src/pruebas-app/prueba.css">
 <script src="/src/pruebas-app/prueba.js" defer></script>
+<script src="/src/pruebas-app/revisor.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -25,6 +26,20 @@
     <div class="progress-head"><span>Actividades revisadas</span><strong id="progress-text">0 de 4</strong></div>
     <progress id="progress" value="0" max="4" aria-label="Actividades revisadas"></progress>
     <p id="save-status" class="fine">El avance queda en este dispositivo, no en los sistemas de la escuela.</p>
+  </section>
+  <section class="task review-demo" id="revisor" aria-labelledby="revisor-title">
+    <h2 id="revisor-title">Explorar los cuatro perfiles</h2>
+    <p>Recorre las operaciones escolares con un expediente ficticio compartido entre los perfiles. No son cuentas reales ni hay acceso al sistema escolar. Cada actividad se ejecuta localmente.</p>
+    <nav class="review-nav" aria-label="Perfil de demostración">
+      <button type="button" data-review-role="alumno" aria-pressed="true">Alumno</button>
+      <button type="button" data-review-role="instructor" aria-pressed="false">Instructor</button>
+      <button type="button" data-review-role="direccion" aria-pressed="false">Administración</button>
+      <button type="button" data-review-role="asociado" aria-pressed="false">Asociado</button>
+    </nav>
+    <div id="review-panel" aria-label="Operaciones del perfil seleccionado"></div>
+    <p id="review-status" class="result" aria-live="polite" hidden></p>
+    <p class="fine" id="review-storage">Los cambios de este recorrido se conservan solamente en este dispositivo.</p>
+    <button type="button" id="review-reset" class="textbutton">Restablecer expediente de demostración</button>
   </section>
   <section class="task" id="agenda" aria-labelledby="agenda-title">
     <div class="task-heading"><h2 id="agenda-title">Consultar el horario</h2><span id="badge-agenda" class="state">Por revisar</span></div>
@@ -97,3 +112,4 @@
 <footer>Grupo DRAKON SHOP BARBER S.A.S. · <a href="/aviso-privacidad.html">Aviso de privacidad</a></footer>
 </body>
 </html>
+
