@@ -12,7 +12,7 @@
     "Navaja, afeitado y barba", "Cortes actuales, texturizado y estilo",
     "Práctica integradora, cliente y emprendimiento + EC1136"
   ];
-  const seed = () => ({role:"alumno", sede:SEDES[0], turno:TURNOS[0], referred:false, approved:false,
+  const seed = () => ({role:"alumno",paused:false,otherGroup:false,bankB:false, sede:SEDES[0], turno:TURNOS[0], referred:false, approved:false,
     enrolled:false, theory:false, evidence:false, attendance:false, practical:false,
     paid:false, paymentReported:false, settled:false, preregRejected:false,
     module:1, contentAdded:false, sampleDoc:false, noteRead:false, version:2});
@@ -84,7 +84,15 @@
     panel.append(statGroup([["Prerregistro",state.preregRejected?"Rechazado":state.approved?"Aprobado":state.referred?"Pendiente":"Sin iniciar"],
     ["Inscripción",state.enrolled?"Completa":"Pendiente"],["Módulo habilitado",state.module],["Pago simulado",state.paid?"Confirmado":state.paymentReported?"Por revisar":"Pendiente"]]));
   }
+  function record(){
+    card("Expediente · DEMO-001",state.sede+" · "+state.turno,[statGroup([
+      ["Inscripción",state.enrolled?"Completa":"Pendiente"],["Asistencia",state.attendance?"Presente":"Pendiente"],
+      ["Teoría",state.theory?"Aprobada":"Pendiente"],["Práctica M1",state.practical?"Aprobada":"Pendiente"],
+      ["Avance",state.practical?"1 de 8 módulos":"0 de 8 módulos"]])]);
+  }
   function student(){
+    if(state.paused){card("Acceso suspendido","Reactiva DEMO-001 en Administración.");return;}
+    record();
     card("Mi cuenta · alumno ficticio","ALUMNO DEMO-001 · sin correo, CURP, teléfono ni identidad real. Perfil exclusivamente local.");
     card("Ficha de inscripción de ejemplo",!state.approved?"Inicia como Asociado y envía un prerregistro; después cambia a Administración y apruébalo.":"Prerregistro autorizado. Selecciona sede y turno; el sistema guarda una ficha ficticia.",
       [options("review-student-site","Sede",SEDES,state.sede,v=>{if(SEDES.includes(v)){state.sede=v;save();}},state.enrolled),
@@ -111,6 +119,12 @@
     card("Expediente y documentos","El PDF de muestra no contiene datos personales ni tiene validez oficial.",[documentLink()]);
   }
   function instructor(){
+    const selected=state.otherGroup?TURNOS.find(t=>t!==state.turno):state.turno;
+    card("Grupos",state.sede,[options("review-group","Grupo",TURNOS,selected,v=>{
+      if(TURNOS.includes(v)){state.otherGroup=v!==state.turno;save();render();}
+    })]);
+    if(state.otherGroup){card("Grupo "+selected,"Sin alumnos de ejemplo en este turno.");return;}
+    record();
     card("Instructor de demostración","Sede: "+state.sede+" · Grupo "+state.turno+". Solo se presenta el expediente ficticio ALUMNO DEMO-001.");
     card("Contenido y asistencia","Consulta la planeación de ejemplo: teoría en casa, preparación del área, práctica con supervisión y evaluación del módulo.",
       [documentLink(),action("review-attendance",state.attendance?"Asistencia registrada":"Registrar asistencia de ejemplo",()=>state.enrolled&&!state.attendance,()=>state.attendance=true,"Asistencia local registrada.")]);
@@ -126,6 +140,9 @@
     card("Recursos del curso","Consulta una muestra de material, instrucciones del instructor y el estado de la evaluación automática.",[documentLink()]);
   }
   function admin(){
+    record();
+    card("Gestión de usuarios","ALUMNO DEMO-001 · "+(state.paused?"Suspendido":"Activo"),[
+      action("review-toggle",state.paused?"Reactivar alumno":"Suspender alumno",()=>true,()=>state.paused=!state.paused,"Acceso de ejemplo actualizado.")]);
     card("Panel de Dirección General","Modo de demostración. Sin vínculos con alumnos reales, sistemas de pago o cuentas administrativas.",[statGroup([["Prerregistros",state.referred&&!state.approved&&!state.preregRejected?1:0],["Alumnos de ejemplo",state.enrolled?1:0],["Módulos aprobados",state.practical?1:0]])]);
     card("Inscripciones y autorizaciones",state.referred?"Referencia: DEMO-001 · "+state.sede+" · "+state.turno+".":"Todavía no hay prerregistros. Registra uno desde Asociado.",
       [action("review-approve",state.approved?"Prerregistro autorizado":"Autorizar prerregistro",()=>state.referred&&!state.approved&&!state.preregRejected,()=>state.approved=true,"Prerregistro ficticio autorizado. Cambia a Alumno para guardar la ficha."),
@@ -141,7 +158,12 @@
       action("review-settle",state.settled?"Liquidación registrada":"Registrar liquidación ficticia",()=>state.paid&&!state.settled,()=>state.settled=true,"Liquidación de ejemplo registrada sin pago real.")]);
   }
   function partner(){
-    card("Mi ficha de asociado de demostración","ASOCIADO DEMO-001 · "+state.sede+". Sin datos bancarios, personales o credenciales.",
+    const banks=["Banco DEMO A · CLABE ficticia A","Banco DEMO B · CLABE ficticia B"];
+    card("Cuenta de liquidación","Titular ASOCIADO DEMO-001. Selecciona una cuenta simulada.",[
+      options("review-bank","Cuenta ficticia",banks,banks[Number(state.bankB)],v=>{
+        if(banks.includes(v)){state.bankB=v===banks[1];save();render();message("Cuenta de ejemplo actualizada.");}
+      })]);
+    card("Mi ficha de asociado de demostración","ASOCIADO DEMO-001 · "+state.sede+". Sin datos bancarios reales ni credenciales.",
       [options("review-partner-site","Sede de referencia",SEDES,state.sede,v=>{if(SEDES.includes(v)&&!state.referred){state.sede=v;save();}},state.referred)]);
     card("Registrar referido",state.referred?"Referido ficticio DEMO-001 registrado. Consulta su avance en el resumen.":"Se registrará un referido sintético, sin nombre, teléfono o correo de una persona.",
       [action("review-refer",state.referred?"Referido registrado":"Crear prerregistro ficticio",()=>!state.referred,()=>state.referred=true,"Prerregistro de ejemplo creado. Cambia a Administración para autorizarlo.")]);
