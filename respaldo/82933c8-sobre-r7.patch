@@ -1,0 +1,194 @@
+diff --git a/src/pruebas-app/academico.js b/src/pruebas-app/academico.js
+index 19f85a3..2de3b2a 100644
+--- a/src/pruebas-app/academico.js
++++ b/src/pruebas-app/academico.js
+@@ -1,25 +1,45 @@
+-// Acceso académico de revisión Google Play: entorno aislado, datos ficticios, sin red.
++// Acceso académico funcional de revisión Google Play: aislado, ficticio, sin red.
+ (function(){
+ var modulos=["M1 Fundamentos","M2 Herramientas e higiene","M3 Corte clásico","M4 Degradado","M5 Barba y ritual","M6 Diseño y acabado","M7 Servicio profesional","M8 Certificación EC1136"];
+ var root=document.getElementById("academico-revision"); if(!root) return;
+ var estado=JSON.parse(localStorage.getItem("drakon-revision-academica")||"{}");
+ function guardar(){localStorage.setItem("drakon-revision-academica",JSON.stringify(estado));}
++function panel(cod){
++ var q=estado[cod+"-quiz"], c=estado[cod+"-check"]||{};
++ return "<div class='panel-academico'>"
++ +"<p><a href='/src/pruebas-app/documento-demo.pdf' target='_blank' rel='noopener'>Abrir manual PDF de muestra</a> · <a href='/src/pruebas-app/documento-demo.pdf' download>Descargar PDF</a></p>"
++ +"<figure><svg width='260' height='120' role='img' aria-label='Mapa visual de secciones'><rect x='10' y='10' width='240' height='100' fill='none' stroke='currentColor'/><line x1='90' y1='10' x2='90' y2='110' stroke='currentColor'/><line x1='170' y1='10' x2='170' y2='110' stroke='currentColor'/><text x='30' y='65'>Sección A</text><text x='105' y='65'>Sección B</text><text x='185' y='65'>Sección C</text></svg><figcaption>Mapa visual de secciones y particiones, material de muestra.</figcaption></figure>"
++ +"<video controls width='320' preload='metadata' src='/src/pruebas-app/video-demo.mp4'>Tu navegador no reproduce video.</video>"
++ +"<fieldset><legend>Evaluación teórica "+cod+"</legend>"
++ +"<label>1. ¿Qué se verifica primero? <select data-q='"+cod+"-1'><option value=''>Elige</option><option value='1'>Higiene y seguridad</option><option value='0'>Precio</option></select></label>"
++ +"<label>2. ¿La evidencia se registra? <select data-q='"+cod+"-2'><option value=''>Elige</option><option value='1'>Sí, en el expediente</option><option value='0'>No</option></select></label>"
++ +"<label>3. ¿El desbloqueo requiere? <select data-q='"+cod+"-3'><option value=''>Elige</option><option value='1'>Completar la sesión</option><option value='0'>Pagar extra</option></select></label>"
++ +"<label>4. ¿La lista de cotejo la usa? <select data-q='"+cod+"-4'><option value=''>Elige</option><option value='1'>El instructor</option><option value='0'>Nadie</option></select></label>"
++ +"<button type='button' data-quiz='"+cod+"'>Calificar evaluación</button> <output>"+(q!==undefined?"Resultado ficticio: "+q+" de 4, calificación "+(q*2.5):"")+"</output></fieldset>"
++ +"<fieldset><legend>Guía de observación y lista de cotejo "+cod+"</legend>"
++ +["Preparó herramientas","Aplicó higiene","Ejecutó la técnica","Registró evidencia"].map(function(x,i){return "<label><input type='checkbox' data-check='"+cod+"-"+i+"' "+(c[i]?"checked":"")+"> "+x+"</label>";}).join("")
++ +"</fieldset>"
++ +"<p>Calificación ficticia registrada: "+(q!==undefined?(q*2.5)+" de 10":"pendiente de evaluación")+"</p>"
++ +"<button type='button' data-sesion='"+cod+"'>Registrar evidencia ficticia</button></div>";
++}
+ function render(){
+- var html="<h2>Contenido académico de revisión</h2><p>8 módulos y 64 sesiones con materiales de muestra, evaluación teórica y práctica, lista de cotejo, evidencias y avance ficticios. Sin datos reales ni conexión al backend.</p>";
++ var html="<h2>Contenido académico de revisión</h2><p>8 módulos y 64 sesiones funcionales: manual PDF, mapa visual, video, evaluación calificable, lista de cotejo, evidencia, calificación y avance ficticios. Sin datos reales ni backend.</p>";
+  modulos.forEach(function(m,i){
+   var desbloqueado=i===0||estado["m"+(i-1)];
+-  html+="<details "+(desbloqueado?"":"") +"><summary>"+m+(desbloqueado?"":" (se desbloquea al completar el módulo anterior)")+"</summary>";
++  html+="<details><summary>"+m+(desbloqueado?"":" (se desbloquea al completar el módulo anterior)")+"</summary>";
+   if(desbloqueado){
+    for(var s=1;s<=8;s++){var n=i*8+s;var cod="S"+(n<10?"0":"")+n;
+-    html+="<div class='sesion'><strong>"+cod+"</strong> Sesión "+n+" de 64 · Material de muestra: guía PDF, mapa visual, video de lección y manual. Evaluación teórica de 4 preguntas, práctica con lista de cotejo y guía de observación. Evidencia y calificación ficticias: "+(estado[cod]?"registradas, avance guardado":"pendientes")+". <button type='button' data-sesion='"+cod+"'>Registrar evidencia ficticia</button></div>";}
++    html+="<details class='sesion'><summary><strong>"+cod+"</strong> Sesión "+n+" de 64 "+(estado[cod]?"· evidencia registrada":"")+"</summary>"+panel(cod)+"</details>";}
+    html+="<button type='button' data-modulo='"+i+"'>Completar módulo y desbloquear el siguiente</button>";
+   }
+   html+="</details>";
+  });
+- html+="<p>Avance académico ficticio: "+Object.keys(estado).filter(function(k){return k[0]==="S";}).length+" de 64 sesiones con evidencia.</p><button type='button' id='academico-reiniciar'>Reiniciar demostración académica</button>";
++ html+="<p>Avance académico ficticio: "+Object.keys(estado).filter(function(k){return /^S\d+$/.test(k);}).length+" de 64 sesiones con evidencia.</p><button type='button' id='academico-reiniciar'>Reiniciar demostración académica</button>";
+  root.innerHTML=html;
+  root.querySelectorAll("[data-sesion]").forEach(function(b){b.onclick=function(){estado[b.dataset.sesion]=true;guardar();render();};});
+  root.querySelectorAll("[data-modulo]").forEach(function(b){b.onclick=function(){estado["m"+b.dataset.modulo]=true;guardar();render();};});
++ root.querySelectorAll("[data-quiz]").forEach(function(b){b.onclick=function(){var cod=b.dataset.quiz,score=0;for(var i=1;i<=4;i++){var sel=root.querySelector("[data-q='"+cod+"-"+i+"']");if(sel&&sel.value==="1")score++;}estado[cod+"-quiz"]=score;guardar();render();};});
++ root.querySelectorAll("[data-check]").forEach(function(b){b.onchange=function(){var p=b.dataset.check.split("-");var cod=p[0];estado[cod+"-check"]=estado[cod+"-check"]||{};estado[cod+"-check"][p[1]]=b.checked;guardar();};});
+  var r=document.getElementById("academico-reiniciar"); if(r) r.onclick=function(){estado={};guardar();render();};
+ }
+ render();
+diff --git a/src/pruebas-app/video-demo.mp4 b/src/pruebas-app/video-demo.mp4
+new file mode 100644
+index 0000000000000000000000000000000000000000..1c8c1907243c9b5b8287c0daab25c0a60b5f1699
+GIT binary patch
+literal 9159
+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
+
+literal 0
+HcmV?d00001
+
+-- 
+2.43.0
+
+
+From 82933c8ea95bc8be1a430c6c5f61449d7e52e173 Mon Sep 17 00:00:00 2001
+From: Lu DRAKON <direccion@drakon.com.mx>
+Date: Fri, 18 Dec 2026 00:43:44 -0600
+Subject: [PATCH 5/5] =?UTF-8?q?Permitir=20video=20de=20muestra=20en=20comp?=
+ =?UTF-8?q?ilaci=C3=B3n=20de=20producci=C3=B3n?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ scripts/firebase-production-build.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/scripts/firebase-production-build.py b/scripts/firebase-production-build.py
+index 336432b..c7e5596 100644
+--- a/scripts/firebase-production-build.py
++++ b/scripts/firebase-production-build.py
+@@ -23,7 +23,7 @@ ROOT_RUNTIME = {
+     "recibo-imprimible.js", "supabase-js.min.js", "version-drakon.json",
+ }
+ APP_ICONS = {"app-assets/icon-192.png": 192, "app-assets/icon-512.png": 512, "app-assets/icon-maskable-512.png": 512}
+-TEST_ASSETS = {"src/pruebas-app/prueba.css", "src/pruebas-app/prueba.js", "src/pruebas-app/documento-demo.pdf"}
++TEST_ASSETS = {"src/pruebas-app/prueba.css", "src/pruebas-app/prueba.js", "src/pruebas-app/documento-demo.pdf", "src/pruebas-app/video-demo.mp4", "src/pruebas-app/academico.js", "src/pruebas-app/revisor.js"}
+ ASSET_LINKS = ".well-known/assetlinks.json"
+ APP_PACKAGE = "mx.com.drakon.escuela"
+ REQUIRED = ROOT_HTML | ROOT_RUNTIME | set(APP_ICONS) | TEST_ASSETS | {"aula-real/config.mjs", "vendor/supabase-2.119.2.js", "src/partners/verificar-recibo.mjs"}
+-- 
+2.43.0
+
