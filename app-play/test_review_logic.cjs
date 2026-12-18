@@ -53,3 +53,6 @@ role("asociado");click("report-pay");role("direccion");click("confirm-pay");clic
 role("asociado");assert.match(text(),/Liquidada.*\$200/);start();assert.match(text(),/Liquidada.*\$200/);click("reset");assert(!cache["drakon-review-sandbox-v2"]);
 role("direccion");assert(get("approve").disabled);role("asociado");click("refer");role("direccion");click("reject");assert(get("approve").disabled);role("alumno");assert(get("enroll").disabled);
 console.log("PASS: four profiles, approvals/rejections, enrollment, theory, evidence, attendance, checklist gating, unlock, payment/commission settlement, persistence/reset and no network API (DOM double).");
+click("reset");role("direccion");click("toggle");role("alumno");assert.match(text(),/Acceso suspendido/);role("direccion");click("toggle");role("alumno");assert.match(text(),/Expediente/);
+role("instructor");get("group").value="Vespertino";get("group").event("change");assert.match(text(),/Sin alumnos/);get("group").value="Matutino";get("group").event("change");assert.match(text(),/Expediente/);
+role("asociado");get("bank").value="Banco DEMO B · CLABE ficticia B";get("bank").event("change");start();assert.match(get("bank").value,/DEMO B/);click("reset");role("asociado");assert.match(get("bank").value,/DEMO A/);console.log("PASS groups, file, account suspension/reactivation, bank selection, reset");
