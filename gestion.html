@@ -11,6 +11,9 @@ layout: null
  .row>*{max-width:100%}.scroll{max-height:60vh}#status:not(:empty){max-height:25vh;overflow:auto}
 }
 @media print{body{background:white;color:black}header,nav,form,button,#status,#actions,.noPrint,summary{display:none!important}article,.tile,th,.card{background:white;color:black;border-color:#555}.card *,.tile *,small,.low{color:black!important}.scroll{overflow:visible;max-height:none}body.printCard main>:not(#card){display:none!important}}
+.barras{display:flex;align-items:end;justify-content:space-around;text-align:center;font-size:.8rem}.barras i{display:inline-block;width:clamp(5px,1vw,14px);background:#d2ac56}.barras i+i{background:#6db7da}
+#finDG td:last-child{overflow-wrap:anywhere;max-width:32rem}
+@media print{@page{size:landscape;margin:10mm}#page table{width:100%;min-width:0;font-size:9pt;white-space:normal}#page td,#page th{color:black;white-space:normal;overflow-wrap:anywhere}tr{break-inside:avoid}}
 </style></head><body><header><img src="logo-drakon.png" alt=""><b>DRAKON</b><a href="index.html#accesos">Inicio</a><a href="cuenta.html">Mi cuenta</a></header>
 <main><div id="actions"></div><nav id="tabs"></nav><p id="status" role="status">Consultando…</p><div id="card"></div><section id="page"></section></main>
 <script src="supabase-js.min.js?v={{ site.github.build_revision }}"></script>
@@ -35,7 +38,7 @@ function mostrar(){
  const keys=data.dg?Object.keys(nav):data.docente?['docentes','tarjetas']:['tarjetas'];if(!keys.includes(tab))tab=keys[0];
  $('actions').innerHTML='<small>'+ (data.dg?'DIRECCIÓN GENERAL':'MI CUENTA')+'</small><h1>'+nav[tab]+'</h1><div class="row">'+(data.dg||data.docente?'<input aria-label="Mes" type="month" id="month" min="2000-01" max="2100-12" value="'+month+'">':'')+btn('refresh','Actualizar')+(data.dg?'<a href="administracion.html">Administración</a><a href="expediente.html">Expedientes</a><a href="certificacion.html">EC1136</a><a href="partners.html">Partners</a><a href="correo.html?panel=avisos">DRAKON Mail</a>':'')+'</div>';
  $('tabs').innerHTML=keys.map(k=>'<button type="button" data-do="tab:'+k+'" aria-pressed="'+(tab===k)+'">'+nav[k]+'</button>').join('');
- $('card').replaceChildren();$('page').innerHTML=({resumen,finanzas,docentes,tarjetas,copias})[tab]();
+ $('card').replaceChildren();$('page').innerHTML=({resumen,finanzas,docentes,tarjetas,copias})[tab]();finDG=null;if(tab==='finanzas'&&data.dg)consultarDG();
 }
 
 const sum=(rows,k)=>rows.reduce((n,x)=>n+Number(x[k]||0),0);
@@ -48,16 +51,77 @@ function resumen(){
 }
 const cents=field('importe','Importe MXN','number','required step=".01" min=".01" max="21474836.47"');
 const movimientos=f=>f.movimientos.map(x=>[fecha(x.fecha),x.origen,x.concepto,x.referencia||'—',x.tipo,money(x.importe)]);
+const sedesDG=['Apatzingán','Buenavista','Tepalcatepec','General'];
+const normalSede=s=>{const k=String(s||'').normalize('NFD').replace(/[\u0300-\u036f\s]/g,'').toLowerCase();return sedesDG.find(x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()===k)||'Sin sede'};
+let finDG=null,versionFin=0,usuarioPanel=null;
+function cifrasDG(x){
+ const sedes=[...sedesDG,'Sin sede'].map(sede=>({sede,ingreso:0,egreso:0,saldo:0,vencido:0}));
+ const sede=s=>sedes.find(b=>b.sede===normalSede(s));
+ const detalle=x.fin.movimientos.map(m=>{
+  const p=x.cobros[m.id],s=sede(p?.sede||(/^\[([^\]]+)\]/.exec(m.concepto)||[])[1]||(m.origen==='Liquidación Partners'?'General':m.concepto.split(' · ')[1]));
+  s[m.tipo]+=Number(m.importe);
+  return [fecha(m.fecha),s.sede,p?.alumno||m.origen,m.concepto,p?.canal||'—',m.tipo,m.importe/100,m.referencia||''];
+ });
+ const deudas=x.cartera.map(o=>{
+  const s=sede(o.sede);s.saldo+=Number(o.saldo);if(o.dias<0)s.vencido+=Number(o.saldo);
+  return [o.alumno,s.sede,o.tipo==='inscripcion'?'Inscripción':'Mensualidad '+o.mensualidad,fecha(o.vence),o.pagado/100,o.revision/100,o.saldo/100,o.dias==null?'Sin fecha':o.dias<0?'Vencido hace '+(-o.dias)+' d':o.dias===0?'Vence hoy':o.dias<=7?'Vence en '+o.dias+' d':'Por vencer'];
+ });
+ const anual=Array.from({length:12},(_,i)=>{const a=x.anual.find(y=>y.mes===i+1)||{ingresos:0,egresos:0};return [month.slice(0,4)+'-'+String(i+1).padStart(2,'0'),a.ingresos/100,a.egresos/100,(a.ingresos-a.egresos)/100]});
+ return [
+ ['Sedes',['Sede','Ingresos','Gastos','Neto','Por cobrar','Vencido'],sedes.map(s=>[s.sede,s.ingreso/100,s.egreso/100,(s.ingreso-s.egreso)/100,s.saldo/100,s.vencido/100])],
+ ['Deudores',['Alumno','Sede','Cuota','Vence','Abonado','En revisión','Saldo','Plazo'],deudas],
+ ['Comisiones',['Asociado','Generadas con ajustes','Pagadas','Por pagar'],x.comisiones.map(c=>[c.asociado,c.generado/100,c.pagado/100,(c.generado-c.pagado)/100])],
+ ['Movimientos',['Fecha','Sede','Alumno u origen','Concepto','Canal','Tipo','Importe','Referencia'],detalle],
+ ['Anual',['Mes','Ingresos','Gastos','Neto'],anual]
+ ];
+}
+function informeDG(x){
+ const hojas=cifrasDG(x),ver=idx=>{const [,tit,rows]=hojas[idx];return table(tit,rows.map(row=>row.map(y=>typeof y==='number'?money(Math.round(y*100)):y)))};
+ const max=Math.max(1,...hojas[4][2].flatMap(r=>r.slice(1,3)));
+ return '<p class="low">Consulta '+esc(month)+' en MXN. Última actualización '+esc(new Date().toLocaleTimeString('es-MX'))+'.</p>'+
+ tiles([['Ingresos del mes',money(x.fin.ingresos),'Incluye ingresos manuales'],['Gastos pagados',money(x.fin.egresos),'Incluye liquidaciones'],['Flujo neto',money(x.fin.neto),'Mes seleccionado'],['Vencido',money(sum(x.cartera.filter(o=>o.dias<0),'saldo')),'Todas las fechas']])+
+ box('Comparativo por sede','<div class="row noPrint">'+btn('excelDG','Excel (XML)')+btn('print','Imprimir / PDF')+'<a href="administracion.html#dgPagos">Confirmar pagos</a></div>'+ver(0))+
+ box('Deudores al '+esc(fecha(x.hoy)),'<p>Las cuotas abiertas incluyen todos los periodos. Los abonos en revisión reducen el saldo solo al confirmarse. El plazo indica los próximos siete días.</p>'+ver(1))+
+ box('Comisiones acumuladas',ver(2))+
+ box('Movimientos de '+esc(month),ver(3))+
+ box('Flujo anual','<p>Ingresos en dorado y gastos en azul</p><div class="barras">'+hojas[4][2].map(([m,a,b])=>'<div title="'+esc(m+' '+money(a*100)+' / '+money(b*100))+'"><i style="height:'+90*a/max+'px"></i><i style="height:'+90*b/max+'px"></i><br>'+m.slice(-2)+'</div>').join('')+'</div>'+ver(4));
+}
+function excelDG(){
+ if(!finDG||!data?.dg||tab!=='finanzas')return;
+ const xml='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+cifrasDG(finDG).map(([n,h,rows])=>'<Worksheet ss:Name="'+n+'"><Table>'+h.map(()=>'<Column ss:Width="125"/>').join('')+[h,...rows].map(row=>'<Row>'+row.map(v=>'<Cell><Data ss:Type="'+(typeof v==='number'?'Number':'String')+'">'+esc(v).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'')+'</Data></Cell>').join('')+'</Row>').join('')+'</Table></Worksheet>').join('')+'</Workbook>';
+ save(new Blob([xml],{type:'application/xml'}),'DRAKON-Finanzas-'+month+'.xml');
+}
+async function consultarDG(){
+ const el=$('finDG');if(!data?.dg||tab!=='finanzas'||!el||document.hidden)return;
+ const n=++versionFin,e=epoch;
+ try{
+  const {data:x,error}=await db.rpc('drakon_finanzas_dg',{p_mes:month+'-01'});
+  if(n!==versionFin||epoch!==e||!el.isConnected)return;
+  if(error||!x){if(error?.code==='42501'||error?.code==='PGRST301'||error?.code==='PGRST303'){clean();say('Acceso financiero restringido.');return}throw Error()}
+  finDG=x;data.fin=x.fin;
+  const sc=[...el.querySelectorAll('.scroll')].map(a=>[a.scrollLeft,a.scrollTop]);
+  el.innerHTML=informeDG(x);el.querySelectorAll('.scroll').forEach((a,j)=>{if(sc[j])a.scroll(...sc[j])});
+  const old=$('flujoDG');if(old){const t=document.createElement('template');t.innerHTML=finanzas();old.replaceWith(t.content.querySelector('#flujoDG'))}
+ }catch{if(n===versionFin&&e===epoch&&el.isConnected){finDG=null;el.textContent='No se pudo actualizar. Comprueba la conexión y pulsa Actualizar.'}}
+}
+const refrescarDG=()=>{if(!busy&&tab==='finanzas'&&data?.dg)consultarDG()};
+setInterval(refrescarDG,60000);
+document.addEventListener('visibilitychange',refrescarDG);
+window.addEventListener('focus',refrescarDG);
+function capturaDG(){
+ return '<section id="finDG">Consultando cobros y saldos…</section><div class="noPrint">'+box('Registrar otro ingreso o gasto','<p>Los pagos de alumnos y las liquidaciones se incluyen automáticamente. Evita capturarlos aquí.</p>'+form('cajaDG',field('fecha','Fecha','date','required value="'+esc(data.hoy)+'"')+sel('sede','Sede',sedesDG)+sel('tipo','Tipo',['egreso','ingreso'])+field('concepto','Concepto','text','required minlength="3" maxlength="95"')+cents+field('referencia','Folio o enlace privado del comprobante','text','maxlength="300"'),'Guardar movimiento'))+'</div>';
+}
+
 function finanzas(){
  const f=data.fin,pp=f.presupuesto,pi=sum(pp.filter(x=>x.tipo==='ingreso'),'centavos'),pe=sum(pp.filter(x=>x.tipo==='egreso'),'centavos');
  const dias=new Map();for(const x of f.movimientos){if(!dias.has(x.fecha))dias.set(x.fecha,{ingreso:0,egreso:0});dias.get(x.fecha)[x.tipo]+=Number(x.importe)}
  let saldo=0;const flujo=[...dias.keys()].sort().map(d=>{const x=dias.get(d);saldo+=x.ingreso-x.egreso;return [fecha(d),money(x.ingreso),money(x.egreso),money(saldo)]});
  const c=f.corte;
- return tiles([['Ingresos',money(f.ingresos),'Previsto '+money(pi)],['Egresos',money(f.egresos),'Previsto '+money(pe)],['Resultado neto',money(f.neto),'Previsto '+money(pi-pe)],['Diferencia',money(f.neto-pi+pe),'Real menos presupuesto']])+
+ return capturaDG()+
  box('Presupuesto y gastos recurrentes','<p>Elige el mes de inicio arriba. El presupuesto no genera cobros ni egresos reales. Si el día no existe, se usa el último día del mes.</p>'+form('plan',sel('tipo','Tipo',['ingreso','egreso'])+field('concepto','Concepto','text','required minlength="3" maxlength="120"')+cents+field('dia','Día del mes','number','min="1" max="31" required')+field('mensual','Repetir cada mes','checkbox',''),'Agregar previsión')+table(['Fecha','Tipo','Concepto','Importe','Frecuencia','Acción'],pp.map(p=>[fecha(p.previsto),p.tipo,p.concepto,money(p.centavos),p.mensual?'Mensual':'Única',{html:btn('detener:'+p.id,'Retirar desde este mes')}])) )+
- box('Flujo de efectivo registrado',table(['Fecha','Ingresos','Egresos','Neto acumulado del mes'],flujo))+
+ '<section id="flujoDG">'+tiles([['Ingresos previstos',money(pi),'Presupuesto'],['Gastos previstos',money(pe),'Presupuesto'],['Diferencia neta',money(f.neto-pi+pe),'Real menos presupuesto']])+ box('Flujo de efectivo registrado',table(['Fecha','Ingresos','Egresos','Neto acumulado del mes'],flujo))+
  box('Corte mensual de Dirección',c?'<p>Guardado el '+esc(fecha(c.fecha))+' · Neto '+money(c.resumen.neto)+' · Variación posterior '+money(f.neto-c.resumen.neto)+'</p>'+btn('corteCSV','Descargar corte original'):'<p>Guarda el estado de los movimientos al momento del corte. Los periodos de Partners y la captura posterior permanecen disponibles.</p>'+btn('corte','Guardar corte del mes'))+
- box('Movimientos del mes','<div class="row">'+btn('csv','Descargar CSV')+btn('print','Imprimir')+'<a href="administracion.html#ptContable">Control contable</a></div>'+table(['Fecha','Origen','Concepto','Referencia','Tipo','Importe'],movimientos(f)));
+ '<div class="row noPrint">'+btn('csv','Descargar CSV')+'<a href="administracion.html#ptContable">Control contable</a></div></section>';
 }
 function docentes(){
  const h=data.turnos,gr=data.grupos||[],doc=data.actividad||[],opts=(data.personas||[]).filter(p=>p.rol==='alumno').map(p=>[p.id,p.nombre]);
@@ -138,14 +202,14 @@ async function validar(codigo){
  if(error)throw Error('No se pudo consultar la vigencia. Reintenta con conexión.');
  say('');$('page').innerHTML='<div class="card"><img src="logo-drakon.png" alt="DRAKON"><p>Verificación institucional</p>'+(v?.vigente?'<h1 class="good">Vigente</h1><h2>'+esc(v.iniciales)+'</h2><strong>'+esc(v.rol.toUpperCase())+'</strong><p>Folio '+esc(v.folio)+' · Hasta '+fecha(v.vence)+'</p><small>Comprueba que los datos coincidan con la credencial presentada.</small>':'<h1 class="warn">Sin vigencia</h1><p>No se encontró una credencial activa con este código.</p>')+'</div>';
 }
-function clean(){epoch++;data=null;for(const id of ['actions','tabs','card','page'])$(id).replaceChildren()}
+function clean(){usuarioPanel=null;finDG=null;versionFin++;epoch++;data=null;for(const id of ['actions','tabs','card','page'])$(id).replaceChildren()}
 async function iniciar(msg=''){
  const n=++epoch;$('page').replaceChildren();$('card').replaceChildren();say('Actualizando…');
  if(location.hash.startsWith('#verificar=')){await validar(location.hash.slice(11));return}
  const {data:s}=await db.auth.getUser();if(n!==epoch)return;
  if(!s.user){clean();say('Inicia sesión con tu cuenta de DRAKON y vuelve a esta página.');$('page').innerHTML='<a href="cuenta.html">Acceso escolar</a> · <a href="partners.html">Acceso de asociados</a>';return}
  const out=await api('inicio',month?{mes:month+'-01'}:{});if(n!==epoch)return;
- data=out;month=data.mes.slice(0,7);mostrar();say(msg);
+ usuarioPanel=s.user.id;data=out;month=data.mes.slice(0,7);mostrar();say(msg);
 }
 async function ejecutar(fn){
  if(busy)return;busy=true;try{await fn()}catch(e){say(e.message||'No se completó la operación.')}finally{busy=false}
@@ -155,7 +219,8 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-do]');if(!b||!data)return;
  const [op,id]=b.dataset.do.split(':');
  ejecutar(async()=>{
- if(op==='tab'){tab=id;history.replaceState(null,'','#'+tab);mostrar();say('');return}
+ if(op==='tab'){if(id==='finanzas'&&!data.dg)return;tab=id;history.replaceState(null,'','#'+tab);mostrar();say('');return}
+ if(op==='excelDG')return excelDG();
  if(op==='refresh')return iniciar();
  if(op==='clase')return clase(id);
  if(op==='asignarAgenda'||op==='cancelarAgenda')return editarAgenda(op,id);
@@ -181,6 +246,14 @@ document.addEventListener('submit',e=>{
  e.preventDefault();const f=e.target;if(!f.dataset.op)return;
  ejecutar(async()=>{
  const [op,k]=f.dataset.op.split(':'),d=Object.fromEntries(new FormData(f)),id=k||crypto.randomUUID(),n=epoch;
+ if(op==='cajaDG'){
+ if(!data?.dg||tab!=='finanzas')return;
+ const payload={p_fecha:d.fecha,p_tipo:d.tipo,p_concepto:'['+d.sede+'] '+d.concepto.trim(),p_importe:Math.round(Number(d.importe)*100),p_referencia:d.referencia.trim()||null};
+ const key=JSON.stringify(payload);if(f.dataset.payload!==key){f.dataset.payload=key;f.dataset.uuid=id}
+ const {error}=await db.schema('partners').rpc('registrar_movimiento_escuela',{p_id:f.dataset.uuid,...payload});
+ if(error)throw Error('No se confirmó el movimiento. Revisa la conexión antes de reintentar.');
+ if(n===epoch){month=d.fecha.slice(0,7);await iniciar('Movimiento guardado.')}return;
+ }
  if(op==='exportar'){
  if(d.clave!==d.otra)throw Error('Las frases no coinciden.');
  f.reset();say('Cifrando en este dispositivo…');const doc=await api('exportar',{id}),blob=await cifrar(doc,d.clave);
@@ -208,7 +281,7 @@ document.addEventListener('submit',e=>{
  if(n!==epoch)return;await iniciar('Registro guardado.');if(op==='emitir')await mostrarQR(id);
  });
 });
-db.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&!location.hash.startsWith('#verificar=')){clean();say('Sesión cerrada.')}});
+db.auth.onAuthStateChange((ev,session)=>{if((ev==='SIGNED_OUT'||(usuarioPanel&&session?.user?.id&&session.user.id!==usuarioPanel))&&!location.hash.startsWith('#verificar=')){clean();say('Sesión cerrada.')}});
 window.addEventListener('hashchange',()=>location.reload());
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 ejecutar(()=>iniciar());
