@@ -1,0 +1,38 @@
+name: Comprobar portal móvil publicado
+on:
+  push:
+    branches: [qa/verificar-pestanas-20dic]
+permissions: {}
+jobs:
+  movil:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: pip install playwright==1.51.0 && python -m playwright install chromium
+      - run: |
+          python -u - <<'PY'
+          import hashlib,urllib.request,json
+          from playwright.sync_api import sync_playwright
+          base='https://drakon.com.mx/'
+          def read(path):
+              with urllib.request.urlopen(base+path,timeout=15) as r:
+                  assert r.status==200
+                  return r.read()
+          rev=json.loads(read('version-drakon.json'))['revision']
+          print('Revision',rev)
+          assert rev=='fd4e38909b16f1cc526fd7a8820c2e81bb288fd9'
+          for line in "2d8d6201f1d3bfa76cd421724ed0d0b65d02bbf10d259b66592835dcfae4b917  cuenta.html\n785e1018e87561fb53bfe23d07495df0872b0b3d09f92770aefe456d6c2b6e64  partners.html\nb4357412f03213c6a423bd04976f5d3a8c3254c59a2363cb7f82a0e039fe9f8e  administracion.html\n375b352d2c215b85b768047fc42ab6bd9bc7b183d36cf61b11f0770df9f30c53  aula.html\nac92f0c61e85229883b84b9f5bbc5e909433b32f2d28552c75aacb769a4bcb35  cuenta-acceso-v16.js\n1aac68f1893ba202d15c2b3de6d3f77b09dea7555517f4c04c1f70559fcab168  aula-real/portal-tabs.css\n38c2e3a76b76e1377cc8080fc28d4765d4204a6b7b85d4046f9305ebaf55654d  aula-real/portal-tabs.mjs\n8f153a31759867172b67c60a749be5805b642d328803ffcec1cc68a68a4c8b24  aula-real/panel-instructor-v1.mjs".splitlines():
+              digest,path=line.split()
+              print(path,hashlib.sha256(read(path)).hexdigest()==digest)
+          with sync_playwright() as pw:
+              browser=pw.chromium.launch()
+              for w in [360,390]:
+                  for url in ['cuenta.html?acceso=alumno','cuenta.html?acceso=instructor','partners.html','cuenta.html','administracion.html']:
+                      p=browser.new_page(viewport={'width':w,'height':844},is_mobile=True,has_touch=True,device_scale_factor=2)
+                      errors=[]
+                      p.on('pageerror',lambda e:errors.append(type(e).__name__))
+                      res=p.goto(base+url,wait_until='networkidle',timeout=30000)
+                      print(w,url,res.status,'overflow',p.evaluate('document.documentElement.scrollWidth-innerWidth'),'inputs',p.locator('input:visible').count(),'privateTabs',p.locator('.dk-portal-tabs:visible').count(),'errors',errors)
+                      p.close()
+              browser.close()
+          PY
