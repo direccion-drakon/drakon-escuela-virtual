@@ -1,0 +1,62 @@
+name: DRAKON - comprobar preparación de Hosting
+on:
+  push:
+    branches: [ui/pestanas-aula-20261220]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  readiness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comprobar integración previamente autorizada sin mostrar secretos
+        env:
+          DRAKON_EXISTING: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_DRAKON_PRUEBA_MOVIL }}
+          EXISTING_GENERIC: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          python3 - <<'PY'
+          import os, json
+          for name in ['DRAKON_EXISTING', 'EXISTING_GENERIC']:
+              val=os.environ.get(name,'')
+              if not val:
+                  print(name+': AUSENTE')
+                  continue
+              try:
+                  obj=json.loads(val)
+                  valid=obj.get('type')=='service_account' and obj.get('project_id')=='drakon-prueba-movil' and bool(obj.get('private_key')) and bool(obj.get('client_email'))
+              except (ValueError, TypeError):
+                  valid=False
+              print(name+(': CONFIGURADA PARA PROYECTO DRAKON' if valid else ': NO VERIFICADA PARA DRAKON'))
+          PY
+      - name: Consultar revisión pública actual
+        run: |
+          python3 - <<'PY'
+          import json,urllib.request
+          try:
+              req=urllib.request.Request('https://drakon.com.mx/version-drakon.json',headers={'Cache-Control':'no-cache'})
+              with urllib.request.urlopen(req,timeout=15) as r:
+                  version=json.load(r)
+              print('REVISION_PUBLICA:', version.get('revision','desconocida'))
+          except Exception as e:
+              print('REVISION_PUBLICA_NO_VERIFICADA:',type(e).__name__)
+          PY
+      - name: Reconstruir base publicada R8 antes de cambios de pestañas
+        run: |
+          git apply --check --binary respaldo/82933c8-sobre-r7.patch
+          git apply --binary respaldo/82933c8-sobre-r7.patch
+          git config user.name 'DRAKON release check'
+          git config user.email 'release-check@users.noreply.github.com'
+          git add src/pruebas-app/academico.js src/pruebas-app/video-demo.mp4 scripts/firebase-production-build.py
+          git commit -m 'Restaurar cambios archivados de producción R8 únicamente en runner'
+          python3 scripts/firebase-production-build.py
+          test -f firebase-portal-production/.well-known/assetlinks.json
+          test -f firebase-portal-production/src/pruebas-app/video-demo.mp4
+          test -f firebase-portal-production/aula-real/portal-tabs.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portal-draft-firebase
+          path: firebase-portal-production/
+          include-hidden-files: true
+          retention-days: 7
