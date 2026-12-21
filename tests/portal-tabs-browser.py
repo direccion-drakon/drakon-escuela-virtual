@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory() as tmp:
   head=dom.xpath('//head')[0];head.append(html.Element('link',rel='stylesheet',href='estilos.css'));head.append(html.Element('link',rel='stylesheet',href='aula-real/portal-tabs.css'))
   head.append(html.Element('script',type='module',src='aula-real/portal-tabs.mjs'))
   (p/(name+'.html')).write_text(html.tostring(dom,encoding='unicode'))
- account='''<!doctype html><html lang="es"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cuenta.css"><link rel="stylesheet" href="aula-real/portal-tabs.css"></head><body><header class="mast"><div><strong>DRAKON</strong><p>Aula de enseñanza</p></div><nav><a href="#">Inicio</a> · <a href="#">Mi credencial</a></nav></header><main class="wrap"><h1>Mi cuenta</h1><p>Perfil de prueba · Datos ficticios</p>
+ account='''<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="cuenta.css"><link rel="stylesheet" href="aula-real/portal-tabs.css"></head><body><header class="mast"><div><strong>DRAKON</strong><p>Aula de enseñanza</p></div><nav><a href="#">Inicio</a> · <a href="#">Mi credencial</a></nav></header><main class="wrap"><h1>Mi cuenta</h1><p>Perfil de prueba · Datos ficticios</p>
  <section id="agendaDia"><h2>Clases de hoy</h2><p>Barbería profesional · Grupo de demostración</p></section><section id="personal"></section><section id="seguimiento"></section>
  </main><script type="module">
  import {accountTabs} from './aula-real/portal-tabs.mjs';
@@ -50,6 +50,8 @@ with tempfile.TemporaryDirectory() as tmp:
    def count_tabs(n):assert page.locator('.dk-portal-tab[data-dk-tab]').count()==n
    def evidence(name):
     page.locator('.dk-portal-tabs').scroll_into_view_if_needed()
+    assert page.evaluate('document.characterSet') == 'UTF-8'
+    assert page.evaluate('''() => {const track=document.querySelector(".dk-portal-tab-track"),active=track.querySelector(".dk-active");const t=track.getBoundingClientRect(),a=active.getBoundingClientRect();return a.left >= t.left-2 && a.right <= t.right+2}'''), 'La pestaña activa debe permanecer visible'
     page.screenshot(path=str(artifacts/f'{name}-{width}.png'),full_page=False)
     assert page.evaluate('document.querySelector(".dk-portal-tabs").getBoundingClientRect().width')<=width
 
