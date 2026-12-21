@@ -30,6 +30,12 @@ export function mountPortalTabs(anchor, definitions, {initial, label='Apartados 
   const d=tabs[index];const previous=active;active=key;
   for(const n of all)n.toggleAttribute(HIDDEN,!d.nodes.includes(n));
   buttons.forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===index));b.classList.toggle('dk-active',i===index);});
+  // Keep the active tab visible in the mobile scroll track, including programmatic jumps.
+  if(track.scrollWidth>track.clientWidth&&buttons[index].getBoundingClientRect){
+   const viewport=track.getBoundingClientRect(),button=buttons[index].getBoundingClientRect();
+   if(button.left<viewport.left)track.scrollLeft+=button.left-viewport.left;
+   else if(button.right>viewport.right)track.scrollLeft+=button.right-viewport.right;
+  }
   if(focus)buttons[index].focus({preventScroll:true});
   if(notify&&previous!==key)onSelect?.(key);
   return true;
