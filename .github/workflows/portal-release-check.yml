@@ -11,25 +11,8 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - name: Comprobar integración previamente autorizada sin mostrar secretos
-        env:
-          DRAKON_EXISTING: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_DRAKON_PRUEBA_MOVIL }}
-          EXISTING_GENERIC: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: |
-          python3 - <<'PY'
-          import os, json
-          for name in ['DRAKON_EXISTING', 'EXISTING_GENERIC']:
-              val=os.environ.get(name,'')
-              if not val:
-                  print(name+': AUSENTE')
-                  continue
-              try:
-                  obj=json.loads(val)
-                  valid=obj.get('type')=='service_account' and obj.get('project_id')=='drakon-prueba-movil' and bool(obj.get('private_key')) and bool(obj.get('client_email'))
-              except (ValueError, TypeError):
-                  valid=False
-              print(name+(': CONFIGURADA PARA PROYECTO DRAKON' if valid else ': NO VERIFICADA PARA DRAKON'))
-          PY
+        with:
+          fetch-depth: 0
       - name: Consultar revisión pública actual
         run: |
           python3 - <<'PY'
@@ -54,6 +37,46 @@ jobs:
           test -f firebase-portal-production/.well-known/assetlinks.json
           test -f firebase-portal-production/src/pruebas-app/video-demo.mp4
           test -f firebase-portal-production/aula-real/portal-tabs.mjs
+      - name: Verificar cada recurso de la base R8 contra producción (solo lectura)
+        run: |
+          git worktree add --detach "${RUNNER_TEMP}/drakon-base" ddcf4d2d286a36051b9095c58b6ea258f2b5d1bd
+          (
+            cd "${RUNNER_TEMP}/drakon-base"
+            git apply --check --binary respaldo/82933c8-sobre-r7.patch
+            git apply --binary respaldo/82933c8-sobre-r7.patch
+            git add src/pruebas-app/academico.js src/pruebas-app/video-demo.mp4 scripts/firebase-production-build.py
+            git commit -m 'Reconstruir R8 para contraste de solo lectura'
+            python3 scripts/firebase-production-build.py
+          )
+          python3 - <<'PY'
+          import concurrent.futures as f, json, os, pathlib, urllib.request, urllib.parse
+          base=pathlib.Path(os.environ['RUNNER_TEMP'])/'drakon-base'/'firebase-portal-production'
+          target=pathlib.Path('firebase-portal-production')
+          marker='.drakon-production-generated'
+          live_rev='82933c8ea95bc8be1a430c6c5f61449d7e52e173'
+          base_rev=json.loads((base/'version-drakon.json').read_text())['revision']
+          def get(rel):
+              req=urllib.request.Request('https://drakon.com.mx/'+urllib.parse.quote(rel,safe='/'),headers={'Accept-Encoding':'identity'})
+              with urllib.request.urlopen(req,timeout=20) as r:
+                  return r.read()
+          live=json.loads(get('version-drakon.json'))
+          assert live.get('revision')==live_rev, 'La versión pública cambió: detener y revisar'
+          paths=sorted(p.relative_to(base).as_posix() for p in base.rglob('*') if p.is_file() and p.name!=marker)
+          def compare(rel):
+              try:
+                  expected=(base/rel).read_bytes()
+                  if rel.endswith(('.html','.js','.mjs','.json','.css')): expected=expected.replace(base_rev.encode(),live_rev.encode())
+                  actual=get(rel)
+                  return (rel,expected==actual)
+              except Exception: return (rel,False)
+          with f.ThreadPoolExecutor(max_workers=6) as pool: results=list(pool.map(compare,paths))
+          diff=[p for p,ok in results if not ok]
+          print(f'BASE_FRENTE_A_PRODUCCION: {len(paths)-len(diff)}/{len(paths)} recursos coinciden')
+          for p in diff: print('DIFERENCIA O NO VERIFICADO:',p)
+          missing=[p for p in paths if not (target/p).is_file()]
+          assert not missing, 'Candidato omite recursos: '+str(missing)
+          assert not diff, 'No publicar hasta conciliar la base'
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: portal-draft-firebase
