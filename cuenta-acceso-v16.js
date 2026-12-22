@@ -103,7 +103,8 @@ if(c.rol==='instructor'&&!c.direccion_general){
    child=>mountEvaluacionFinal(child,api,c,{mode:'practica'}),
    child=>mountCierre(child,api,{readOnly:true}),
    child=>mountSeguimiento(child,api))],
-  ['Asistencia y observación del taller',child=>mountDiario(child,api,c)]
+  ['Asistencia y observación del taller',child=>mountDiario(child,api,c)],
+  ['Seguimiento de lecturas',child=>mountHistorialLecturas(child,api,c)]
  ]);
  if(seq!==generation){view?.destroy();return;}
  components.push(view);
@@ -113,3 +114,79 @@ const lessonHost=document.createElement('section');tracking.append(lessonHost);c
 }catch(e){if(seq===generation)status.textContent='No se pudo comprobar el acceso. Revisa tu conexión y vuelve a intentar.'}}
 async function start(){try{if(!window.supabase?.createClient)throw Error('SDK no disponible');api=window.supabase.createClient(config.url,config.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});agenda=window.DrakonAgenda?.mount(api,document.getElementById("agendaDia"));passwords=createPasswordActions(api,location.origin);api.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){passwordMode=true;setTimeout(()=>refresh(),0)}if(event==='SIGNED_OUT'||(identity&&session?.user?.id!==identity)){generation++;identity=null;clear();passwordMode=false;passwordForm.hidden=true;choosePassword.hidden=true;login.hidden=false;logout.hidden=true;status.textContent='Sesión cerrada.'}if(event==='USER_UPDATED'&&!changingPassword)setTimeout(()=>refresh(),0)});requestPassword.onclick=async()=>{if(!login.elements.email.reportValidity())return;requestPassword.disabled=true;passwordMessage.textContent='Enviando instrucciones a tu correo…';try{passwordMessage.textContent=await passwords.request(login.elements.email.value)}catch(e){passwordMessage.textContent=e.message}finally{requestPassword.disabled=false}};choosePassword.onclick=()=>{passwordMode=true;refresh()};document.getElementById('cancelPassword').onclick=()=>{passwordMode=false;passwordForm.reset();passwordForm.hidden=true;refresh()};passwordForm.onsubmit=async e=>{e.preventDefault();if(changingPassword||!passwordForm.reportValidity())return;changingPassword=true;passwordForm.querySelectorAll('button').forEach(x=>x.disabled=true);try{passwordMessage.textContent=await passwords.save(passwordForm.elements.newPassword.value,passwordForm.elements.confirmPassword.value);passwordForm.reset();passwordMode=false;passwordForm.hidden=true;await refresh()}catch(err){passwordMessage.textContent=err.message}finally{passwordForm.reset();changingPassword=false;passwordForm.querySelectorAll('button').forEach(x=>x.disabled=false)}};login.onsubmit=async e=>{e.preventDefault();if(!login.reportValidity())return;const button=login.querySelector('button'),password=login.elements.password;button.disabled=true;status.textContent='Entrando…';try{const {error}=await api.auth.signInWithPassword({email:login.elements.email.value.trim(),password:password.value});password.value='';if(error)status.textContent='No se pudo iniciar sesión. Revisa tu correo y contraseña.';else await refresh()}catch{status.textContent='No se pudo conectar. Inténtalo nuevamente.'}finally{password.value='';button.disabled=false}};logout.onclick=async()=>{logout.disabled=true;try{const {error}=await api.auth.signOut({scope:'local'});if(error)throw error;generation++;identity=null;clear();passwordMode=false;passwordForm.hidden=true;choosePassword.hidden=true;login.hidden=false;logout.hidden=true;status.textContent='Sesión cerrada.'}catch{status.textContent='No se pudo cerrar la sesión. Inténtalo nuevamente.'}finally{logout.disabled=false}};await refresh()}catch{status.textContent='No se pudo cargar el acceso. Recarga la página.'}}
 if(document.readyState==='complete')start();else window.addEventListener('load',start,{once:true});
+
+async function mountHistorialLecturas(host,client,ctx){
+ let active=true,seq=0,rows=[],catalog=[];
+ const el=(type,text)=>{const e=document.createElement(type);if(text!=null)e.textContent=text;return e};
+ const status=el('p'),results=el('div'),filters=el('div'),refresh=el('button','Actualizar');
+ status.setAttribute('role','status');
+ filters.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:.8rem;align-items:end';
+ function select(title){
+  const label=el('label',title),input=el('select');
+  input.style.cssText='width:100%;min-width:0';label.style.minWidth='0';label.append(input);filters.append(label);return input;
+ }
+ const student=select('Alumno'),module=select('Módulo'),session=select('Sesión');
+ refresh.type='button';filters.append(refresh);
+ host.append(el('h2','Seguimiento de lecturas'),el('p','Comprueba tu lectura · Cada reintento reduce el máximo en 10 puntos. Esta calificación es independiente de la evaluación del módulo.'),filters,status,results);
+ const fmt=new Intl.DateTimeFormat('es-MX',{dateStyle:'medium',timeStyle:'medium',timeZone:'America/Mexico_City'});
+ const code=n=>'S'+String(n).padStart(2,'0');
+ const option=(s,t,v)=>s.add(new Option(t,String(v)));
+ const stop=()=>{active=false;seq++;rows=[];host.replaceChildren()};
+ const sub=client.auth.onAuthStateChange((event,s)=>{if(event==='SIGNED_OUT'||(s?.user?.id&&s.user.id!==ctx.id))stop()});
+ async function rpc(name,params={}){
+  const {data,error}=await client.rpc(name,params);
+  if(error)throw Error('No se pudo consultar el historial. Verifica tu acceso y pulsa Actualizar.');
+  return data;
+ }
+ function sessions(){
+  session.replaceChildren();option(session,'Todas las sesiones','');
+  for(const m of catalog)if(!module.value||m.modulo===+module.value)
+   for(const s of m.sesiones)option(session,code(s.sesion)+' · '+s.titulo,s.sesion);
+ }
+ function render(){
+  if(!active||!student.value)return;
+  const filtered=rows.filter(x=>(!module.value||Math.ceil(x.sesion/8)===+module.value)&&(!session.value||x.sesion===+session.value));
+  results.replaceChildren();
+  status.textContent=filtered.length?filtered.length+(filtered.length===1?' intento registrado':' intentos registrados')+' · Más recientes primero · Hora del centro de México':'Sin intentos registrados para esta selección.';
+  const titles=new Map(catalog.flatMap(m=>m.sesiones.map(s=>[s.sesion,s.titulo])));
+  for(const r of filtered){
+   const card=el('article'),head=el('div'),grade=el('strong',r.calificacion+'/100');
+   card.className='help';card.style.cssText='padding:1rem;margin:.85rem 0;border:1px solid #aa883e70;border-radius:12px;overflow-wrap:anywhere';
+   head.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;flex-wrap:wrap';
+   head.append(el('strong','Módulo '+Math.ceil(r.sesion/8)+' · '+code(r.sesion)+' · Intento '+r.intento),grade);
+   card.append(head,el('p',titles.get(r.sesion)||code(r.sesion)),el('small',fmt.format(new Date(r.creado_en))+' · Versión '+r.version),el('p',r.pregunta_texto||'Pregunta sin texto disponible'));
+   const answer=el('p','Respuesta elegida · '+String.fromCharCode(65+Number(r.respuesta))+') '+(r.respuesta_texto||''));
+   card.append(answer,el('strong',(r.correcta?'Correcta':'Incorrecta')+' · Máximo del intento '+r.maximo+'/100'));
+   results.append(card);
+  }
+ }
+ async function load(reload=false){
+  const ticket=++seq,valid=()=>active&&ticket===seq;
+  rows=[];results.replaceChildren();status.textContent='Consultando lecturas…';
+  for(const e of [student,module,session,refresh])e.disabled=true;
+  try{
+   if(reload){
+    const [list,idx]=await Promise.all([rpc('aula_alumnos'),rpc('aula_indice_lecciones')]);
+    if(!valid())return;
+    const sid=student.value,mid=module.value,lid=session.value;
+    student.replaceChildren();for(const a of list)option(student,a.nombre,a.id);
+    if(list.some(a=>a.id===sid))student.value=sid;
+    catalog=idx.modulos;module.replaceChildren();option(module,'Todos los módulos','');
+    for(const m of catalog)option(module,'Módulo '+m.modulo+' · '+m.titulo,m.modulo);
+    module.value=mid;sessions();session.value=lid;
+   }
+   if(!student.value){status.textContent='Todavía no tienes alumnos asignados.';return}
+   let cursor=null;const batch=[];
+   do{
+    const page=await rpc('aula_historial_lecturas',{p_alumno:student.value,p_antes:cursor,p_limite:100});
+    if(!valid())return;
+    batch.push(...page.intentos);cursor=page.siguiente;
+   }while(cursor!=null);
+   rows=batch;render();
+  }catch(e){if(valid()){student.replaceChildren();status.textContent='No se pudo consultar el historial. Verifica tu acceso y pulsa Actualizar.'}}
+  finally{if(valid()){refresh.disabled=false;for(const e of [student,module,session])e.disabled=!student.value}}
+ }
+ student.onchange=()=>load();module.onchange=()=>{sessions();render()};session.onchange=render;refresh.onclick=()=>load(true);
+ await load(true);
+ return {destroy(){stop();sub.data.subscription.unsubscribe()}};
+}
