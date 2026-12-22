@@ -23,7 +23,39 @@ export async function mountLecciones(host,supabase,context,{preview=false,guide=
    if(!busy)lock(false);
   }catch(error){if(live)say(error.message)}finally{refreshingAccess=false}
  }
- function lock(v){busy=v;body.querySelectorAll('button,select,input').forEach(x=>x.disabled=v);if(!v&&preview)q('[data-lesson]')?.querySelectorAll('button,input').forEach(x=>x.disabled=true);if(!v&&index){q('[data-module]')?.querySelectorAll('option').forEach(x=>x.disabled=!index.modulos.find(m=>m.modulo===Number(x.value)).disponible);q('[data-session]')?.querySelectorAll('option').forEach(x=>{const s=index.modulos.find(m=>m.modulo===module).sesiones.find(s=>s.sesion===Number(x.value));x.disabled=!staff&&s.estado!=='publicado'})}}
+ let editing=false;
+ function route(){
+  return index.modulos.filter(m=>m.disponible).flatMap(m=>m.sesiones.filter(x=>x.estado==='publicado').map(x=>({module:m.modulo,id:x.sesion})));
+ }
+ function controls(){
+  if(staff||preview||!current||!q('[data-read]'))return;
+  const r=current.lectura,done=!!r&&!editing;
+  q('[data-read]').disabled=!!current.revisada;
+  if(q('[data-check]')){
+   q('[data-check] button').disabled=done;
+   q('[data-check]').querySelectorAll('input').forEach(el=>el.disabled=done||(editing&&Number(el.value)===r.respuesta));
+   q('[data-retry]').hidden=!done||r.correcta;q('[data-retry]').style.display=q('[data-retry]').hidden?'none':'';
+  }
+  const list=route(),at=list.findIndex(x=>x.id===current.sesion);
+  q('[data-prev]').disabled=at<=0;
+  q('[data-next]').disabled=at<0||at===list.length-1;
+ }
+ function showProgress(){
+  q('[data-read-status]').textContent=current.revisada?'Lección marcada como revisada. El módulo sigue requiriendo evaluación y revisión del instructor.':'';
+  const r=current.lectura;
+  if(!q('[data-result]'))return;
+  q('[data-check]').querySelectorAll('input').forEach(el=>el.checked=!!r&&!editing&&Number(el.value)===r.respuesta);
+  q('[data-result]').textContent=!r?'Primer intento · Máximo de 100 puntos. Cada reintento enviado reduce el máximo en 10 puntos.':
+   'Intento '+r.intentos+' · '+(r.correcta?'Respuesta correcta. Calificación de lectura: '+r.calificacion+'/100.':'Respuesta incorrecta. '+(editing?'Elige otra opción. ':'')+'Máximo del siguiente intento: '+Math.max(0,r.maximo-10)+'/100.');
+ }
+ function move(delta){
+  if(busy)return;
+  const list=route(),at=list.findIndex(x=>x.id===current.sesion),dest=list[at+delta];
+  if(at<0||!dest)return;
+  module=dest.module;q('[data-module]').value=module;sessions();q('[data-session]').value=dest.id;load();
+  host.scrollIntoView?.({block:'start'});
+ }
+ function lock(v){busy=v;body.querySelectorAll('button,select,input').forEach(x=>x.disabled=v);if(!v&&preview)q('[data-lesson]')?.querySelectorAll('button,input').forEach(x=>x.disabled=true);if(!v&&index){q('[data-module]')?.querySelectorAll('option').forEach(x=>x.disabled=!index.modulos.find(m=>m.modulo===Number(x.value)).disponible);q('[data-session]')?.querySelectorAll('option').forEach(x=>{const s=index.modulos.find(m=>m.modulo===module).sesiones.find(s=>s.sesion===Number(x.value));x.disabled=!staff&&s.estado!=='publicado'});controls()}}
  function sessions(){const m=index.modulos.find(m=>m.modulo===module);q('[data-session]').innerHTML=m.sesiones.map(s=>'<option value="'+s.sesion+'"'+(!staff&&s.estado!=='publicado'?' disabled':'')+'>S'+String(s.sesion).padStart(2,'0')+' · '+esc(s.titulo)+'</option>').join('');const first=m.sesiones.find(s=>staff||s.estado==='publicado');if(first)q('[data-session]').value=first.sesion;return Boolean(first)}
  async function load(){if(!live||busy)return;const seq=++generation;lock(true);say('Consultando la lección…');q('[data-lesson]').replaceChildren();try{current=await api.lesson(Number(q('[data-session]').value));if(!live||seq!==generation)return;attemptId=crypto.randomUUID();readId=crypto.randomUUID();lastAnswer=null;const s=current.alumno,t=current.instructor,p=current.pregunta;
  q('[data-lesson]').innerHTML='<article class="reading"><p class="eyebrow">Módulo '+current.modulo+' · S'+String(current.sesion).padStart(2,'0')+'</p><h3>'+esc(s.title)+'</h3>'+(staff?'<p class="critical">Preparación del instructor · '+(current.estado==='publicado'?'Versión publicada':'Contenido en revisión, sin habilitación académica para alumnos')+'</p>':'')+((s.restricted||s.conceptualOnly)&&!s.scope?'<p class="critical">Consulta la lectura y resuelve las actividades de revisión. En esta sesión no realices la práctica presencial.</p>':'')+(!staff?'<section class="help"><h4>Estudia en casa</h4><p>Lee la lección y resuelve los casos o ejercicios de reflexión por tu cuenta. Haz una práctica en casa solo cuando la sesión la indique expresamente. Las actividades de taller y los ejercicios sobre modelos corresponden a la clase presencial.</p><h4>Prepara tus apuntes</h4><p>Anota qué aprendiste, qué dudas te quedaron y qué quieres practicar en el taller. Lleva tus apuntes a clase. Sube evidencia en Mis trabajos solo si la actividad te la solicita.</p></section>':'')+(s.parts||[]).map(([heading,text])=>((heading==='Ejercicio en casa'||(current.sesion===1&&heading==='Estudia en casa'))&&(s.lamina||s.visualCasa)?'<figure data-inline-sheet hidden style="margin:1.5rem 0"></figure>':'')+'<section><h4>'+esc(heading)+'</h4><p style="white-space:pre-wrap">'+prose(text)+'</p></section>').join('') +repasoSesion(current.sesion)+(s.scope?'<p class="critical">'+prose(s.scope)+'</p>':'')+'</article>'+(staff&&t?'<details class="help"><summary>Guía del instructor</summary><p>'+prose(t.scope||'')+'</p><h4>Qué observar</h4><ol>'+(t.criteria||[]).map(x=>'<li>'+prose(x)+'</li>').join('')+'</ol><p class="critical">'+prose(t.critical||'')+'</p><h4>Cómo acompañar</h4><p style="white-space:pre-wrap">'+prose(t.correction||'')+'</p><p style="white-space:pre-wrap">'+prose(t.note||'')+'</p></details>':'')+(p?'<section><h3>Comprueba la lectura</h3><p>'+esc(p.question)+'</p>'+(staff?'<ol type="A">'+p.options.map((x,n)=>'<li>'+esc(x)+(n===p.answer?' · Respuesta docente':'')+'</li>').join('')+'</ol><p>Vista de preparación: no registra intentos a nombre del alumno.</p>':'<form data-check>'+p.options.map((x,n)=>'<label class="checklabel"><input type="radio" name="answer" value="'+n+'" required>'+esc(x)+'</label>').join('')+'<button type="submit">Comprobar mi respuesta</button></form><p data-result role="status"></p>')+'<p>Comprender la lectura no acredita la práctica ni aprueba el módulo.</p></section>':'')+(!staff?'<button type="button" data-read>Marcar lección como revisada</button><p data-read-status role="status"></p>':'');
@@ -78,8 +110,46 @@ export async function mountLecciones(host,supabase,context,{preview=false,guide=
   else sheet.textContent='No hay guía docente para esta sesión.';
  }
  if(staff&&t?.visualReview){const visualHost=document.createElement('div');q('[data-lesson]').append(visualHost);renderVisualReview(visualHost,t.visualReview);}
- if(!staff&&!preview&&p)q('[data-check]').onsubmit=async e=>{e.preventDefault();if(busy||!e.target.reportValidity())return;const value=Number(q('[name=answer]:checked').value);if(value!==lastAnswer){attemptId=crypto.randomUUID();lastAnswer=value}lock(true);try{const r=await api.check({id:attemptId,session:current.sesion,version:p.version,answer:value});if(!live)return;q('[data-result]').textContent=r.correcta?'La respuesta coincide con la lectura. Continúa con la actividad del instructor.':'Vuelve a la lectura y prueba otra respuesta. El intento queda en tu historial.';attemptId=crypto.randomUUID()}catch(err){if(live)q('[data-result]').textContent=err.message}finally{if(live)lock(false)}};
- if(!staff&&!preview)q('[data-read]').onclick=async()=>{if(busy)return;lock(true);try{await course.markReading({id:readId,session:current.sesion,version:current.version});if(live){q('[data-read-status]').textContent='Lección marcada como revisada. El módulo sigue requiriendo evaluación y revisión del instructor.';notifyModuleChange(supabase,context.id)}}catch(err){if(live)q('[data-read-status]').textContent=err.message}finally{if(live)lock(false)}};
+ if(!staff&&!preview){
+  editing=false;
+  q('[data-lesson]').insertAdjacentHTML('beforeend','<nav aria-label="Navegación de lecciones" style="display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1rem"><button type="button" data-prev>← Sesión anterior</button><button type="button" data-next>Sesión siguiente →</button></nav>');
+  q('[data-prev]').onclick=()=>move(-1);
+  q('[data-next]').onclick=()=>move(1);
+  if(p){
+   q('[data-result]').insertAdjacentHTML('afterend','<button type="button" data-retry hidden>Corregir respuesta</button>');
+   q('[data-retry]').onclick=()=>{
+    if(busy||!current.lectura||current.lectura.correcta)return;
+    editing=true;showProgress();controls();q('[name=answer]:not(:disabled)')?.focus();
+   };
+   q('[data-check]').onsubmit=async e=>{
+    e.preventDefault();
+    if(busy||(current.lectura&&!editing)||!e.target.reportValidity())return;
+    const chosen=q('[name=answer]:checked');if(!chosen||chosen.disabled)return;
+    const value=Number(chosen.value);
+    if(value!==lastAnswer){attemptId=crypto.randomUUID();lastAnswer=value}
+    lock(true);
+    try{
+     await api.check({id:attemptId,session:current.sesion,version:p.version,answer:value});
+     if(!live)return;
+     const fresh=await api.lesson(current.sesion);
+     if(!live)return;
+     if(fresh.version!==current.version||fresh.pregunta?.version!==p.version||!fresh.lectura)throw Error('Vuelve a abrir la lección para consultar tu resultado.');
+     current=fresh;editing=false;attemptId=crypto.randomUUID();showProgress();
+    }catch(err){if(live)q('[data-result]').textContent=err.message}
+    finally{if(live)lock(false)}
+   };
+  }
+  q('[data-read]').onclick=async()=>{
+   if(busy||current.revisada)return;
+   lock(true);
+   try{
+    await course.markReading({id:readId,session:current.sesion,version:current.version});
+    if(live){current.revisada=true;q('[data-read-status]').textContent='Lección marcada como revisada. El módulo sigue requiriendo evaluación y revisión del instructor.';notifyModuleChange(supabase,context.id)}
+   }catch(err){if(live)q('[data-read-status]').textContent=err.message}
+   finally{if(live)lock(false)}
+  };
+  showProgress();
+ }
  say(staff?'Contenido para preparación. Se mantienen las restricciones y decisiones pendientes.':'Lección consultada con tu cuenta.');
  }catch(e){if(live&&seq===generation)say(e.message)}finally{if(live&&seq===generation)lock(false)}}
  try{index=await api.index();if(!live)return {destroy};body.innerHTML='<label>Módulo<select data-module>'+index.modulos.map(m=>'<option value="'+m.modulo+'"'+(!m.disponible?' disabled':'')+'>Módulo '+m.modulo+' · '+esc(m.titulo)+'</option>').join('')+'</select></label><label>Lección<select data-session></select></label><div data-lesson></div>';body.hidden=false;q('[data-module]').onchange=()=>{if(busy)return;module=Number(q('[data-module]').value);if(sessions())load();else{q('[data-lesson]').replaceChildren();say('Las lecciones del módulo siguen en revisión.')}};q('[data-session]').onchange=()=>load();if(!staff&&!preview)stopObserving=observeModuleChanges(supabase,id=>{if(id===context.id)refreshAccess()});if(sessions())await load();else say('Las lecciones del módulo siguen en revisión.');return {destroy};}catch(e){say(e.message);return {destroy}}
