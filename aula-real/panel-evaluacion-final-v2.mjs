@@ -1,4 +1,4 @@
-import {notifyModuleChange} from './aula-eventos-v1.mjs';
+import {notifyModuleChange,observeModuleChanges} from './aula-eventos-v1.mjs';
 
 const checklist=[["Organiza la estación y distingue material limpio y usado","Identifica y usa las herramientas según la actividad autorizada","Comprueba y comunica las condiciones de seguridad"],["Recibe al cliente y confirma el servicio","Describe el cabello sin inventar observaciones","Prepara la cabellera y plantea una recomendación coherente"],["Secciona y mantiene una guía","Conecta zonas en el corte básico autorizado","Comprueba simetría, largos y acabado"],["Conserva la estructura del corte clásico","Adapta la ejecución a la referencia acordada","Revisa el resultado y registra lo observado"],["Respeta la altura acordada para el fade","Comprueba la continuidad y la simetría","Revisa el acabado y corrige solo lo autorizado"],["Identifica las condiciones antes de preparar la piel","Organiza la estación y el equipo para las actividades habilitadas","Explica qué observó y qué debe quedar pendiente"],["Confirma una propuesta actual con el cliente","Aplica corte o estilizado según las actividades habilitadas","Comprueba y explica el acabado final"],["Confirma el servicio y documenta su resultado","Reacondiciona la estación según las tareas autorizadas","Organiza registros y comunica pendientes"]];
 const observationGuides=[
@@ -167,7 +167,9 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
   selected=choice.modulo;
   const token=++theoryRace;
   const e=choice.entrega;
-  const info=choice.aprobado?'Unidad aprobada.':
+  const pending=choice.pendientes_lectura||[];
+  const blocked=!choice.aprobado&&e?.estado!=='pendiente'&&pending.length>0;
+  const info=blocked?'Evaluación bloqueada. Completa las dos actividades en cada sesión del módulo.':choice.aprobado?'Unidad aprobada.':
    e?.estado==='pendiente'?'Entrega recibida. Tu instructor ya puede revisarla.':
    e?.estado==='ajustes'?'Tu instructor pidió ajustes. Puedes enviar una nueva respuesta.':
    'Responde al terminar de estudiar la unidad. Al enviar, tu entrega aparecerá en el panel del instructor.';
@@ -175,10 +177,14 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
    '<option value="'+u.modulo+'"'+(u.modulo===selected?' selected':'')+
    (u.disponible?'':' disabled')+'>Módulo '+u.modulo+(u.disponible?'':' · Bloqueado')+'</option>'
   ).join('')+'</select></label><p>'+escapeHtml(info)+'</p>'+
+  (blocked?'<section class="help" data-gate aria-live="polite"><h3>'+ (8-pending.length)+' de 8 sesiones completas</h3>'+
+   '<p>En Lecciones, responde «Comprueba la lectura» y pulsa «Marcar lección como revisada». Puedes corregir una respuesta incorrecta después.</p><ul>'+
+   pending.map(x=>'<li><strong>S'+String(x.sesion).padStart(2,'0')+'</strong> · '+(x.prueba&&x.revision?'Responder la prueba y marcar la lección como revisada':x.prueba?'Responder la prueba de lectura':'Marcar la lección como revisada')+'</li>').join('')+
+   '</ul><button disabled type="button">Evaluación bloqueada</button></section>':'')+
   (e?.teoria?'<p>Calificación de conocimientos: '+formatScore(e.teoria)+'.</p>':'')+
   (e?.observacion?'<p><strong>Comentarios del instructor</strong> '+escapeHtml(e.observacion)+'</p>':'')+
 
-  (!choice.aprobado&&e?.estado!=='pendiente'&&Array.isArray(choice.preguntas)?
+  (!blocked&&!choice.aprobado&&e?.estado!=='pendiente'&&Array.isArray(choice.preguntas)?
    '<form data-final-submit><div data-theory-questions><p>Cargando preguntas de opción múltiple…</p></div>'+choice.preguntas.map((q,i)=>
     '<label>'+escapeHtml(q)+'<textarea name="r'+i+'" rows="3" minlength="3" maxlength="2000" required></textarea></label>'
    ).join('')+'<button type="submit" disabled>Entregar al instructor</button></form>':'');
@@ -343,11 +349,14 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
   }
   if(finished){await load();message(success)}
  });
+ const stopReading=staff?null:observeModuleChanges(supabase,id=>{
+  if(live&&context.id===id&&body.querySelector('[data-gate]'))load(true);
+ });
  refresh.onclick=()=>load();
  await load();
  const refreshWhenVisible=()=>{if(!document.hidden)load(true);};
  document.addEventListener('visibilitychange',refreshWhenVisible);
  window.addEventListener('focus',refreshWhenVisible);
  const timer=setInterval(()=>load(true),staff?30000:10000);
- return {destroy(){live=false;clearInterval(timer);document.removeEventListener('visibilitychange',refreshWhenVisible);window.removeEventListener('focus',refreshWhenVisible);host.replaceChildren();}};
+ return {destroy(){live=false;stopReading?.();clearInterval(timer);document.removeEventListener('visibilitychange',refreshWhenVisible);window.removeEventListener('focus',refreshWhenVisible);host.replaceChildren();}};
 }
