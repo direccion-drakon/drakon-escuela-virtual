@@ -169,7 +169,7 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
   const e=choice.entrega;
   const pending=choice.pendientes_lectura||[];
   const blocked=!choice.aprobado&&e?.estado!=='pendiente'&&pending.length>0;
-  const info=blocked?'Evaluación bloqueada. Completa las dos actividades en cada sesión del módulo.':choice.aprobado?'Unidad aprobada.':
+  const info=blocked?'Evaluación bloqueada. Necesitas 8 respuestas correctas y 8 lecciones revisadas.':choice.aprobado?'Unidad aprobada.':
    e?.estado==='pendiente'?'Entrega recibida. Tu instructor ya puede revisarla.':
    e?.estado==='ajustes'?'Tu instructor pidió ajustes. Puedes enviar una nueva respuesta.':
    'Responde al terminar de estudiar la unidad. Al enviar, tu entrega aparecerá en el panel del instructor.';
@@ -178,8 +178,13 @@ export async function mountEvaluacionFinal(host, supabase, context, {mode='pract
    (u.disponible?'':' disabled')+'>Módulo '+u.modulo+(u.disponible?'':' · Bloqueado')+'</option>'
   ).join('')+'</select></label><p>'+escapeHtml(info)+'</p>'+
   (blocked?'<section class="help" data-gate aria-live="polite"><h3>'+ (8-pending.length)+' de 8 sesiones completas</h3>'+
-   '<p>En Lecciones, responde «Comprueba la lectura» y pulsa «Marcar lección como revisada». Puedes corregir una respuesta incorrecta después.</p><ul>'+
-   pending.map(x=>'<li><strong>S'+String(x.sesion).padStart(2,'0')+'</strong> · '+(x.prueba&&x.revision?'Responder la prueba y marcar la lección como revisada':x.prueba?'Responder la prueba de lectura':'Marcar la lección como revisada')+'</li>').join('')+
+   '<p>En cada lección, responde correctamente la prueba de lectura y pulsa «Marcar lección como revisada». Si fallaste, elige «Corregir respuesta».</p><ul>'+
+   pending.map(x=>{
+    const todo=[];
+    if(x.prueba)todo.push(x.corregir?'Corregir la respuesta de lectura':'Responder correctamente la prueba de lectura');
+    if(x.revision)todo.push('Marcar la lección como revisada');
+    return '<li><strong>S'+String(x.sesion).padStart(2,'0')+'</strong> · '+todo.join(' · ')+'</li>';
+   }).join('')+
    '</ul><button disabled type="button">Evaluación bloqueada</button></section>':'')+
   (e?.teoria?'<p>Calificación de conocimientos: '+formatScore(e.teoria)+'.</p>':'')+
   (e?.observacion?'<p><strong>Comentarios del instructor</strong> '+escapeHtml(e.observacion)+'</p>':'')+
