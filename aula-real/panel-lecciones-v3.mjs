@@ -134,7 +134,7 @@ export async function mountLecciones(host,supabase,context,{preview=false,guide=
      const fresh=await api.lesson(current.sesion);
      if(!live)return;
      if(fresh.version!==current.version||fresh.pregunta?.version!==p.version||!fresh.lectura)throw Error('Vuelve a abrir la lección para consultar tu resultado.');
-     current=fresh;editing=false;attemptId=crypto.randomUUID();showProgress();
+     current=fresh;editing=false;attemptId=crypto.randomUUID();showProgress();notifyModuleChange(supabase,context.id);
     }catch(err){if(live)q('[data-result]').textContent=err.message}
     finally{if(live)lock(false)}
    };
